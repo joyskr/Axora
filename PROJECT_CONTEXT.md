@@ -1,10 +1,10 @@
 # Axora — Project Context
 
 **Product / parent:** Axora AI Studio / Riaxel (both placeholders; not ROVminds).  
-**Status:** Phase 0 complete following owner approval of [PRD v1.0](PRD.md), 29 December 2026. No application implementation or API contract yet.  
+**Status:** Phases 0 and 1 complete (planning/design only); owner approved [PRD v1.0](PRD.md) and [System Architecture v1.0](ARCHITECTURE.md) on 29 December 2026. No application implementation or API contract yet.  
 **Repository:** `joyskr/Axora` (default branch `main`).  
-**Next:** Phase 1 — System Architecture; scope and subsequent implementation require phase-specific approval.  
-**Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [PHASES.md](PHASES.md) is the live progress tracker.
+**Next:** Phase 2 — Database & API Contract; scope and subsequent implementation require phase-specific approval.  
+**Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [ARCHITECTURE.md](ARCHITECTURE.md) and its 11 ADRs record approved D-046–D-056. [PHASES.md](PHASES.md) is the live progress tracker.
 
 ## Vision and scope
 India-first, globally extensible B2C + B2B creative SaaS; balanced affordability, quality, ease and control. Image + video-ready architecture; launch capabilities gated by validated compute, safety, licensing and economics. Long-term expansion to audio, editing, collaborative and developer tools.
@@ -28,14 +28,23 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 - D-045: verified deletion, default 30-day recovery or separately verified immediate irreversible deletion; stop renewals, revoke sessions, settle jobs/refunds, delete eligible media/personal data, retain only justified lawful records. No reissue of refunded credits.
 
 ## Technical direction
-- D-030: React/TypeScript/Vite/Tailwind frontend; Python FastAPI modular core; PostgreSQL/SQLAlchemy/Alembic/Pydantic; Redis-backed durable queue; separate Python GPU scheduler/workers; S3-compatible storage; JWT access/refresh; OpenAPI 3.1 source-of-truth contract. Vitest/Playwright/Pytest, Docker and GitHub Actions. Exact versions and queue implementation in Phase 1. Language-independent JSON messages and single ledger writer enable optional Spring Boot migration.
+- D-030: React/TypeScript/Vite/Tailwind frontend; Python FastAPI modular core; PostgreSQL/SQLAlchemy/Alembic/Pydantic; Redis-backed durable queue; separate Python GPU scheduler/workers; S3-compatible storage; JWT access/refresh; OpenAPI 3.1 source-of-truth contract. Vitest/Playwright/Pytest, Docker and GitHub Actions. Approved architecture baseline in Phase 1; exact dependency locks and tested queue implementation deferred to build/validation. Language-independent JSON messages and single ledger writer enable optional Spring Boot migration.
 - D-020/021/031: engine/model/provider independence; ComfyUI candidate initial real engine; multi-cloud GPU scheduling, budgeted on-demand workers, failover, warm/idle policies, future owned GPUs. Mock inference first; no real paid provisioning without explicit authorization. Portable managed/local development (Netlify and Railway/Render candidates), isolated environments, backup, monitoring, rollback.
 - D-036: proposed production platform targets defined in PRD §30 (including 99.9% availability, 15-minute RPO, 4-hour RTO); not customer guarantees. Inference targets require benchmarks.
 - D-023/025: verify commercial licensing by exact model version; phased alpha → invite beta → limited public beta → commercial launch → international expansion.
 - D-024/039: cyber/tech blue, black and cool white; dark default with light/system; centrally configurable placeholder branding; final name, domain, trademark, logo and tagline deferred.
 
-## Pending, intentionally deferred (not Phase 0 blockers)
-- Phase 1: exact dependencies, queue implementation, service boundaries, deployment, regions, hosting limits/costs, observability.
+## Phase 1 approved architecture (D-046–D-056)
+- D-046/047: modular monolith + separate Python GPU scheduler and inference services in modular monorepo, independent builds, centralized language-neutral contracts; no direct GPU worker customer DB access.
+- D-048/049: stable baseline + controlled upgrades (Node 24, React 19, Vite 8, Tailwind 4, Python 3.14 core, PostgreSQL 17, Redis 8 preferred); separate worker runtime, tested lockfiles later, domain-owned single database and single ledger writer.
+- D-050/051: PostgreSQL jobs + transactional outbox, Redis dispatch, idempotency/leases/recovery; SSE with polling fallback; Redis Streams candidate; model-aware multi-provider on-demand/warm/owned/mock scheduler with budget caps, fallback and genuine queue status.
+- D-052/053: private S3-compatible media, registry + local model cache/VRAM reuse; provider-neutral identity, secure sessions and granular RBAC/admin MFA; Google login proposed, team collaboration post-MVP.
+- D-054/055: modular ledger-driven financial engine with provider-independent adapters; local-first containerized hybrid deployment, isolated environments and feature → develop → main approval gates.
+- D-056: progressive OpenTelemetry-compatible monitoring, structured privacy-safe logs, GPU and financial alerts, encrypted backups and recovery objectives (not measured guarantees).
+- Documentation review: 11/11 decisions individually approved; architecture cross-checked with unchanged PRD; diagram, trust boundaries, financial/retention rules and deferred items recorded. Documentation-only validation; runtime lint, tests, builds and deployment not applicable. No paid resources provisioned.
+
+## Pending, intentionally deferred (not Phase 1 blockers)
+- Applicable implementation/validation phases: exact compatible dependencies, queue implementation library/recovery tests, hosting limits/costs, providers and regions, observability tool deployment; no claim of live compatibility.
 - Phase 2: schema, OpenAPI, RBAC permissions, state machines, allocation/proration/rounding and reconciliation edge cases, timeouts and cleanup schedules.
 - Phase 3: detailed design system and accessibility validation.
 - Phases 12–14: GPU/model selection, licenses, benchmark results, pricing, limits, provider choice, storage quotas and costs, refund eligibility windows, tax/accounting/legal validation.

@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phase 0 is complete; [PRD v1.0](PRD.md) approved by the owner on 2026-12-29. Phases 1–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phases 2–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -10,10 +10,26 @@
 - [x] D-040–D-045 credit isolation, upload retention, expiry restoration, subscription transitions, refunds/chargebacks and account deletion approved.
 - [x] Consolidated PRD v1.0 reviewed and approved by project owner.
 - [x] PRD.md, PROJECT_CONTEXT.md and AGENTS.md reconciled; outstanding validations explicitly deferred in PRD §39.
-- [x] Phase 0 signed off; next phase is Phase 1 — System Architecture (not started).
+- [x] Phase 0 signed off; Phase 1 subsequently approved and complete.
+
+## Phase 1 — System architecture (COMPLETE)
+- [x] [D-046 — Modular monolith + independent AI services](docs/decisions/D-046-modular-monolith.md).
+- [x] [D-047 — Modular monorepo](docs/decisions/D-047-modular-monorepo.md).
+- [x] [D-048 — Stable baseline + controlled upgrades](docs/decisions/D-048-dependency-strategy.md).
+- [x] [D-049 — Modular PostgreSQL database](docs/decisions/D-049-modular-postgresql.md).
+- [x] [D-050 — Hybrid durable job and event architecture](docs/decisions/D-050-durable-job-events.md).
+- [x] [D-051 — Intelligent hybrid GPU scheduler](docs/decisions/D-051-hybrid-gpu-scheduler.md).
+- [x] [D-052 — Hybrid intelligent storage](docs/decisions/D-052-hybrid-storage.md).
+- [x] [D-053 — Provider-independent hybrid authentication](docs/decisions/D-053-hybrid-auth.md).
+- [x] [D-054 — Modular ledger-driven financial engine](docs/decisions/D-054-financial-engine.md).
+- [x] [D-055 — Portable containerized hybrid deployment](docs/decisions/D-055-portable-deployment.md).
+- [x] [D-056 — Progressive hybrid observability and disaster recovery](docs/decisions/D-056-observability-recovery.md).
+- [x] Consolidated architecture diagrams, data flows, service boundaries and trust boundaries reviewed against PRD v1.0.
+- [x] Architecture v1.0 individually and collectively approved by owner; governance documentation and decisions included in Phase 1 closure changes.
+- [x] Documentation checks completed; runtime implementation, actual compatibility, deployment and commercial validation deferred.
 
 ## Development phases
-- [ ] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
+- [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [ ] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [ ] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [ ] **Phase 4 — Frontend:** landing, studios, hybrid workspace, dashboard; mock-integrated.
@@ -34,5 +50,7 @@
 |---|---|---|---|
 | 2026-12-29 | Phase 0 product decisions | Owner approvals in planning conversation | Initial foundation documentation | 
 | 2026-12-29 | Phase 0 closure | [PRD v1.0 §38–42](PRD.md#38-approved-decision-register); owner approval in planning conversation | All 37 feature requirements and 42 sections reconciled; documentation-only change; runtime tests not applicable; later validations deferred |
+
+| 2026-12-29 | Phase 1 architecture approval and closure | [Architecture v1.0](ARCHITECTURE.md), linked D-046–D-056 ADRs, owner sign-off in planning conversation; feature/phase-1-architecture | 11/11 decisions approved; PRD preserved; design/documentation review and link checks only; runtime and provider validation deferred; next Phase 2 |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
