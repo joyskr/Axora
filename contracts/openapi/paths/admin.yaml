@@ -1,0 +1,2986 @@
+/api/v1/admin/analytics:
+  get:
+    operationId: adminAnalytics
+    summary: Permission-filtered aggregate analytics
+    tags:
+    - admin
+    parameters: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Analytics
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.analytics.read
+    x-requires-mfa: true
+/api/v1/admin/appeals:
+  get:
+    operationId: adminAppeals
+    summary: List appeals for review
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/AppealPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.appeals.read
+    x-requires-mfa: true
+/api/v1/admin/appeals/{appeal_id}/review:
+  post:
+    operationId: adminReviewAppeal
+    summary: Resolve appeal
+    tags:
+    - admin
+    parameters:
+    - name: appeal_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Appeal
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.appeals.review
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ReviewWrite
+/api/v1/admin/audit:
+  get:
+    operationId: adminAudit
+    summary: Scoped audit records
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/AuditPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: security.audit.read
+    x-requires-mfa: true
+/api/v1/admin/chargebacks:
+  get:
+    operationId: adminChargebacks
+    summary: List provider disputes
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ChargebackPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.chargebacks.read
+    x-requires-mfa: true
+/api/v1/admin/credit-packs:
+  get:
+    operationId: adminListCreditPacks
+    summary: List versioned credit-packs
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/CreditPacksConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.packs.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateCreditPacks
+    summary: Create validated draft credit-packs
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/CreditPacksConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.packs.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/CreditPacksConfigWrite
+/api/v1/admin/credit-packs/{version_id}/publish:
+  post:
+    operationId: adminPublishCreditPacks
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/CreditPacksConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.packs.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/credits/adjustments:
+  post:
+    operationId: adminCreditAdjustment
+    summary: Audited exceptional credit adjustment
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '202':
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Accepted
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.credits.adjust
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/CreditAdjustment
+/api/v1/admin/deletions:
+  get:
+    operationId: adminDeletions
+    summary: Read deletion cleanup status, no immediate self-service bypass
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/DeletionPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: support.deletions.read
+    x-requires-mfa: true
+/api/v1/admin/enforcement:
+  post:
+    operationId: adminEnforce
+    summary: Audited human-reviewed enforcement
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Enforcement
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.enforcement.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/EnforcementWrite
+/api/v1/admin/feature-flags/{key}:
+  put:
+    operationId: adminFeatureFlag
+    summary: Change feature activation
+    tags:
+    - admin
+    parameters:
+    - name: key
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 120
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/FeatureFlag
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.flags.manage
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/FeatureFlagWrite
+/api/v1/admin/gpu-budgets:
+  get:
+    operationId: adminListGpuBudgets
+    summary: List versioned gpu-budgets
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/GpuBudgetsConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.budgets.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateGpuBudgets
+    summary: Create validated draft gpu-budgets
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/GpuBudgetsConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.budgets.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/GpuBudgetsConfigWrite
+/api/v1/admin/gpu-budgets/{version_id}/publish:
+  post:
+    operationId: adminPublishGpuBudgets
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/GpuBudgetsConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.budgets.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/gpu-providers:
+  get:
+    operationId: adminListGpuProviders
+    summary: List versioned gpu-providers
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/GpuProvidersConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.providers.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateGpuProviders
+    summary: Create validated draft gpu-providers
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/GpuProvidersConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.providers.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/GpuProvidersConfigWrite
+/api/v1/admin/gpu-providers/{version_id}/publish:
+  post:
+    operationId: adminPublishGpuProviders
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/GpuProvidersConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.providers.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/jobs:
+  get:
+    operationId: adminJobs
+    summary: Read job queue metadata
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/JobPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.jobs.read
+    x-requires-mfa: true
+/api/v1/admin/jobs/{job_id}/cancel:
+  post:
+    operationId: adminCancelJob
+    summary: Authorized administrative cancel
+    tags:
+    - admin
+    parameters:
+    - name: job_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '202':
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Job
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.jobs.cancel
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Reason
+/api/v1/admin/models:
+  get:
+    operationId: adminListModels
+    summary: List versioned models
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ModelsConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.models.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateModels
+    summary: Create validated draft models
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ModelsConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.models.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ModelsConfigWrite
+/api/v1/admin/models/{version_id}/publish:
+  post:
+    operationId: adminPublishModels
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ModelsConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.models.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/moderation-policies:
+  get:
+    operationId: adminListModerationPolicies
+    summary: List versioned moderation-policies
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ModerationPoliciesConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.policies.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateModerationPolicies
+    summary: Create validated draft moderation-policies
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ModerationPoliciesConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.policies.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ModerationPoliciesConfigWrite
+/api/v1/admin/moderation-policies/{version_id}/publish:
+  post:
+    operationId: adminPublishModerationPolicies
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ModerationPoliciesConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.policies.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/moderation/cases:
+  get:
+    operationId: adminModerationCases
+    summary: List moderation cases
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/CasePage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.cases.read
+    x-requires-mfa: true
+/api/v1/admin/moderation/cases/{case_id}/review:
+  post:
+    operationId: adminReviewCase
+    summary: Human review and determination
+    tags:
+    - admin
+    parameters:
+    - name: case_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Case
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: moderation.cases.review
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ReviewWrite
+/api/v1/admin/plans:
+  get:
+    operationId: adminListPlans
+    summary: List versioned plans
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PlansConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.plans.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreatePlans
+    summary: Create validated draft plans
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PlansConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.plans.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/PlansConfigWrite
+/api/v1/admin/plans/{version_id}/publish:
+  post:
+    operationId: adminPublishPlans
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PlansConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.plans.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/pricing:
+  get:
+    operationId: adminListPricing
+    summary: List versioned pricing
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PricingConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.pricing.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreatePricing
+    summary: Create validated draft pricing
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PricingConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.pricing.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/PricingConfigWrite
+/api/v1/admin/pricing/{version_id}/publish:
+  post:
+    operationId: adminPublishPricing
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PricingConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.pricing.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/promotions:
+  get:
+    operationId: adminListPromotions
+    summary: List versioned promotions
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PromotionsConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.promotions.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreatePromotions
+    summary: Create validated draft promotions
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PromotionsConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.promotions.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/PromotionsConfigWrite
+/api/v1/admin/promotions/{version_id}/publish:
+  post:
+    operationId: adminPublishPromotions
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/PromotionsConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.promotions.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/reconciliation:
+  get:
+    operationId: adminReconciliation
+    summary: List unresolved reconciliation
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ReconciliationPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.reconciliation.read
+    x-requires-mfa: true
+/api/v1/admin/reconciliation/{record_id}/resolve:
+  post:
+    operationId: adminResolveReconciliation
+    summary: Reviewed reconciliation resolution
+    tags:
+    - admin
+    parameters:
+    - name: record_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Reconciliation
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.reconciliation.resolve
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Reason
+/api/v1/admin/refunds:
+  get:
+    operationId: adminRefunds
+    summary: List exceptional refund cases
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/RefundPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.refunds.read
+    x-requires-mfa: true
+  post:
+    operationId: adminRequestRefund
+    summary: Create exceptional refund only
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Refund
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.refunds.request
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/RefundWrite
+/api/v1/admin/refunds/{refund_id}/review:
+  post:
+    operationId: adminReviewRefund
+    summary: Authorize or reject exceptional refund
+    tags:
+    - admin
+    parameters:
+    - name: refund_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Refund
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.refunds.approve
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ReviewWrite
+/api/v1/admin/retention:
+  get:
+    operationId: adminListRetention
+    summary: List versioned retention
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/RetentionConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.retention.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateRetention
+    summary: Create validated draft retention
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/RetentionConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.retention.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/RetentionConfigWrite
+/api/v1/admin/retention/{version_id}/publish:
+  post:
+    operationId: adminPublishRetention
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/RetentionConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.retention.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/tax-rules:
+  get:
+    operationId: adminListTaxRules
+    summary: List versioned tax-rules
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/TaxRulesConfigPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.tax.read
+    x-requires-mfa: true
+  post:
+    operationId: adminCreateTaxRules
+    summary: Create validated draft tax-rules
+    tags:
+    - admin
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '201':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/TaxRulesConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.tax.write
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/TaxRulesConfigWrite
+/api/v1/admin/tax-rules/{version_id}/publish:
+  post:
+    operationId: adminPublishTaxRules
+    summary: Publish approved validated version
+    tags:
+    - admin
+    parameters:
+    - name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/TaxRulesConfigVersion
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: finance.tax.publish
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Publish
+/api/v1/admin/users:
+  get:
+    operationId: adminUsers
+    summary: Redacted user directory
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/AdminUserPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: support.users.read
+    x-requires-mfa: true
+/api/v1/admin/users/{user_id}/roles:
+  put:
+    operationId: adminAssignRole
+    summary: Audited protected role assignment
+    tags:
+    - admin
+    parameters:
+    - name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '204':
+        description: Success
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: security.roles.assign
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/RoleAssignment
+/api/v1/admin/workers:
+  get:
+    operationId: adminWorkers
+    summary: Read worker health
+    tags:
+    - admin
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/WorkerPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.workers.read
+    x-requires-mfa: true
+/api/v1/admin/workers/{worker_id}/commands:
+  post:
+    operationId: adminWorkerCommand
+    summary: Authorized worker control
+    tags:
+    - admin
+    parameters:
+    - name: worker_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: false
+      description: Required for cookie-authenticated mutations.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '202':
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Accepted
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    - bearerAuth: []
+    x-access-scope: admin
+    x-required-permission: technical.workers.control
+    x-requires-mfa: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/WorkerCommand

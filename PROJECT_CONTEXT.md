@@ -1,7 +1,7 @@
 # Axora — Project Context
 
 **Product / parent:** Axora AI Studio / Riaxel (both placeholders; not ROVminds).  
-**Status:** Phases 0 and 1 complete (planning/design only); owner approved [PRD v1.0](PRD.md) and [System Architecture v1.0](ARCHITECTURE.md) on 29 December 2026. Phase 2 planning in progress; owner-approved D-083 refund-policy and D-086 deletion-policy amendments recorded in [PRD v1.2](PRD.md) on 30 December 2026. No application implementation or approved API contract yet.  
+**Status:** Phases 0 and 1 complete (planning/design only); owner approved [PRD v1.0](PRD.md) and [System Architecture v1.0](ARCHITECTURE.md) on 29 December 2026. Phase 2 planning in progress; owner-approved D-083 refund-policy and D-086 deletion-policy amendments recorded in [PRD v1.2](PRD.md) on 30 December 2026. Phase 2 review draft includes [PRD v1.3](PRD.md), the [decision register](docs/decisions/PHASE-2.md), [SQL design](docs/database/schema.sql), [lifecycle invariants](docs/database/LIFECYCLES.md), [modular API contracts](contracts/README.md), and offline validation. No application implementation or approved consolidated API contract yet.  
 **Repository:** `joyskr/Axora` (default branch `main`).  
 **Next:** Phase 2 — Database & API Contract; scope and subsequent implementation require phase-specific approval.  
 **Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [ARCHITECTURE.md](ARCHITECTURE.md) and its 11 ADRs record approved D-046–D-056. [PHASES.md](PHASES.md) is the live progress tracker.
@@ -52,3 +52,8 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 
 ## Maintenance rule
 After each approved completion, record phase, decisions, changes, test evidence, blockers and next step here; update `PHASES.md` in the same PR/commit. Never mark planning approval as implemented code. No paid resources without approval.
+
+## Phase 2 review status
+- D-057–D-090 individually approved (34/34); unified org ownership, UUIDv7, ledgers, versioned pricing, scoped access, job attempts, versioned contracts, refined billing and retention rules.
+- D-088/089: independent paid outputs can retry/settle individually; promotional requests count=1. D-090: lower paid-plan activation requires quota compliance; cancellation/expiry never blocked; protected retention and disclosed eligible excess cleanup.
+- Review draft: 101 relational tables, 110 API paths / 134 operations / 159 schema components, versioned event and job schemas, 52 admin permission mappings and 37/37 feature traceability. Static model/reference/examples/enum tests passed; PostgreSQL execution, external lint and runtime compatibility/security tests unverified. Tool and commercial choices deferred. Final consolidated owner review and integration remain pending.

@@ -1,0 +1,3701 @@
+FundingClass:
+  type: string
+  enum:
+  - PAID
+  - PROMOTIONAL
+GenerationType:
+  type: string
+  enum:
+  - TEXT_TO_IMAGE
+  - IMAGE_TO_IMAGE
+  - IMAGE_UPSCALE
+  - TEXT_TO_VIDEO
+  - IMAGE_TO_VIDEO
+  - VIDEO_TO_VIDEO
+JobStatus:
+  type: string
+  enum:
+  - QUEUED
+  - WAITING_FOR_GPU
+  - IN_PROGRESS
+  - RETRY_SCHEDULED
+  - CANCEL_REQUESTED
+  - FINALIZING
+  - COMPLETED
+  - PARTIALLY_COMPLETED
+  - FAILED
+  - CANCELLED
+AttemptStatus:
+  type: string
+  enum:
+  - ASSIGNED
+  - RUNNING
+  - SUCCEEDED
+  - FAILED
+  - CANCELLED
+  - LOST
+ExecutionStage:
+  type: string
+  enum:
+  - PROVISIONING
+  - LOADING_MODEL
+  - INFERENCE
+  - POST_PROCESSING
+  - UPLOADING
+  - MODERATING
+  - ATTESTING_RESULT
+PaymentStatus:
+  type: string
+  enum:
+  - CREATED
+  - PENDING
+  - SUCCEEDED
+  - FAILED
+  - EXPIRED
+SubscriptionStatus:
+  type: string
+  enum:
+  - PENDING
+  - ACTIVE
+  - PAST_DUE
+  - EXPIRED
+  - CANCELLED
+DeletionStatus:
+  type: string
+  enum:
+  - REQUESTED
+  - DEACTIVATED
+  - RECOVERED
+  - IRREVERSIBLE_CLEANUP
+  - COMPLETED
+MediaStatus:
+  type: string
+  enum:
+  - UPLOADING
+  - QUARANTINED
+  - ACTIVE
+  - EXPIRED
+  - DELETION_REQUESTED
+  - DELETING
+  - DELETED
+ErrorCode:
+  type: string
+  enum:
+  - INVALID_REQUEST
+  - VALIDATION_FAILED
+  - AUTH_REQUIRED
+  - SESSION_REVOKED
+  - FORBIDDEN
+  - NOT_FOUND
+  - IDEMPOTENCY_CONFLICT
+  - REQUEST_IN_PROGRESS
+  - INSUFFICIENT_CREDITS
+  - FUNDING_INELIGIBLE
+  - QUOTE_EXPIRED
+  - QUOTE_USED
+  - BULK_NOT_ALLOWED
+  - MODEL_UNAVAILABLE
+  - UNSUPPORTED_PARAMETER
+  - STORAGE_QUOTA_EXCEEDED
+  - DOWNGRADE_STORAGE_BLOCKED
+  - CONCURRENCY_LIMIT
+  - JOB_NOT_CANCELLABLE
+  - MODERATION_REJECTED
+  - ACCOUNT_RESTRICTED
+  - PAYMENT_UNVERIFIED
+  - STATE_CONFLICT
+  - RATE_LIMITED
+  - TEMPORARILY_UNAVAILABLE
+  - INTERNAL_ERROR
+Error:
+  type: object
+  additionalProperties: false
+  properties:
+    code:
+      $ref: ../openapi.yaml#/components/schemas/ErrorCode
+    message:
+      type: string
+      maxLength: 500
+    details:
+      type: object
+      additionalProperties: true
+    request_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - code
+  - message
+  - details
+  - request_id
+Accepted:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      type: string
+      maxLength: 80
+  required:
+  - id
+  - status
+User:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    email:
+      type: string
+      format: email
+      maxLength: 254
+    display_name:
+      anyOf:
+      - type: string
+        maxLength: 120
+      - type: 'null'
+    email_verified:
+      type: boolean
+    status:
+      type: string
+      enum:
+      - ACTIVE
+      - DEACTIVATED
+      - DELETED
+      - RESTRICTED
+  required:
+  - id
+  - email
+  - display_name
+  - email_verified
+  - status
+Organization:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    kind:
+      type: string
+      enum:
+      - PERSONAL
+      - BUSINESS
+    role:
+      type: string
+      enum:
+      - OWNER
+      - ADMIN
+      - EDITOR
+      - VIEWER
+      - BILLING_MANAGER
+  required:
+  - id
+  - name
+  - kind
+  - role
+Registration:
+  type: object
+  additionalProperties: false
+  properties:
+    email:
+      type: string
+      format: email
+      maxLength: 254
+    password:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 256
+    display_name:
+      type: string
+      maxLength: 120
+    terms_version:
+      type: string
+      maxLength: 40
+  required:
+  - email
+  - password
+  - terms_version
+Login:
+  type: object
+  additionalProperties: false
+  properties:
+    email:
+      type: string
+      format: email
+      maxLength: 254
+    password:
+      type: string
+      format: password
+      maxLength: 256
+    mfa_code:
+      type: string
+      maxLength: 16
+  required:
+  - email
+  - password
+Session:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    created_at:
+      type: string
+      format: date-time
+    expires_at:
+      type: string
+      format: date-time
+    current:
+      type: boolean
+    revoked_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+  required:
+  - id
+  - created_at
+  - expires_at
+  - current
+  - revoked_at
+LoginResult:
+  type: object
+  additionalProperties: false
+  properties:
+    user:
+      $ref: ../openapi.yaml#/components/schemas/User
+    organization:
+      $ref: ../openapi.yaml#/components/schemas/Organization
+    expires_at:
+      type: string
+      format: date-time
+    mfa_required:
+      type: boolean
+    mfa_challenge_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - mfa_required
+EmailRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    email:
+      type: string
+      format: email
+      maxLength: 254
+  required:
+  - email
+TokenRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    token:
+      type: string
+      maxLength: 4096
+  required:
+  - token
+PasswordReset:
+  type: object
+  additionalProperties: false
+  properties:
+    token:
+      type: string
+      maxLength: 4096
+    new_password:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 256
+  required:
+  - token
+  - new_password
+MfaSetup:
+  type: object
+  additionalProperties: false
+  properties:
+    challenge_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    provisioning_uri:
+      type: string
+      maxLength: 4096
+  required:
+  - challenge_id
+  - provisioning_uri
+MfaVerify:
+  type: object
+  additionalProperties: false
+  properties:
+    challenge_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    code:
+      type: string
+      maxLength: 16
+  required:
+  - challenge_id
+  - code
+Preferences:
+  type: object
+  additionalProperties: false
+  properties:
+    theme:
+      type: string
+      enum:
+      - DARK
+      - LIGHT
+      - SYSTEM
+    locale:
+      type: string
+      maxLength: 40
+  required:
+  - theme
+  - locale
+ProfileUpdate:
+  type: object
+  additionalProperties: false
+  properties:
+    display_name:
+      type: string
+      maxLength: 120
+  required: []
+DeletionRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    confirmed:
+      const: true
+    verification_token:
+      type: string
+      maxLength: 4096
+  required:
+  - confirmed
+  - verification_token
+Deletion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      $ref: ../openapi.yaml#/components/schemas/DeletionStatus
+    deactivated_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    recovery_deadline:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+  required:
+  - id
+  - status
+  - deactivated_at
+  - recovery_deadline
+DeletionPreview:
+  type: object
+  additionalProperties: false
+  properties:
+    wallet:
+      $ref: ../openapi.yaml#/components/schemas/Balance
+    active_jobs:
+      type: integer
+      format: int64
+      minimum: 0
+    active_subscription:
+      type: boolean
+    media_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    warning:
+      type: string
+      maxLength: 1000
+  required:
+  - wallet
+  - active_jobs
+  - active_subscription
+  - media_bytes
+  - warning
+Capability:
+  type: object
+  additionalProperties: false
+  properties:
+    generation_type:
+      $ref: ../openapi.yaml#/components/schemas/GenerationType
+    parameter_schema:
+      type: object
+      additionalProperties: true
+    max_outputs:
+      type: integer
+      format: int64
+      minimum: 1
+    independent_outputs:
+      type: boolean
+    active_cancellation_supported:
+      type: boolean
+  required:
+  - generation_type
+  - parameter_schema
+  - max_outputs
+  - independent_outputs
+  - active_cancellation_supported
+Model:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    version:
+      type: string
+      maxLength: 120
+    capabilities:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Capability
+    available:
+      type: boolean
+  required:
+  - id
+  - version_id
+  - name
+  - version
+  - capabilities
+  - available
+GenerationInput:
+  type: object
+  additionalProperties: false
+  properties:
+    generation_type:
+      $ref: ../openapi.yaml#/components/schemas/GenerationType
+    funding_class:
+      $ref: ../openapi.yaml#/components/schemas/FundingClass
+    prompt:
+      type: string
+      maxLength: 20000
+    negative_prompt:
+      type: string
+      maxLength: 20000
+    model_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    selection_mode:
+      type: string
+      enum:
+      - AUTO
+      - FAST
+      - ECONOMY
+      - QUALITY
+      - MANUAL
+    project_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    reference_asset_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    first_frame_asset_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    last_frame_asset_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    source_asset_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    output_count:
+      type: integer
+      format: int64
+      minimum: 1
+    aspect_ratio:
+      type: string
+      maxLength: 20
+    width:
+      type: integer
+      format: int64
+      minimum: 1
+    height:
+      type: integer
+      format: int64
+      minimum: 1
+    duration_ms:
+      type: integer
+      format: int64
+      minimum: 1
+    parameters:
+      type: object
+      additionalProperties: true
+  required:
+  - generation_type
+  - funding_class
+  - selection_mode
+  - output_count
+  - parameters
+  allOf:
+  - if:
+      properties:
+        funding_class:
+          const: PROMOTIONAL
+      required:
+      - funding_class
+    then:
+      properties:
+        output_count:
+          const: 1
+  - if:
+      properties:
+        selection_mode:
+          const: MANUAL
+      required:
+      - selection_mode
+    then:
+      required:
+      - model_version_id
+QuoteItem:
+  type: object
+  additionalProperties: false
+  properties:
+    output_no:
+      type: integer
+      format: int64
+      minimum: 0
+    credit_units:
+      type: integer
+      format: int64
+      minimum: 1
+  required:
+  - output_no
+  - credit_units
+Quote:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    input:
+      $ref: ../openapi.yaml#/components/schemas/GenerationInput
+    model_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    workflow_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    pricing_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    max_credit_units:
+      type: integer
+      format: int64
+      minimum: 1
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/QuoteItem
+    independent_outputs:
+      type: boolean
+    expires_at:
+      type: string
+      format: date-time
+    retention_seconds:
+      anyOf:
+      - type: integer
+        format: int64
+        minimum: 1
+      - type: 'null'
+    estimated_storage_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+  required:
+  - id
+  - input
+  - model_version_id
+  - workflow_id
+  - pricing_version_id
+  - max_credit_units
+  - items
+  - independent_outputs
+  - expires_at
+  - retention_seconds
+  - estimated_storage_bytes
+SubmitGeneration:
+  type: object
+  additionalProperties: false
+  properties:
+    quote_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - quote_id
+JobOutput:
+  type: object
+  additionalProperties: false
+  properties:
+    output_no:
+      type: integer
+      format: int64
+      minimum: 0
+    status:
+      type: string
+      enum:
+      - PENDING
+      - SUCCEEDED
+      - FAILED
+      - BLOCKED
+      - CANCELLED
+    asset_id:
+      anyOf:
+      - type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - type: 'null'
+    charged_units:
+      type: integer
+      format: int64
+      minimum: 0
+  required:
+  - output_no
+  - status
+  - asset_id
+  - charged_units
+Job:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    quote_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      $ref: ../openapi.yaml#/components/schemas/JobStatus
+    stage:
+      anyOf:
+      - $ref: ../openapi.yaml#/components/schemas/ExecutionStage
+      - type: 'null'
+    progress_percent:
+      anyOf:
+      - type: number
+        minimum: 0
+        maximum: 100
+      - type: 'null'
+    reserved_credit_units:
+      type: integer
+      format: int64
+      minimum: 0
+    charged_credit_units:
+      anyOf:
+      - type: integer
+        format: int64
+        minimum: 0
+      - type: 'null'
+    can_cancel:
+      type: boolean
+    outputs:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/JobOutput
+    revision:
+      type: integer
+      format: int64
+      minimum: 0
+    accepted_at:
+      type: string
+      format: date-time
+    terminal_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    error_code:
+      anyOf:
+      - $ref: ../openapi.yaml#/components/schemas/ErrorCode
+      - type: 'null'
+  required:
+  - id
+  - quote_id
+  - status
+  - stage
+  - progress_percent
+  - reserved_credit_units
+  - charged_credit_units
+  - can_cancel
+  - outputs
+  - revision
+  - accepted_at
+  - terminal_at
+  - error_code
+JobProgress:
+  type: object
+  additionalProperties: false
+  properties:
+    job_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    revision:
+      type: integer
+      format: int64
+      minimum: 0
+    status:
+      $ref: ../openapi.yaml#/components/schemas/JobStatus
+    stage:
+      anyOf:
+      - $ref: ../openapi.yaml#/components/schemas/ExecutionStage
+      - type: 'null'
+    progress_percent:
+      anyOf:
+      - type: number
+        minimum: 0
+        maximum: 100
+      - type: 'null'
+    occurred_at:
+      type: string
+      format: date-time
+  required:
+  - job_id
+  - revision
+  - status
+  - stage
+  - progress_percent
+  - occurred_at
+Project:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    created_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - name
+  - created_at
+ProjectWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 120
+  required:
+  - name
+AssetLink:
+  type: object
+  additionalProperties: false
+  properties:
+    asset_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - asset_id
+Media:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    kind:
+      type: string
+      enum:
+      - IMAGE
+      - VIDEO
+      - AUDIO
+    origin:
+      type: string
+      enum:
+      - UPLOAD
+      - GENERATED
+    status:
+      $ref: ../openapi.yaml#/components/schemas/MediaStatus
+    size_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    expires_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    created_at:
+      type: string
+      format: date-time
+    favorite:
+      type: boolean
+    saved:
+      type: boolean
+  required:
+  - id
+  - kind
+  - origin
+  - status
+  - size_bytes
+  - expires_at
+  - created_at
+  - favorite
+  - saved
+UploadInit:
+  type: object
+  additionalProperties: false
+  properties:
+    content_type:
+      type: string
+      maxLength: 120
+    size_bytes:
+      type: integer
+      format: int64
+      minimum: 1
+    kind:
+      type: string
+      enum:
+      - IMAGE
+      - VIDEO
+    checksum:
+      type: string
+      maxLength: 128
+  required:
+  - content_type
+  - size_bytes
+  - kind
+UploadGrant:
+  type: object
+  additionalProperties: false
+  properties:
+    upload_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    asset_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    put_url:
+      type: string
+      format: uri
+    headers:
+      type: object
+      additionalProperties:
+        type: string
+    expires_at:
+      type: string
+      format: date-time
+  required:
+  - upload_id
+  - asset_id
+  - put_url
+  - headers
+  - expires_at
+UploadComplete:
+  type: object
+  additionalProperties: false
+  properties:
+    checksum:
+      type: string
+      maxLength: 128
+  required: []
+DownloadGrant:
+  type: object
+  additionalProperties: false
+  properties:
+    url:
+      type: string
+      format: uri
+    expires_at:
+      type: string
+      format: date-time
+  required:
+  - url
+  - expires_at
+StorageUsage:
+  type: object
+  additionalProperties: false
+  properties:
+    used_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    reserved_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    quota_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    over_quota:
+      type: boolean
+    grace_deadline:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+  required:
+  - used_bytes
+  - reserved_bytes
+  - quota_bytes
+  - over_quota
+  - grace_deadline
+Preset:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    settings:
+      type: object
+      additionalProperties: true
+  required:
+  - id
+  - name
+  - settings
+PresetWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      maxLength: 120
+    settings:
+      type: object
+      additionalProperties: true
+  required:
+  - name
+  - settings
+Balance:
+  type: object
+  additionalProperties: false
+  properties:
+    paid_available_units:
+      type: integer
+      format: int64
+      minimum: 0
+    subscription_available_units:
+      type: integer
+      format: int64
+      minimum: 0
+    purchased_available_units:
+      type: integer
+      format: int64
+      minimum: 0
+    promotional_available_units:
+      type: integer
+      format: int64
+      minimum: 0
+    reserved_units:
+      type: integer
+      format: int64
+      minimum: 0
+    frozen_units:
+      type: integer
+      format: int64
+      minimum: 0
+  required:
+  - paid_available_units
+  - subscription_available_units
+  - purchased_available_units
+  - promotional_available_units
+  - reserved_units
+  - frozen_units
+Allocation:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    kind:
+      type: string
+      enum:
+      - SUBSCRIPTION
+      - PURCHASED
+      - FREE
+      - PROMOTIONAL
+      - COMPENSATION
+    funding_class:
+      $ref: ../openapi.yaml#/components/schemas/FundingClass
+    available_units:
+      type: integer
+      format: int64
+      minimum: 0
+    reserved_units:
+      type: integer
+      format: int64
+      minimum: 0
+    expires_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    issued_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - kind
+  - funding_class
+  - available_units
+  - reserved_units
+  - expires_at
+  - issued_at
+CreditMovement:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    allocation_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    kind:
+      type: string
+      maxLength: 50
+    units:
+      type: integer
+      format: int64
+      minimum: 1
+    job_id:
+      anyOf:
+      - type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - type: 'null'
+    occurred_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - allocation_id
+  - kind
+  - units
+  - job_id
+  - occurred_at
+Plan:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    entitlements:
+      type: object
+      additionalProperties: true
+    allocation_units:
+      type: integer
+      format: int64
+      minimum: 0
+    allocation_frequency:
+      type: string
+      enum:
+      - MONTHLY
+      - QUARTERLY
+      - ANNUAL
+    prices:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          id:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+          currency:
+            type: string
+            pattern: ^[A-Z]{3}$
+          amount_minor:
+            type: integer
+            format: int64
+            minimum: 0
+          interval:
+            type: string
+            enum:
+            - MONTHLY
+            - ANNUAL
+        required:
+        - id
+        - currency
+        - amount_minor
+        - interval
+  required:
+  - id
+  - version_id
+  - name
+  - entitlements
+  - allocation_units
+  - allocation_frequency
+  - prices
+CreditPack:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    units:
+      type: integer
+      format: int64
+      minimum: 1
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 1
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+  required:
+  - id
+  - version_id
+  - units
+  - amount_minor
+  - currency
+Subscription:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    plan_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      $ref: ../openapi.yaml#/components/schemas/SubscriptionStatus
+    period_end:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    auto_renew:
+      type: boolean
+  required:
+  - id
+  - plan_version_id
+  - status
+  - period_end
+  - auto_renew
+SubscriptionChange:
+  type: object
+  additionalProperties: false
+  properties:
+    target_plan_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    target_price_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    type:
+      type: string
+      enum:
+      - UPGRADE
+      - DOWNGRADE
+      - INTERVAL_CHANGE
+  required:
+  - target_plan_version_id
+  - target_price_id
+  - type
+SubscriptionChangeQuote:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    extra_credit_units:
+      type: integer
+      format: int64
+      minimum: 0
+    effective_at:
+      type: string
+      format: date-time
+    storage_eligible:
+      type: boolean
+    expires_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - amount_minor
+  - currency
+  - extra_credit_units
+  - effective_at
+  - storage_eligible
+  - expires_at
+ChangeConfirm:
+  type: object
+  additionalProperties: false
+  properties:
+    quote_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - quote_id
+Purchase:
+  type: object
+  additionalProperties: false
+  properties:
+    kind:
+      type: string
+      enum:
+      - SUBSCRIPTION
+      - CREDIT_PACK
+      - CUSTOM_CREDITS
+      - UPGRADE
+    price_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    pack_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    credit_units:
+      type: integer
+      format: int64
+      minimum: 1
+    change_quote_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - kind
+PaymentOrder:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      type: string
+      enum:
+      - PENDING
+      - FULFILLED
+      - EXPIRED
+      - CANCELLED
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    expires_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - status
+  - amount_minor
+  - currency
+  - expires_at
+Checkout:
+  type: object
+  additionalProperties: false
+  properties:
+    attempt_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    checkout_url:
+      anyOf:
+      - type: string
+        format: uri
+      - type: 'null'
+    provider:
+      type: string
+      maxLength: 80
+    provider_parameters:
+      type: object
+      additionalProperties: true
+  required:
+  - attempt_id
+  - checkout_url
+  - provider
+  - provider_parameters
+Payment:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    order_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      $ref: ../openapi.yaml#/components/schemas/PaymentStatus
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    created_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - order_id
+  - status
+  - amount_minor
+  - currency
+  - created_at
+Invoice:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    number:
+      type: string
+      maxLength: 120
+    total_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    tax_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    issued_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - number
+  - total_minor
+  - tax_minor
+  - currency
+  - issued_at
+AppealWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    action_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    statement:
+      type: string
+      maxLength: 4000
+  required:
+  - action_id
+  - statement
+Appeal:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    action_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      type: string
+      enum:
+      - OPEN
+      - UNDER_REVIEW
+      - UPHELD
+      - OVERTURNED
+    created_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - action_id
+  - status
+  - created_at
+Enforcement:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    kind:
+      type: string
+      maxLength: 80
+    reason:
+      type: string
+      maxLength: 500
+    ends_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+  required:
+  - id
+  - kind
+  - reason
+  - ends_at
+Reason:
+  type: object
+  additionalProperties: false
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 1000
+  required:
+  - reason
+AdminUser:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    email_redacted:
+      type: string
+      maxLength: 254
+    status:
+      type: string
+      maxLength: 50
+    created_at:
+      type: string
+      format: date-time
+  required:
+  - id
+  - email_redacted
+  - status
+  - created_at
+RoleAssignment:
+  type: object
+  additionalProperties: false
+  properties:
+    role_code:
+      type: string
+      enum:
+      - SUPPORT_AGENT
+      - CONTENT_MODERATOR
+      - FINANCE_ADMIN
+      - TECHNICAL_ADMIN
+      - SUPER_ADMIN
+    reason:
+      type: string
+      maxLength: 1000
+    enabled:
+      type: boolean
+  required:
+  - role_code
+  - reason
+  - enabled
+ConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      type: object
+      additionalProperties: true
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+ConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      type: object
+      additionalProperties: true
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+Publish:
+  type: object
+  additionalProperties: false
+  properties:
+    effective_at:
+      type: string
+      format: date-time
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - effective_at
+  - reason
+Worker:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    provider_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      type: string
+      maxLength: 40
+    available:
+      type: boolean
+    last_seen_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    capabilities:
+      type: object
+      additionalProperties: true
+  required:
+  - id
+  - provider_id
+  - status
+  - available
+  - last_seen_at
+  - capabilities
+WorkerCommand:
+  type: object
+  additionalProperties: false
+  properties:
+    action:
+      type: string
+      enum:
+      - DRAIN
+      - STOP
+      - DISABLE
+      - ENABLE
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - action
+  - reason
+RefundWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    payment_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 1
+    reason_code:
+      type: string
+      enum:
+      - DUPLICATE_PAYMENT
+      - PAYMENT_ERROR
+      - UNDELIVERED_SERVICE
+      - UNAUTHORIZED_PAYMENT
+      - MANDATORY_EXCEPTION
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - payment_id
+  - amount_minor
+  - reason_code
+  - reason
+Refund:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    payment_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 1
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    status:
+      type: string
+      enum:
+      - REQUESTED
+      - UNDER_REVIEW
+      - APPROVED
+      - PROCESSING
+      - COMPLETED
+      - FAILED
+      - REJECTED
+  required:
+  - id
+  - payment_id
+  - amount_minor
+  - currency
+  - status
+Case:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      type: string
+      enum:
+      - OPEN
+      - UNDER_REVIEW
+      - RESOLVED
+    outcome:
+      anyOf:
+      - type: string
+        maxLength: 80
+      - type: 'null'
+    review_deadline:
+      type: string
+      format: date-time
+  required:
+  - id
+  - status
+  - outcome
+  - review_deadline
+ReviewWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    decision:
+      type: string
+      enum:
+      - ALLOW
+      - BLOCK
+      - UPHOLD
+      - OVERTURN
+      - APPROVE
+      - REJECT
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - decision
+  - reason
+FeatureFlag:
+  type: object
+  additionalProperties: false
+  properties:
+    key:
+      type: string
+      maxLength: 120
+    enabled:
+      type: boolean
+  required:
+  - key
+  - enabled
+FeatureFlagWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    enabled:
+      type: boolean
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - enabled
+  - reason
+Analytics:
+  type: object
+  additionalProperties: false
+  properties:
+    from:
+      type: string
+      format: date-time
+    to:
+      type: string
+      format: date-time
+    metrics:
+      type: object
+      additionalProperties:
+        type: number
+  required:
+  - from
+  - to
+  - metrics
+AuditEntry:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    action:
+      type: string
+      maxLength: 120
+    actor_id:
+      anyOf:
+      - type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - type: 'null'
+    target_id:
+      anyOf:
+      - type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - type: 'null'
+    occurred_at:
+      type: string
+      format: date-time
+    reason:
+      anyOf:
+      - type: string
+        maxLength: 1000
+      - type: 'null'
+  required:
+  - id
+  - action
+  - actor_id
+  - target_id
+  - occurred_at
+  - reason
+WorkerRegistration:
+  type: object
+  additionalProperties: false
+  properties:
+    worker_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    instance_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    capabilities:
+      type: object
+      additionalProperties: true
+  required:
+  - worker_id
+  - instance_id
+  - capabilities
+Heartbeat:
+  type: object
+  additionalProperties: false
+  properties:
+    instance_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    sequence:
+      type: integer
+      format: int64
+      minimum: 0
+    capabilities:
+      type: object
+      additionalProperties: true
+    available:
+      type: boolean
+  required:
+  - instance_id
+  - sequence
+  - capabilities
+  - available
+ClaimRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    instance_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - instance_id
+Claim:
+  type: object
+  additionalProperties: false
+  properties:
+    job_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    attempt_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    lease_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    fence:
+      type: integer
+      format: int64
+      minimum: 1
+    expires_at:
+      type: string
+      format: date-time
+    job_spec_ref:
+      type: string
+      maxLength: 4096
+  required:
+  - job_id
+  - attempt_id
+  - lease_id
+  - fence
+  - expires_at
+  - job_spec_ref
+WorkerProgress:
+  type: object
+  additionalProperties: false
+  properties:
+    attempt_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    lease_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    fence:
+      type: integer
+      format: int64
+      minimum: 1
+    sequence:
+      type: integer
+      format: int64
+      minimum: 0
+    stage:
+      $ref: ../openapi.yaml#/components/schemas/ExecutionStage
+    progress_percent:
+      anyOf:
+      - type: number
+        minimum: 0
+        maximum: 100
+      - type: 'null'
+  required:
+  - attempt_id
+  - lease_id
+  - fence
+  - sequence
+  - stage
+  - progress_percent
+WorkerResult:
+  type: object
+  additionalProperties: false
+  properties:
+    attempt_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    lease_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    fence:
+      type: integer
+      format: int64
+      minimum: 1
+    outcome:
+      type: string
+      enum:
+      - SUCCEEDED
+      - FAILED
+      - CANCELLED
+    output_refs:
+      type: array
+      items:
+        type: string
+        maxLength: 4096
+    usage:
+      type: object
+      additionalProperties: true
+    error_code:
+      anyOf:
+      - type: string
+        maxLength: 120
+      - type: 'null'
+  required:
+  - attempt_id
+  - lease_id
+  - fence
+  - outcome
+  - output_refs
+  - usage
+  - error_code
+WorkerUploadRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    attempt_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    lease_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    fence:
+      type: integer
+      format: int64
+      minimum: 1
+    output_no:
+      type: integer
+      format: int64
+      minimum: 0
+    size_bytes:
+      type: integer
+      format: int64
+      minimum: 1
+    content_type:
+      type: string
+      maxLength: 120
+  required:
+  - attempt_id
+  - lease_id
+  - fence
+  - output_no
+  - size_bytes
+  - content_type
+ProviderEventAck:
+  type: object
+  additionalProperties: false
+  properties:
+    accepted:
+      type: boolean
+  required:
+  - accepted
+Entitlements:
+  type: object
+  additionalProperties: false
+  properties:
+    model_version_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    generator_types:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/GenerationType
+    max_concurrent_jobs:
+      type: integer
+      format: int64
+      minimum: 1
+    max_paid_outputs:
+      type: integer
+      format: int64
+      minimum: 1
+    storage_quota_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    media_retention_seconds:
+      type: integer
+      format: int64
+      minimum: 1
+    queue_weight:
+      type: integer
+      format: int64
+      minimum: 1
+    max_resolution_pixels:
+      type: integer
+      format: int64
+      minimum: 1
+    max_video_duration_ms:
+      type: integer
+      format: int64
+      minimum: 1
+  required:
+  - model_version_ids
+  - generator_types
+  - max_concurrent_jobs
+  - max_paid_outputs
+  - storage_quota_bytes
+  - media_retention_seconds
+  - queue_weight
+  - max_resolution_pixels
+  - max_video_duration_ms
+PlanDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    plan_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    allocation_units:
+      type: integer
+      format: int64
+      minimum: 0
+    allocation_frequency:
+      type: string
+      enum:
+      - MONTHLY
+      - QUARTERLY
+      - ANNUAL
+    entitlements:
+      $ref: ../openapi.yaml#/components/schemas/Entitlements
+    prices:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          region:
+            type: string
+            maxLength: 10
+          currency:
+            type: string
+            pattern: ^[A-Z]{3}$
+          interval:
+            type: string
+            enum:
+            - MONTHLY
+            - ANNUAL
+          amount_minor:
+            type: integer
+            format: int64
+            minimum: 0
+          tax_inclusive:
+            type: boolean
+        required:
+        - region
+        - currency
+        - interval
+        - amount_minor
+        - tax_inclusive
+  required:
+  - plan_id
+  - name
+  - allocation_units
+  - allocation_frequency
+  - entitlements
+  - prices
+PackDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    pack_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    units:
+      type: integer
+      format: int64
+      minimum: 1
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 1
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    region:
+      type: string
+      maxLength: 10
+  required:
+  - pack_id
+  - units
+  - amount_minor
+  - currency
+  - region
+PromotionDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    code:
+      type: string
+      maxLength: 80
+    grant_units:
+      type: integer
+      format: int64
+      minimum: 1
+    max_grants_per_verified_user:
+      type: integer
+      format: int64
+      minimum: 1
+    max_grants_per_org:
+      type: integer
+      format: int64
+      minimum: 1
+    daily_budget_units:
+      type: integer
+      format: int64
+      minimum: 0
+    monthly_budget_units:
+      type: integer
+      format: int64
+      minimum: 0
+    validity_seconds:
+      type: integer
+      format: int64
+      minimum: 1
+    eligible_model_versions:
+      type: array
+      items:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    compatible_campaign_ids:
+      type: array
+      items:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    requires_verified_email:
+      type: boolean
+  required:
+  - code
+  - grant_units
+  - max_grants_per_verified_user
+  - max_grants_per_org
+  - daily_budget_units
+  - monthly_budget_units
+  - validity_seconds
+  - eligible_model_versions
+  - compatible_campaign_ids
+  - requires_verified_email
+PricingDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    model_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    base_credit_units:
+      type: integer
+      format: int64
+      minimum: 1
+    minimum_credit_units:
+      type: integer
+      format: int64
+      minimum: 1
+    parameter_factors:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          parameter:
+            type: string
+            maxLength: 80
+          value:
+            type: string
+            maxLength: 80
+          numerator:
+            type: integer
+            format: int64
+            minimum: 1
+          denominator:
+            type: integer
+            format: int64
+            minimum: 1
+        required:
+        - parameter
+        - value
+        - numerator
+        - denominator
+  required:
+  - model_version_id
+  - base_credit_units
+  - minimum_credit_units
+  - parameter_factors
+TaxDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    jurisdiction:
+      type: string
+      maxLength: 50
+    rules:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        properties:
+          code:
+            type: string
+            maxLength: 80
+          rate_basis_points:
+            type: integer
+            format: int64
+            minimum: 0
+          tax_inclusive:
+            type: boolean
+        required:
+        - code
+        - rate_basis_points
+        - tax_inclusive
+  required:
+  - jurisdiction
+  - rules
+ModelDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    model_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    name:
+      type: string
+      maxLength: 120
+    version:
+      type: string
+      maxLength: 120
+    capabilities:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Capability
+    adapter:
+      type: string
+      maxLength: 80
+    workflow_ref:
+      type: string
+      maxLength: 1024
+    artifact_refs:
+      type: array
+      items:
+        type: string
+        maxLength: 1024
+    license_status:
+      type: string
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      - REVOKED
+    license_source:
+      type: string
+      format: uri
+    minimum_vram_bytes:
+      type: integer
+      format: int64
+      minimum: 1
+    minimum_ram_bytes:
+      type: integer
+      format: int64
+      minimum: 1
+  required:
+  - model_id
+  - name
+  - version
+  - capabilities
+  - adapter
+  - workflow_ref
+  - artifact_refs
+  - license_status
+  - license_source
+  - minimum_vram_bytes
+  - minimum_ram_bytes
+ProviderDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    code:
+      type: string
+      maxLength: 80
+    kind:
+      type: string
+      enum:
+      - CLOUD
+      - OWNED
+      - MOCK
+    enabled:
+      type: boolean
+    regions:
+      type: array
+      items:
+        type: string
+        maxLength: 80
+  required:
+  - code
+  - kind
+  - enabled
+  - regions
+BudgetDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    scope:
+      type: string
+      maxLength: 80
+    currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+    hourly_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    daily_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    monthly_minor:
+      type: integer
+      format: int64
+      minimum: 0
+    max_workers:
+      type: integer
+      format: int64
+      minimum: 0
+    provisioning_enabled:
+      type: boolean
+  required:
+  - scope
+  - currency
+  - hourly_minor
+  - daily_minor
+  - monthly_minor
+  - max_workers
+  - provisioning_enabled
+RetentionDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    code:
+      type: string
+      maxLength: 80
+    retention_seconds:
+      type: integer
+      format: int64
+      minimum: 1
+    quota_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+    downgrade_grace_seconds:
+      type: integer
+      format: int64
+      minimum: 0
+    abandoned_upload_seconds:
+      type: integer
+      format: int64
+      minimum: 1
+  required:
+  - code
+  - retention_seconds
+  - quota_bytes
+  - downgrade_grace_seconds
+  - abandoned_upload_seconds
+ModerationPolicyDefinition:
+  type: object
+  additionalProperties: false
+  properties:
+    policy_version:
+      type: integer
+      format: int64
+      minimum: 1
+    policy_ref:
+      type: string
+      maxLength: 1024
+    enabled:
+      type: boolean
+  required:
+  - policy_version
+  - policy_ref
+  - enabled
+Chargeback:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    payment_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    status:
+      type: string
+      enum:
+      - OPEN
+      - UNDER_REVIEW
+      - WON
+      - LOST
+    amount_minor:
+      type: integer
+      format: int64
+      minimum: 1
+    deficit_units:
+      type: integer
+      format: int64
+      minimum: 0
+  required:
+  - id
+  - payment_id
+  - status
+  - amount_minor
+  - deficit_units
+ChargebackPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Chargeback
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+Reconciliation:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    payment_id:
+      anyOf:
+      - type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - type: 'null'
+    status:
+      type: string
+      maxLength: 50
+    reason:
+      type: string
+      maxLength: 500
+  required:
+  - id
+  - payment_id
+  - status
+  - reason
+ReconciliationPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Reconciliation
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+CreditAdjustment:
+  type: object
+  additionalProperties: false
+  properties:
+    org_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    allocation_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    direction:
+      type: string
+      enum:
+      - GRANT
+      - REVOKE
+    units:
+      type: integer
+      format: int64
+      minimum: 1
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - org_id
+  - allocation_id
+  - direction
+  - units
+  - reason
+EnforcementWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    org_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    user_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    case_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    kind:
+      type: string
+      enum:
+      - WARNING
+      - TEMPORARY_RESTRICTION
+      - SUSPENSION
+      - EMERGENCY_RESTRICTION
+    duration_seconds:
+      anyOf:
+      - type: integer
+        format: int64
+        minimum: 1
+      - type: 'null'
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - org_id
+  - user_id
+  - case_id
+  - kind
+  - duration_seconds
+  - reason
+DeletionPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Deletion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+SessionPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Session
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+OrganizationPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Organization
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+ModelPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Model
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+JobPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Job
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+ProjectPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Project
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+MediaPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Media
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+PresetPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Preset
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+AllocationPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Allocation
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+CreditMovementPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/CreditMovement
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+PlanPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Plan
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+CreditPackPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/CreditPack
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+PaymentPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Payment
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+InvoicePage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Invoice
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+AppealPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Appeal
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+EnforcementPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Enforcement
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+AdminUserPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/AdminUser
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+ConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/ConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+WorkerPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Worker
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+RefundPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Refund
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+CasePage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/Case
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+AuditPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/AuditEntry
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+PlansConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PlanDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+PlansConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PlanDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+PlansConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/PlansConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+CreditPacksConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PackDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+CreditPacksConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PackDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+CreditPacksConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/CreditPacksConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+PromotionsConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PromotionDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+PromotionsConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PromotionDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+PromotionsConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/PromotionsConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+PricingConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PricingDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+PricingConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/PricingDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+PricingConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/PricingConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+TaxRulesConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/TaxDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+TaxRulesConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/TaxDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+TaxRulesConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/TaxRulesConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+ModelsConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/ModelDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+ModelsConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/ModelDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+ModelsConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/ModelsConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+GpuProvidersConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/ProviderDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+GpuProvidersConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/ProviderDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+GpuProvidersConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/GpuProvidersConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+GpuBudgetsConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/BudgetDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+GpuBudgetsConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/BudgetDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+GpuBudgetsConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/GpuBudgetsConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+RetentionConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/RetentionDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+RetentionConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/RetentionDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+RetentionConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/RetentionConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+ModerationPoliciesConfigWrite:
+  type: object
+  additionalProperties: false
+  properties:
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/ModerationPolicyDefinition
+    reason:
+      type: string
+      maxLength: 1000
+  required:
+  - definition
+  - reason
+ModerationPoliciesConfigVersion:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    version:
+      type: integer
+      format: int64
+      minimum: 1
+    status:
+      type: string
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - ARCHIVED
+    effective_at:
+      anyOf:
+      - type: string
+        format: date-time
+      - type: 'null'
+    definition:
+      $ref: ../openapi.yaml#/components/schemas/ModerationPolicyDefinition
+  required:
+  - id
+  - version
+  - status
+  - effective_at
+  - definition
+ModerationPoliciesConfigPage:
+  type: object
+  additionalProperties: false
+  properties:
+    items:
+      type: array
+      items:
+        $ref: ../openapi.yaml#/components/schemas/ModerationPoliciesConfigVersion
+    next_cursor:
+      anyOf:
+      - type: string
+        maxLength: 4096
+      - type: 'null'
+  required:
+  - items
+  - next_cursor
+JobSpec:
+  type: object
+  additionalProperties: false
+  properties:
+    job_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    attempt_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    lease_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    fence:
+      type: integer
+      format: int64
+      minimum: 1
+    deadline:
+      type: string
+      format: date-time
+    model_version_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    workflow_id:
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    artifact_refs:
+      type: array
+      items:
+        type: string
+        maxLength: 4096
+    authorized_input_urls:
+      type: array
+      items:
+        type: string
+        format: uri
+    output_numbers:
+      type: array
+      items:
+        type: integer
+        format: int64
+        minimum: 0
+    generation_type:
+      $ref: ../openapi.yaml#/components/schemas/GenerationType
+    parameters:
+      type: object
+      additionalProperties: true
+    prompt:
+      anyOf:
+      - type: string
+        maxLength: 20000
+      - type: 'null'
+    negative_prompt:
+      anyOf:
+      - type: string
+        maxLength: 20000
+      - type: 'null'
+  required:
+  - job_id
+  - attempt_id
+  - lease_id
+  - fence
+  - deadline
+  - model_version_id
+  - workflow_id
+  - artifact_refs
+  - authorized_input_urls
+  - output_numbers
+  - generation_type
+  - parameters
+  - prompt
+  - negative_prompt

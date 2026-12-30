@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
-**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.2](PRD.md) includes the owner-approved Phase 2 D-083 and D-086 policy amendments (30 December 2026).  
+**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.3](PRD.md) consolidates individually approved Phase 2 policy amendments for final review (30 December 2026).  
 **Repository:** joyskr/Axora  
 **Market:** India-first, internationally extensible B2C + B2B  
 **Next:** Phase 2 — Database & API Contract
@@ -257,7 +257,7 @@ External payment processing, media transfer and inference latency excluded from 
 
 ## 13. PRD consistency and deferred work
 
-- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendments D-083 and D-086 are reflected in PRD v1.2; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
+- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendments are consolidated in PRD v1.3; final Phase 2 review remains pending; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
 - Exact dependency resolution/compatible installation, deployment regions, providers/costs, and queue implementation tests remain deferred to the relevant build/validation phases; baseline approved, not operationally validated.
 - Phase 2: database schema/constraints/migrations design, versioned OpenAPI and job/event contracts, RBAC permissions, state transitions, idempotency/error standards, allocation/proration/rounding and reconciliation, reservation/cancellation/restore/cleanup and account lifecycle edge cases.
 - Phases 3–11: approved design, scaffolding/build, mock integration, security, financial concurrency, recovery and contract tests. No paid infrastructure unless explicitly approved.
@@ -274,3 +274,6 @@ External payment processing, media transfer and inference latency excluded from 
 - [x] Individual ADRs and project governance documentation prepared for approved integration.
 
 Phase 1 is design/documentation only. No application, schema, API contract, infrastructure deployment or operational compatibility tests are represented as complete. Phase closure is tracked in [PHASES.md](PHASES.md); subsequent work requires approved phase scope. No paid provisioning authorized.
+
+## Phase 2 contract refinement (review draft)
+D-057 organization-first ownership places all MVP customers in a single-member personal organization; full team functionality remains deferred. D-058 UUIDv7, D-059 scoped permissions, D-070 job/attempt separation, D-072 versioned hybrid communications and D-075 contract-first modular schemas are documented in [Phase 2 decisions](docs/decisions/PHASE-2.md) and [contracts](contracts/README.md). PRD v1.3 incorporates D-076–D-090 policy refinements. No structural deployment change or production activation. Consolidated owner approval pending.

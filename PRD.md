@@ -3,10 +3,10 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.2  
+**Version:** 1.3  
 **Date:** 30 December 2026  
 **Phase:** Phase 0 baseline + Phase 2 policy amendments  
-**Status:** PRD v1.0 approved 29 December 2026; scoped D-083 and revised D-086 policy amendments approved 30 December 2026  
+**Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates later individually approved Phase 2 policies for final review  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -342,7 +342,7 @@ Administrators must be able to create, version, publish and archive plans.
 
 Changes must not silently remove benefits already purchased for an active billing period.
 
-Historical subscriptions must retain their applicable commercial and entitlement snapshots.
+Historical subscriptions must retain their applicable commercial and entitlement snapshots. D-076: published pricing changes take effect on the next renewal (monthly or annual), with advance notice and required payment authorization; no unilateral mid-period price or purchased-benefit change or permanent grandfathering engine in MVP.
 
 ### 10.4 Subscription upgrades — D-043
 
@@ -353,6 +353,7 @@ Upgrades will activate immediately after successful verification of the required
 - Activate upgraded entitlements immediately.
 - Prevent duplicate credit allocations.
 - Display upgrade charges before payment confirmation.
+- D-077: prorate incremental payment by remaining paid billing period, additional current-cycle credits by the remaining allocation cycle, with credits rounded down to integer units. Keep current renewal anchor. Future allocation cycles use the upgraded plan.
 
 ### 10.5 Subscription downgrades — D-043
 
@@ -394,7 +395,7 @@ Annual billing must support configurable credit allocation frequency, including 
 
 Credit allocation cycles may differ from subscription payment cycles.
 
-Exact annual-to-monthly transitions, proration formulas and allocation boundaries will be defined in the API contract.
+D-078: billing frequency transitions take effect at current paid billing period end. Same-frequency tier upgrades remain immediate after verified payment. D-079: plan-specific allocation frequency (monthly, quarterly or annual), purchased configuration locked, anchored to activation date with end-of-month clamping and original anchor restored in longer months. Unreserved credits expire at allocation cycle end; valid reservations remain protected. The contract defines precise calculation and idempotency.
 
 ## 11. Free Plan and Promotional Access
 
@@ -425,7 +426,7 @@ The administration system must support:
 
 Disabling free generation must not prevent eligible purchased-credit generation.
 
-No fixed promotional credit quantity or recurring allowance is approved at this stage.
+No fixed promotional credit quantity or recurring allowance is approved at this stage. D-089: promotional-funded generation requests always permit exactly one output; eligible paid-funded requests may use bulk image generation, including purchased credits on Free-plan accounts, subject to applicable model and entitlement caps. Backend enforces the count regardless of frontend behavior.
 
 ## 12. Credit System
 
@@ -496,7 +497,7 @@ Mixing between promotional subcategories is permitted only where their campaign 
 
 The platform must:
 
-- Determine eligible funding sources before job submission.
+- Determine eligible funding sources before job submission; D-080 requires explicit manual selection of PAID or PROMOTIONAL funding, with deterministic automatic allocation within the chosen class (no individual-lot selection).
 - Display the selected funding source.
 - Prevent unauthorized paid-credit consumption.
 - Use subscription credits before purchased credits within an eligible paid funding selection, subject to applicable expiry rules.
@@ -577,7 +578,7 @@ Partial billing may be calculated using validated:
 
 Provisioning, model loading and platform failures must not be charged as completed generation usage.
 
-Partial charges must be rounded down to supported credit precision and must never exceed the original quote.
+Partial charges must be rounded down to supported credit precision and must never exceed the original quote. D-082: settle against reserved lots in subscription-first, expiry-aware order; release or lapse unused balances according to D-042. D-084: cancellation and finalization compete atomically; cancellation not accepted once finalization begins. D-088: for independently priced and validated batch outputs, retry only failed outputs within bounded limits, charge only delivered successful outputs, restore failed portions; indivisible workflows use all-or-nothing.
 
 Where reliable partial metering is unavailable, cancellation during active inference must be disabled until validated.
 
@@ -664,7 +665,7 @@ Unexpired and non-expiring credits must be released normally.
 - Protection against concurrent spending
 - Protection against deliberate expiry-extension abuse
 
-Exact timeout values and state transitions will be defined in the API contract.
+D-081 uses stage-based global timeouts (separate image/video execution limits), bounded retries and a total deadline. Proposed values are defined in the draft contract and require benchmarking.
 
 ## 16. AI Model Architecture
 
@@ -891,7 +892,7 @@ Free-and-paid contribution thresholds are not applicable because those funding c
 - Expiry notifications where applicable
 - Automatic cleanup
 - Manual deletion
-- Configurable downgrade grace periods
+- Controlled downgrade grace periods and storage eligibility: D-090 blocks lower paid-plan activation until the target storage quota is met. Cancellation/expiry must remain available; no forced higher renewal. Free transition may restrict new storage and apply disclosed grace/cleanup of eligible excess media while preserving guaranteed purchased retention and allowing download/deletion.
 - Separation of media retention from financial record retention
 
 Generation history and credit transaction records may remain after generated media expires, subject to account deletion and applicable retention policies.
@@ -2063,6 +2064,12 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-045 | Account deletion and recovery; separate immediate self-service option superseded by D-086 |
 | D-083 | No voluntary monetary refunds with mandatory exceptions (amends D-044; preserves failed-generation credit restoration and chargeback controls) |
 | D-086 | Single 30-day deactivation and automatic permanent deletion lifecycle (amends D-045; removes self-service immediate deletion) |
+| D-076–079 | Next-renewal pricing protection, dual-cycle proration, scheduled billing-frequency transitions, anchored configurable allocation |
+| D-080–082 | Manual funding selection, stage timeouts, subscription-first settlement |
+| D-084–085 | Atomic finalization boundary, dedicated moderation review and appeals |
+| D-087–090 | Central cleanup, controlled batch retry and settlement, single promotional output, storage-eligible downgrade |
+
+Full Phase 2 design decisions: [D-057–D-090](docs/decisions/PHASE-2.md).
 
 ## 39. Outstanding Implementation and Validation Decisions
 
@@ -2180,13 +2187,13 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 ## 42. Document Approval
 
-**Document version:** 1.2
+**Document version:** 1.3
 
-**Business decision status:** Approved; scoped D-083 amendment to D-044 and revised D-086 amendment to D-045 approved 30 December 2026
+**Business decision status:** Individual decisions D-057–D-090 approved; consolidated Phase 2 contract and PRD v1.3 review pending
 
 **Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. No change to the 37 MVP requirements, funding, system-failure restoration or chargeback protections.
+**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained.
 
 **Repository status:** Phase 2 feature-branch revision pending consolidated integration; Phase 0 and Phase 1 remain complete.
 

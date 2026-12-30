@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is in progress; PRD v1.2 records the scoped owner-approved D-083 and D-086 policy amendments. Phase 2 closure and Phases 3–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is in progress; PRD v1.3 consolidates individually approved D-057–D-090 and is pending consolidated Phase 2 review. Phase 2 closure and Phases 3–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -31,7 +31,9 @@
 ## Phase 2 — Database & API contract (IN PROGRESS)
 - [x] [D-083 — No voluntary monetary refunds with mandatory exceptions](docs/decisions/D-083-no-voluntary-refunds.md) approved; PRD v1.1 and related docs aligned (feature branch only).
 - [x] [D-086 — Single 30-day deactivation and automatic permanent deletion lifecycle](docs/decisions/D-086-account-deletion.md) approved; PRD v1.2 and related docs aligned (feature branch only).
-- [ ] Consolidated Phase 2 decisions, database schema, API/event contracts, validation and owner sign-off.
+- [x] [D-057–D-090](docs/decisions/PHASE-2.md) individually approved (34/34).
+- [x] Review draft relational DDL, lifecycle documentation, OpenAPI, event/job contracts, permission and traceability maps prepared; offline structural checks passed.
+- [ ] Consolidated Phase 2 owner sign-off, remaining validation and integration; PostgreSQL execution and external contract lint not yet verified.
 
 ## Development phases
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
@@ -61,5 +63,7 @@
 | 2026-12-30 | D-083 scoped policy amendment | [PRD v1.1 §22](PRD.md#22-payment-refunds-and-chargebacks--d-044-amended-by-d-083), [ADR D-083](docs/decisions/D-083-no-voluntary-refunds.md); owner approval in planning conversation | Supersedes voluntary unused-credit refund eligibility in D-044; preserves mandatory exceptions, chargebacks and generation credit restoration. Phase 2 not closed. |
 
 | 2026-12-30 | D-086 scoped policy amendment | [PRD v1.2 §26](PRD.md#26-account-deletion-and-recovery--d-045-amended-by-d-086), [ADR D-086](docs/decisions/D-086-account-deletion.md); owner approval in planning conversation | Supersedes immediate self-service deletion under D-045; single verified 30-day recovery period, automatic permanent cleanup thereafter. Phase 2 not closed. |
+
+| 2026-12-30 | Phase 2 review draft | [D-057–D-090](docs/decisions/PHASE-2.md), [contracts](contracts/README.md), [schema](docs/database/schema.sql) | Individually approved decisions and draft specs; static checks passed; full validation/owner sign-off pending. Not phase closure. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
