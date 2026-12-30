@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: Axora API — Phase 2 review draft
-  version: 0.2.0
-  description: Phase 2 corrected review draft; pending consolidated owner approval.
-    Browser cookie sessions only for client routes; internal service bearer tokens
-    separate. No public developer API.
+  title: Axora API
+  version: 1.0.0
+  description: Owner-approved Phase 2 API baseline (2026-12-30). Browser cookie sessions
+    only for client routes; internal service bearer tokens separate. No public developer
+    API.
 servers:
 - url: https://api.example.invalid
 paths:

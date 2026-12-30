@@ -1,6 +1,6 @@
 # Phase 2 — Approved decisions D-057–D-090
 
-Status: 34 decisions individually approved by owner; consolidated contract is still under review. D-083 and D-086 supersede portions of D-044 and D-045 in PRD respectively. D-088–090 refine product behavior. No implementation or commercial activation is approved by this document alone.
+Status: 34 decisions individually approved by owner; consolidated Phase 2 design and API v1.0.0 approved on 2026-12-30. D-083 and D-086 supersede portions of D-044 and D-045 in PRD respectively. D-088–090 refine product behavior. No implementation or commercial activation is approved by this document alone.
 
 | Decision | Approved outcome |
 |---|---|
@@ -39,8 +39,8 @@ Status: 34 decisions individually approved by owner; consolidated contract is st
 | D-089 B | Single output for promotional funding; bulk available for eligible paid funding including Free-plan PAYG; capability and entitlement limits apply. |
 | D-090 D | Lower paid-plan downgrade requires storage eligibility; no forced higher renewal, expiry/cancellation allowed with restricted storage and controlled cleanup respecting purchased retention. |
 
-Refer to PRD §§10–26 and ARCHITECTURE for unchanged constraints. Exact commercial amounts, limits, provider selection, license, grace duration and deployment metrics are intentionally unapproved pending validation. Proposed engineering defaults and contract-level choices are in the lifecycle specification, subject to consolidated review.
+Refer to PRD §§10–26 and ARCHITECTURE for unchanged constraints. Exact commercial amounts, limits, provider selection, license, grace duration and deployment metrics are intentionally unapproved pending validation. Proposed engineering defaults and contract-level choices are in the lifecycle specification, with operational defaults subject to subsequent benchmark and implementation validation.
 
 
 ## Owner-approved technical refinements — 2026-12-30
-Owner approved all five review corrections. D-060 cookie-only browser session handshake, CSRF and separate internal service authentication; D-070/D-088 durable fenced per-output assignments and candidate result records; D-090 target storage preview/recheck; D-061/D-068/D-069 domain-specific publication metadata/immutable versions and budget policy links; D-059/D-062/D-064/D-086 reinforced provenance, fulfillment and verified deletion constraints. No business decision or MVP feature added. See [lifecycle contract](../database/LIFECYCLES.md) and [review evidence](../database/REVIEW.md). Initial consolidated approval is still pending.
+Owner approved all five review corrections. D-060 cookie-only browser session handshake, CSRF and separate internal service authentication; D-070/D-088 durable fenced per-output assignments and candidate result records; D-090 target storage preview/recheck; D-061/D-068/D-069 domain-specific publication metadata/immutable versions and budget policy links; D-059/D-062/D-064/D-086 reinforced provenance, fulfillment and verified deletion constraints. No business decision or MVP feature added. See [lifecycle contract](../database/LIFECYCLES.md) and [review evidence](../database/REVIEW.md). Consolidated approval received on 2026-12-30; frozen baseline v1.0.0.

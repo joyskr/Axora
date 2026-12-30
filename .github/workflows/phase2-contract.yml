@@ -1,11 +1,13 @@
 name: Phase 2 contract validation
 on:
   push:
-    branches: ['feature/phase-2-contract']
+    branches: ['feature/**', develop, main]
     paths:
       - 'contracts/**'
       - 'docs/database/schema.sql'
       - 'scripts/validate_contract.py'
+      - 'scripts/check_contract_compatibility.py'
+      - 'tests/contracts/**'
       - 'tests/database/**'
       - '.github/workflows/phase2-contract.yml'
   pull_request:
@@ -14,6 +16,8 @@ on:
       - 'contracts/**'
       - 'docs/database/schema.sql'
       - 'scripts/validate_contract.py'
+      - 'scripts/check_contract_compatibility.py'
+      - 'tests/contracts/**'
       - 'tests/database/**'
       - '.github/workflows/phase2-contract.yml'
 permissions:
@@ -44,15 +48,24 @@ jobs:
       PGPASSWORD: axora_test_only
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install review-only validation dependencies
+      - name: Install contract validation dependencies
         run: python -m pip install PyYAML==6.0.2 jsonschema==4.23.0 fastapi==0.115.12 openapi-spec-validator==0.7.2
       - name: Validate bundled contract and cross-contract checks
         run: |
           python scripts/validate_contract.py
           openapi-spec-validator contracts/generated/openapi.bundle.yaml
+      - name: Enforce approved v1 compatibility baseline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          test -n "$BASE_SHA"
+          python scripts/check_contract_compatibility.py --base-ref "$BASE_SHA"
+          python -m unittest discover -s tests/contracts -p 'test_compatibility.py' -v
       - name: Check PostgreSQL 17 DDL and constraints
         run: |
           psql --version

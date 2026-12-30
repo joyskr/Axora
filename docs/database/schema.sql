@@ -1,4 +1,4 @@
--- Axora Phase 2 review draft; PostgreSQL 17 target. NOT an applied migration.
+-- Axora Phase 2 approved design baseline; PostgreSQL 17 target. NOT an applied migration.
 -- UUIDv7 generated and validated by application. No GPU worker DB grants.
 BEGIN;
 CREATE SCHEMA iam;

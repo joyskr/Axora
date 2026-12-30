@@ -6,7 +6,7 @@
 **Version:** 1.3  
 **Date:** 30 December 2026  
 **Phase:** Phase 0 baseline + Phase 2 policy amendments  
-**Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates later individually approved Phase 2 policies for final review  
+**Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -665,7 +665,7 @@ Unexpired and non-expiring credits must be released normally.
 - Protection against concurrent spending
 - Protection against deliberate expiry-extension abuse
 
-D-081 uses stage-based global timeouts (separate image/video execution limits), bounded retries and a total deadline. Proposed values are defined in the draft contract and require benchmarking.
+D-081 uses stage-based global timeouts (separate image/video execution limits), bounded retries and a total deadline. Proposed values are defined in the approved design contract and require benchmarking.
 
 ## 16. AI Model Architecture
 
@@ -1790,15 +1790,15 @@ Actual launch may be image-only or include validated video capabilities dependin
 
 ### Phase 2 — Database and API Contract
 
-- [ ] Database entity design
-- [ ] Financial ledger design
-- [ ] Database relationships
-- [ ] OpenAPI 3.1 contract
-- [ ] Authentication contracts
-- [ ] Job and payment state machines
-- [ ] Queue message schemas
-- [ ] Error and idempotency standards
-- [ ] API contract approval
+- [x] Database entity design
+- [x] Financial ledger design
+- [x] Database relationships
+- [x] OpenAPI 3.1 contract
+- [x] Authentication contracts
+- [x] Job and payment state machines
+- [x] Queue message schemas
+- [x] Error and idempotency standards
+- [x] API contract approval
 
 ### Phase 3 — UI/UX Design
 
@@ -2088,7 +2088,7 @@ The following are intentionally deferred and do not represent unresolved Phase 0
 
 ### 39.2 Phase 2 — Database and API Contract
 
-The 34 D-057–D-090 outcomes and the five approved technical refinements are specified in the corrected [contract candidate 0.2.0](contracts/README.md), [relational schema](docs/database/schema.sql) and [lifecycle invariants](docs/database/LIFECYCLES.md). Independent OpenAPI and PostgreSQL 17.12 DDL/representative SQL checks passed ([review evidence](docs/database/REVIEW.md)). The revised draft awaits consolidated owner sign-off and initial compatibility baseline.
+The 34 D-057–D-090 outcomes and the five approved technical refinements are specified in the approved [API contract v1.0.0](contracts/README.md), [relational schema](docs/database/schema.sql) and [lifecycle invariants](docs/database/LIFECYCLES.md). Independent OpenAPI and PostgreSQL 17.12 DDL/representative SQL checks passed ([review evidence](docs/database/REVIEW.md)). Owner approved the consolidated review on 30 December 2026; the first immutable compatibility baseline and regression checks are established. Actual service conformance and operating values remain deferred.
 
 Still to validate during implementation and commercial preparation: transaction-level credit accounting and exceptional refund reconciliation; payment-provider and tax rules; promotional compatibility and actual values; cross-allocation-frequency upgrade calculations, benchmark-informed timeouts and operational cleanup; real auth/RBAC, concurrency, storage, worker fencing and security/compatibility tests. No new features or commercial policy changes from the technical refinements.
 
@@ -2179,15 +2179,15 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 **Document version:** 1.3
 
-**Business decision status:** Individual decisions D-057–D-090 approved; consolidated Phase 2 contract and PRD v1.3 review pending
+**Business decision status:** D-057–D-090, consolidated Phase 2 contract v1.0.0 and PRD v1.3 approved 30 December 2026
 
 **Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
 **Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained.
 
-**Repository status:** Phase 2 feature-branch revision pending consolidated integration; Phase 0 and Phase 1 remain complete.
+**Repository status:** Phases 0–2 approved design baselines; closure evidence and integration tracked in PHASES.md and the promotion PRs.
 
-**Next phase:** Phase 2 — Database & API Contract (in progress; consolidated approval pending)
+**Next phase:** Phase 3 — UI/UX Design (not started; requires approved scope)
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 

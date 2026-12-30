@@ -2,12 +2,12 @@
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
-**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.3](PRD.md) consolidates individually approved Phase 2 policy amendments for final review (30 December 2026).  
+**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.3](PRD.md) consolidates owner-approved Phase 2 policy amendments (30 December 2026).  
 **Repository:** joyskr/Axora  
 **Market:** India-first, internationally extensible B2C + B2B  
-**Next:** Phase 2 — Database & API Contract
+**Next:** Phase 3 — UI/UX Design (not started)
 
-This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) will control wire interfaces. Material changes require owner approval. Architecture supports all 37 MVP requirements without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
+This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) control wire interfaces. Material changes require owner approval. Architecture supports all 37 MVP requirements without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
 
 ## 1. Approved decision register
 
@@ -155,7 +155,7 @@ sequenceDiagram
   A-->>U: Authorized status and output
 ```
 
-Conceptual stages: submitted/validating, queued, waiting for GPU, provisioning, loading model, running, post-processing, uploading, moderating output, settling, completed, retry scheduled, failed, cancelled. Exact enum values, legal transitions, terminal behavior, cancellation race resolution and error payloads are Phase 2 decisions, not approved API identifiers. Mark success only after accepted output validation/moderation, storage and financial settlement. On failure, settle or restore under PRD policy; reconcile partial external effects, orphan uploads, duplicate events and stale attempts. Retry is not an additional customer charge.
+Conceptual stages: submitted/validating, queued, waiting for GPU, provisioning, loading model, running, post-processing, uploading, moderating output, settling, completed, retry scheduled, failed, cancelled. Exact enum values, legal transitions, terminal behavior, cancellation race resolution and error payloads are defined by the approved Phase 2 contracts; conceptual stage labels above are not API identifiers. Mark success only after accepted output validation/moderation, storage and financial settlement. On failure, settle or restore under PRD policy; reconcile partial external effects, orphan uploads, duplicate events and stale attempts. Retry is not an additional customer charge.
 
 | Trust boundary | Required control |
 |---|---|
@@ -257,7 +257,7 @@ External payment processing, media transfer and inference latency excluded from 
 
 ## 13. PRD consistency and deferred work
 
-- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendments are consolidated in PRD v1.3; final Phase 2 review remains pending; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
+- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendments are consolidated in PRD v1.3; consolidated Phase 2 review was approved on 2026-12-30; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
 - Exact dependency resolution/compatible installation, deployment regions, providers/costs, and queue implementation tests remain deferred to the relevant build/validation phases; baseline approved, not operationally validated.
 - Phase 2: database schema/constraints/migrations design, versioned OpenAPI and job/event contracts, RBAC permissions, state transitions, idempotency/error standards, allocation/proration/rounding and reconciliation, reservation/cancellation/restore/cleanup and account lifecycle edge cases.
 - Phases 3–11: approved design, scaffolding/build, mock integration, security, financial concurrency, recovery and contract tests. No paid infrastructure unless explicitly approved.
@@ -275,9 +275,9 @@ External payment processing, media transfer and inference latency excluded from 
 
 Phase 1 is design/documentation only. No application, schema, API contract, infrastructure deployment or operational compatibility tests are represented as complete. Phase closure is tracked in [PHASES.md](PHASES.md); subsequent work requires approved phase scope. No paid provisioning authorized.
 
-## Phase 2 contract refinement (review draft)
-D-057 organization-first ownership places all MVP customers in a single-member personal organization; full team functionality remains deferred. D-058 UUIDv7, D-059 scoped permissions, D-070 job/attempt separation, D-072 versioned hybrid communications and D-075 contract-first modular schemas are documented in [Phase 2 decisions](docs/decisions/PHASE-2.md) and [contracts](contracts/README.md). PRD v1.3 incorporates D-076–D-090 policy refinements. No structural deployment change or production activation. Consolidated owner approval pending.
+## Phase 2 contract refinement (approved)
+D-057 organization-first ownership places all MVP customers in a single-member personal organization; full team functionality remains deferred. D-058 UUIDv7, D-059 scoped permissions, D-070 job/attempt separation, D-072 versioned hybrid communications and D-075 contract-first modular schemas are documented in [Phase 2 decisions](docs/decisions/PHASE-2.md) and [contracts](contracts/README.md). PRD v1.3 incorporates D-076–D-090 policy refinements. No structural deployment change or production activation. Consolidated owner approval received 2026-12-30.
 
 
 ### Owner-approved Phase 2 technical refinements
-The five contract-level corrections were approved on 30 December 2026. Browser cookie JWT/refresh with session-bound CSRF (same-origin proxy if separately hosted) is the MVP client transport; internal service bearer auth remains isolated. Fenced durable attempt-output assignments, downgrade storage previews, domain-owned immutable publication metadata, GPU budget-policy provenance and financial/identity checks are specified in [Phase 2 lifecycle invariants](docs/database/LIFECYCLES.md). No architecture boundary, product scope or billing policy change; public developer/API-token issuance remains deferred. Review draft 0.2.0 requires consolidated approval before use in implementation.
+The five contract-level corrections were approved on 30 December 2026. Browser cookie JWT/refresh with session-bound CSRF (same-origin proxy if separately hosted) is the MVP client transport; internal service bearer auth remains isolated. Fenced durable attempt-output assignments, downgrade storage previews, domain-owned immutable publication metadata, GPU budget-policy provenance and financial/identity checks are specified in [Phase 2 lifecycle invariants](docs/database/LIFECYCLES.md). No architecture boundary, product scope or billing policy change; public developer/API-token issuance remains deferred. The approved v1.0.0 baseline governs implementation and future contract changes.

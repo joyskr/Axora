@@ -1,4 +1,4 @@
-# MVP traceability (review draft)
+# MVP traceability (approved v1.0.0)
 
 Every feature ID maps to one or more API operationIds. This mapping is coverage of contract surface, not implementation evidence. Frontend-only controls use the model and quote contracts.
 

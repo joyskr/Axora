@@ -1,6 +1,6 @@
 # Consolidated Phase 2 review — 2026-12-30
 
-**Status:** Corrected review candidate 0.2.0; all five owner-approved technical corrections implemented and independently validated; pending consolidated owner sign-off, not integrated into develop/main. PRD v1.3 includes individually approved decisions, pending consolidated review. No application or infrastructure implementation.
+**Status:** Owner approved the corrected candidate 0.2.0 and consolidated PRD v1.3 on 2026-12-30. Initial contract v1.0.0 is frozen for approved integration. All five technical corrections were independently validated. No application or infrastructure implementation.
 
 Deliverables: 34 decision records (register), relational DDL design (104 tables across seven schemas), state/transaction specification, modular OpenAPI 3.1 (110 paths, 134 operations, 162 named schemas), access matrix (52 admin operations), JSON event and worker-job schemas, feature traceability (37/37). Table/route counts are design inventory, not deployed features.
 
@@ -39,12 +39,15 @@ The five approved refinements are implemented in the modular spec, derived bundl
 | Publication | 10 domain publication guards, version metadata, child immutability, mock provider/budget history and same-scope budget reservation tests. Activation and cumulative cap enforcement are service-level obligations. |
 | Relational integrity | Original-class compensation provenance, exact verified payment/order/amount/currency fulfillment, tenant membership and verified 30-day deletion/recovery/cleanup boundaries tested. Concurrent reservations, payment events and full credit restoration require service integration tests. |
 
-Corrected candidate is ready for consolidated review. First approved contract baseline and future breaking-change comparison must be fixed at sign-off; there is no older approved public contract against which to claim backward compatibility. No paid resource provisioned.
+Corrected candidate received consolidated approval. No older approved public contract exists; v1.0.0 establishes the first frozen reference. No paid resource provisioned.
 
 ## Review assumptions / decisions still to verify
 - Proposed defaults: 15-minute access JWT, 30-day refresh-session maximum, 5-minute quote, 15-minute cumulative wait/provision, 30/90-minute image/video execution, 10-minute finalization and 15-minute cleanup sweep. Actual GPU limits benchmark; avoid indefinite reservations.
 - Monetary proration rounding to minor units half-up is a review proposal. Tax treatment, exception refunds, chargeback and actual recurring authorization rules require professional/provider review. Cross-tier upgrade between different allocation frequencies is not auto-enabled until entitlement/anchor calculation is agreed.
 - Commercial values not selected: actual prices, promotional grants, quota, paid retention, downgrade grace duration and eligible cleanup policy details, model limits, provider and licensing. Contract supports versioned configuration; no example price is a commitment.
-- Draft endpoints, schema field names, status enums, permission combinations and internal transport design require consolidated review; application-specific endpoints may not be invented without contract change.
+- Approved endpoints, schema field names, status enums, permission combinations and internal transport design are frozen; application-specific endpoints may not be invented without approved contract change.
 - Storage degradation after downgrade may still impose cost until guaranteed purchased media retention expires. No forced automatic higher renewal.
 - This is a target schema, not a mandate to deploy all 101 tables before phase-specific implementation. Use approved migration sequence and tests.
+
+## Owner approval and baseline freeze — 2026-12-30
+Owner approved the final review and authorized feature → develop → main promotion. OpenAPI metadata is promoted to 1.0.0; no wire shape or DDL semantics changes from the corrected candidate. The four frozen contracts and manifest are under [baselines/v1.0.0](../../contracts/baselines/v1.0.0/). Local structural checks and the four compatibility test methods passed (including incompatible and unapproved additive changes, equivalent serialization, and snapshot rewriting with rehashed manifest). The conservative gate runs in CI; the promotion requires successful independent OpenAPI/PostgreSQL and compatibility checks. Actual service migrations, implementation conformance, concurrent financial transactions, security, real providers, GPU and performance tests remain in later phases. See the merge PRs for final integration validation evidence.
