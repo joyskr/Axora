@@ -48,7 +48,7 @@
 - [x] Refined video UI manually redeployed to [same Netlify preview](https://axora-ui-preview.netlify.app/#/studio/video) (`6b3553ed622644f714c9c61d`, source `d7664ac`); preview-to-upscale and quote checked live.
 - [ ] Owner review and visual refinements.
 - [ ] D-091 visual preview reviewed by owner; refinements if needed.
-- [ ] Exact color palette and semantic theme tokens approved.
+- [x] [D-092 — Adaptive Cyber Hybrid Color Palette & Theme System](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) approved; current palette matches the deployed prototype.
 - [ ] Typography and component styling approved.
 - [ ] Navigation and responsive page layouts approved.
 - [ ] Public site, studio, project/media workspace, account/billing and admin designs approved.
@@ -99,5 +99,7 @@
 | 2026-12-30 | Phase 3 Netlify preview | [Live UI](https://axora-ui-preview.netlify.app/) · [source snapshot](https://github.com/joyskr/Axora/commit/cd847a35c328ae5cdf0a2c57d8497c12ac3cb0b9) | Dedicated project, published Netlify deploy `6b354c0f40d87e6ab303526f`; verified UI asset hashes before manual upload; live landing, theme, advanced controls, mock completion and admin checked. Git continuous deployment remains unlinked; no approval or phase closure. |
 
 | 2026-12-30 | Phase 3 video preview and upscale refinement | [Live Video Studio](https://axora-ui-preview.netlify.app/#/studio/video) · [UI source](https://github.com/joyskr/Axora/commit/d7664ac774c77cd489b3ace58af1bcc0823c9b04) | Three modes, source lineage, illustrative incremental quotes and Media Library actions. Desktop/narrow-screen browser smoke; live deploy `6b3553ed622644f714c9c61d` confirmed. Frozen API compatibility passed; no real video processing. |
+
+| 2026-12-30 | D-092 palette approval | [D-092](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) · [live preview](https://axora-ui-preview.netlify.app/) | Existing core tokens verified against stylesheet; dark/light/system retained. Documentation-only, no redeploy; complete accessibility audit and remaining design decisions pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.

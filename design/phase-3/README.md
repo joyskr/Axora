@@ -2,6 +2,8 @@
 
 The owner requested a complete navigable design before finalizing exact visual decisions, with a separate Netlify test deployment and no main integration. The approved [D-091](../../docs/decisions/D-091-adaptive-futuristic-hybrid.md) direction is presented as an intentionally buildless HTML/CSS/JavaScript design prototype (not the production frontend). The approved Phase 4 React/TypeScript/Vite/Tailwind stack is unchanged.
 
+The approved color tokens are already implemented in the deployed UI; no visual code change or redeploy was required for D-092. Full accessibility validation remains pending.
+
 ## Review
 
 Run from the repo root:
@@ -14,7 +16,7 @@ Open http://localhost:8080. The prototype contains 32 routes:
 - Workspace: dashboard, image/video studios, upscale, projects/project details, media library, favorites, history, presets, billing/credits and settings.
 - Administration: overview, jobs, workers, users, models, pricing/credits, subscriptions, payments, storage, moderation, feature flags, analytics and audit.
 
-Dark/light/system themes, Simple/Advanced studio controls, local reference-selection affordances, sample output inspection, paid/promotional isolation, simulated job states and cancellation, project/preset mock creation, billing/storage previews and admin filtering are interactive. Video artwork is a still storyboard, not a generated video. Four original AI-generated illustrative WebP images are bundled for design review, not presented as Axora model output. No API requests, live accounts, uploads, generation, payment, real pricing or commercial licenses are implied. All sample figures, mark, copy, exact colors, typography and component choices remain design candidates.
+Dark/light/system themes, Simple/Advanced studio controls, local reference-selection affordances, sample output inspection, paid/promotional isolation, simulated job states and cancellation, project/preset mock creation, billing/storage previews and admin filtering are interactive. Video artwork is a still storyboard, not a generated video. Four original AI-generated illustrative WebP images are bundled for design review, not presented as Axora model output. No API requests, live accounts, uploads, generation, payment, real pricing or commercial licenses are implied. All sample figures, mark, copy, typography and component choices remain design candidates. The current color palette and theme policy are approved in [D-092](../../docs/decisions/D-092-adaptive-cyber-hybrid-palette.md).
 
 ## Video Studio refinement
 
