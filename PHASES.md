@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phases 2–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phases 3–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -28,9 +28,20 @@
 - [x] Architecture v1.0 individually and collectively approved by owner; governance documentation and decisions included in Phase 1 closure changes.
 - [x] Documentation checks completed; runtime implementation, actual compatibility, deployment and commercial validation deferred.
 
+## Phase 2 — Database & API contract (COMPLETE on approved integration)
+- [x] [D-083 — No voluntary monetary refunds with mandatory exceptions](docs/decisions/D-083-no-voluntary-refunds.md) approved; PRD v1.1 and related docs aligned (included in Phase 2 closure).
+- [x] [D-086 — Single 30-day deactivation and automatic permanent deletion lifecycle](docs/decisions/D-086-account-deletion.md) approved; PRD v1.2 and related docs aligned (included in Phase 2 closure).
+- [x] [D-057–D-090](docs/decisions/PHASE-2.md) individually approved (34/34).
+- [x] Review draft relational DDL, lifecycle documentation, OpenAPI, event/job contracts, permission and traceability maps prepared; offline structural checks passed.
+- [x] Independent bundled OpenAPI validation and PostgreSQL 17.12 DDL/representative constraint testing passed ([CI run](https://github.com/joyskr/Axora/actions/runs/52747215445)); reserved index identifier corrected.
+- [x] All five [contract-level review findings](docs/database/REVIEW.md) approved by owner and implemented in corrected review candidate 0.2.0.
+- [x] Corrected candidate independently retested (104 tables, 134 operations, 162 schemas, expanded SQL constraint and contract tests): [CI success](https://github.com/joyskr/Axora/actions/runs/52769169332).
+- [x] First API v1.0.0 compatibility baseline frozen; four local regression test methods passed; subsequent changes require approval and compatibility review.
+- [x] Consolidated Phase 2 owner sign-off and branch promotion authorized on 2026-12-30; CI and successful integration required before merger of this closure revision. Application-service tests deferred until implementation.
+
 ## Development phases
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
-- [ ] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
+- [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [ ] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [ ] **Phase 4 — Frontend:** landing, studios, hybrid workspace, dashboard; mock-integrated.
 - [ ] **Phase 5 — Backend:** API, services, persistence, storage and validation.
@@ -52,5 +63,17 @@
 | 2026-12-29 | Phase 0 closure | [PRD v1.0 §38–42](PRD.md#38-approved-decision-register); owner approval in planning conversation | All 37 feature requirements and 42 sections reconciled; documentation-only change; runtime tests not applicable; later validations deferred |
 
 | 2026-12-29 | Phase 1 architecture approval and closure | [Architecture v1.0](ARCHITECTURE.md), linked D-046–D-056 ADRs, owner sign-off in planning conversation; feature/phase-1-architecture | 11/11 decisions approved; PRD preserved; design/documentation review and link checks only; runtime and provider validation deferred; next Phase 2 |
+
+| 2026-12-30 | D-083 scoped policy amendment | [PRD v1.1 §22](PRD.md#22-payment-refunds-and-chargebacks--d-044-amended-by-d-083), [ADR D-083](docs/decisions/D-083-no-voluntary-refunds.md); owner approval in planning conversation | Supersedes voluntary unused-credit refund eligibility in D-044; preserves mandatory exceptions, chargebacks and generation credit restoration. Phase 2 not closed. |
+
+| 2026-12-30 | D-086 scoped policy amendment | [PRD v1.2 §26](PRD.md#26-account-deletion-and-recovery--d-045-amended-by-d-086), [ADR D-086](docs/decisions/D-086-account-deletion.md); owner approval in planning conversation | Supersedes immediate self-service deletion under D-045; single verified 30-day recovery period, automatic permanent cleanup thereafter. Phase 2 not closed. |
+
+| 2026-12-30 | Phase 2 review draft | [D-057–D-090](docs/decisions/PHASE-2.md), [contracts](contracts/README.md), [schema](docs/database/schema.sql) | Individually approved decisions and draft specs; static checks passed; full validation/owner sign-off pending. Not phase closure. |
+
+| 2026-12-30 | Phase 2 independent validation | [CI run 52747215445](https://github.com/joyskr/Axora/actions/runs/52747215445), [review findings](docs/database/REVIEW.md) | PostgreSQL 17.12 DDL + constraint tests and external OpenAPI validator passed. Review corrections pending approval; phase remains open. |
+
+| 2026-12-30 | Phase 2 five approved technical corrections | [Final review](docs/database/REVIEW.md), [corrected CI success](https://github.com/joyskr/Axora/actions/runs/52769169332) | Auth/CSRF, per-output retry, downgrade quota, version publication and relational hardening implemented in design; reviewed DDL and spec passed. Consolidated sign-off pending. |
+
+| 2026-12-30 | Phase 2 final approval / v1.0.0 freeze | [Approved baseline](contracts/README.md), [review](docs/database/REVIEW.md), owner sign-off and promotion PRs | 34/34 decisions, 5/5 corrections, 4 local compatibility test methods passed; closure revision requires green CI before approved feature → develop → main merge. Design only; next Phase 3, not started. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.

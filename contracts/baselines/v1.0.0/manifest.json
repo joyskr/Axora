@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "approved_on": "2026-12-30",
+  "files": {
+    "openapi.bundle.yaml": {
+      "source": "generated/openapi.bundle.yaml",
+      "sha256": "35d1064dbbe4eab8244efdc98cb49e52e6a3b663d7d9c242e5be8284c8407c04"
+    },
+    "event-envelope.v1.schema.json": {
+      "source": "events/event-envelope.v1.schema.json",
+      "sha256": "f71cf63edd43b3b6cb5090cda3e450bfc384097ee20eabfdefe12930bec81fa4"
+    },
+    "worker-job.v1.schema.json": {
+      "source": "jobs/worker-job.v1.schema.json",
+      "sha256": "0130fef47224f1c658278a41152173afe413f41e06d887350f2afb6023947e2a"
+    },
+    "access-matrix.yaml": {
+      "source": "access-matrix.yaml",
+      "sha256": "104c3e3636a067a61c676f30a7db82609654313fe7b3888f74304b20ece95791"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+/api/v1/webhooks/payments/{provider}:
+  post:
+    operationId: paymentWebhook
+    summary: Verify original provider webhook and process idempotently
+    tags:
+    - webhooks
+    parameters:
+    - name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 120
+    - name: X-Provider-Event-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 512
+      description: Illustrative optional normalized event identifier. Verify provider-native
+        signature headers and exact raw bytes before parsing; native mappings defined
+        by selected adapter.
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/ProviderEventAck
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security: []
+    x-access-scope: webhook
+    x-signature-verification-required: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true

@@ -1,0 +1,272 @@
+version: 1
+platform_permissions:
+  support.users.read:
+    roles:
+    - SUPPORT_AGENT
+    operation: adminUsers
+    mfa_required: true
+  security.roles.assign:
+    roles:
+    - SUPER_ADMIN
+    operation: adminAssignRole
+    mfa_required: true
+  technical.jobs.read:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminJobs
+    mfa_required: true
+  technical.jobs.cancel:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminCancelJob
+    mfa_required: true
+  technical.workers.read:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminWorkers
+    mfa_required: true
+  technical.workers.control:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminWorkerCommand
+    mfa_required: true
+  finance.plans.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminListPlans
+    mfa_required: true
+  finance.plans.write:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminCreatePlans
+    mfa_required: true
+  finance.plans.publish:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminPublishPlans
+    mfa_required: true
+  finance.packs.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminListCreditPacks
+    mfa_required: true
+  finance.packs.write:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminCreateCreditPacks
+    mfa_required: true
+  finance.packs.publish:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminPublishCreditPacks
+    mfa_required: true
+  finance.promotions.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminListPromotions
+    mfa_required: true
+  finance.promotions.write:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminCreatePromotions
+    mfa_required: true
+  finance.promotions.publish:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminPublishPromotions
+    mfa_required: true
+  finance.pricing.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminListPricing
+    mfa_required: true
+  finance.pricing.write:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminCreatePricing
+    mfa_required: true
+  finance.pricing.publish:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminPublishPricing
+    mfa_required: true
+  finance.tax.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminListTaxRules
+    mfa_required: true
+  finance.tax.write:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminCreateTaxRules
+    mfa_required: true
+  finance.tax.publish:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminPublishTaxRules
+    mfa_required: true
+  technical.models.read:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminListModels
+    mfa_required: true
+  technical.models.write:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminCreateModels
+    mfa_required: true
+  technical.models.publish:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminPublishModels
+    mfa_required: true
+  technical.providers.read:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminListGpuProviders
+    mfa_required: true
+  technical.providers.write:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminCreateGpuProviders
+    mfa_required: true
+  technical.providers.publish:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminPublishGpuProviders
+    mfa_required: true
+  technical.budgets.read:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminListGpuBudgets
+    mfa_required: true
+  technical.budgets.write:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminCreateGpuBudgets
+    mfa_required: true
+  technical.budgets.publish:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminPublishGpuBudgets
+    mfa_required: true
+  technical.retention.read:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminListRetention
+    mfa_required: true
+  technical.retention.write:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminCreateRetention
+    mfa_required: true
+  technical.retention.publish:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminPublishRetention
+    mfa_required: true
+  moderation.policies.read:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminListModerationPolicies
+    mfa_required: true
+  moderation.policies.write:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminCreateModerationPolicies
+    mfa_required: true
+  moderation.policies.publish:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminPublishModerationPolicies
+    mfa_required: true
+  finance.refunds.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminRefunds
+    mfa_required: true
+  finance.refunds.request:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminRequestRefund
+    mfa_required: true
+  finance.refunds.approve:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminReviewRefund
+    mfa_required: true
+  moderation.cases.read:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminModerationCases
+    mfa_required: true
+  moderation.cases.review:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminReviewCase
+    mfa_required: true
+  moderation.appeals.read:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminAppeals
+    mfa_required: true
+  moderation.appeals.review:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminReviewAppeal
+    mfa_required: true
+  technical.flags.manage:
+    roles:
+    - TECHNICAL_ADMIN
+    operation: adminFeatureFlag
+    mfa_required: true
+  finance.analytics.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminAnalytics
+    mfa_required: true
+  security.audit.read:
+    roles:
+    - SUPER_ADMIN
+    operation: adminAudit
+    mfa_required: true
+  finance.chargebacks.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminChargebacks
+    mfa_required: true
+  finance.reconciliation.read:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminReconciliation
+    mfa_required: true
+  finance.reconciliation.resolve:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminResolveReconciliation
+    mfa_required: true
+  finance.credits.adjust:
+    roles:
+    - FINANCE_ADMIN
+    operation: adminCreditAdjustment
+    mfa_required: true
+  moderation.enforcement.write:
+    roles:
+    - CONTENT_MODERATOR
+    operation: adminEnforce
+    mfa_required: true
+  support.deletions.read:
+    roles:
+    - SUPPORT_AGENT
+    operation: adminDeletions
+    mfa_required: true
+protected_role_assignments: true
+organization_scope:
+  MVP: OWNER membership required for /organizations/{org_id} resources; future team
+    actions not exposed
+  service: workerAuth is separate, fenced attempt authorization required; no direct
+    DB access
+notes: Super admin must hold the specific operational role or approved permission
+  combination; no implicit access to private media. MFA, audit and resource checks
+  mandatory. Restricted users preserve invoice, cancellation, appeal and recovery
+  access as applicable.

@@ -15,3 +15,6 @@ Gateway-centric rules create lock-in; independent financial microservices compli
 Preserve D-040–044, signed webhook verification, no raw card data; lock quote and pricing version, provenance, controlled refunds/chargebacks; pricing, tax and legal validation deferred.
 
 Approval establishes architecture direction, not implemented or operational capability.
+
+## Subsequent policy amendment (2026-12-30)
+[D-083](D-083-no-voluntary-refunds.md) supersedes voluntary unused-credit monetary refunds under D-044. Financial architecture, mandatory exceptions, payment reconciliation, failed-generation credit restoration and transaction-specific chargeback controls remain unchanged.

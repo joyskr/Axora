@@ -1,0 +1,20 @@
+{
+  "job_id": "018f0000-0000-7000-8000-000000000001",
+  "attempt_id": "018f0000-0000-7000-8000-000000000001",
+  "lease_id": "018f0000-0000-7000-8000-000000000001",
+  "fence": 1,
+  "deadline": "2026-12-30T12:30:00Z",
+  "model_version_id": "018f0000-0000-7000-8000-000000000001",
+  "workflow_id": "018f0000-0000-7000-8000-000000000001",
+  "artifact_refs": [
+    "opaque-artifact-ref"
+  ],
+  "authorized_input_urls": [],
+  "output_numbers": [
+    0
+  ],
+  "generation_type": "TEXT_TO_IMAGE",
+  "parameters": {},
+  "prompt": "Example prompt",
+  "negative_prompt": null
+}
