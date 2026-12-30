@@ -3,10 +3,10 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.1  
+**Version:** 1.2  
 **Date:** 30 December 2026  
-**Phase:** Phase 0 baseline + Phase 2 refund-policy amendment  
-**Status:** PRD v1.0 approved 29 December 2026; scoped D-083 refund-policy amendment approved 30 December 2026  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments  
+**Status:** PRD v1.0 approved 29 December 2026; scoped D-083 and revised D-086 policy amendments approved 30 December 2026  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -1223,18 +1223,15 @@ A 72-hour initial appeal response target and 90-day minor-strike expiry are prop
 
 Restricted users must retain appropriate access to invoices, subscription cancellation and appeal functionality.
 
-## 26. Account Deletion and Recovery — D-045
+## 26. Account Deletion and Recovery — D-045 (amended by D-086)
 
 Account deletion must remain independent of subscription cancellation and enforcement actions.
 
-### 26.1 Deletion options
+### 26.1 Single deletion lifecycle
 
-Users may choose:
+After verified customer confirmation, deactivate the account for one 30-day recovery period. Record the deactivation timestamp and recovery deadline. Verified recovery is available before the deadline. At the deadline, close the recovery window and automatically initiate irreversible permanent deletion, subject to required financial reconciliation and justified retention. Physical cleanup may complete asynchronously and must be verified.
 
-1. Default deletion with a 30-day recovery period.
-2. Immediate permanent deletion through additional identity verification.
-
-Immediate deletion means initiating irreversible deletion without the voluntary recovery window, subject to legally required retention and necessary financial reconciliation.
+D-086 supersedes D-045's separate verified immediate self-service deletion option. There is no alternate routine immediate-deletion endpoint. Applicable mandatory legal requests and retention obligations must be addressed through authorized exceptional handling; this does not introduce another customer-facing deletion mode.
 
 ### 26.2 Pre-deletion review
 
@@ -1263,8 +1260,9 @@ The system must:
 - Prevent new generations.
 - Resolve pending job reservations.
 - Process eligible financial obligations.
-- Deactivate the account.
-- Execute applicable deletion workflows.
+- Deactivate the account and persist its 30-day recovery deadline.
+- Automatically initiate permanent cleanup when the deadline is reached, unless verified recovery completed before that deadline.
+- Reconcile and verify cleanup; prevent duplicate cleanup or a race between recovery and irreversible deletion.
 
 ### 26.4 Credit treatment
 
@@ -1283,7 +1281,7 @@ Any non-refundable remaining entitlement must be clearly disclosed before perman
 
 ### 26.5 Recovery period
 
-During the default 30-day recovery window:
+During the single 30-day recovery window:
 
 - Verified account recovery is permitted.
 - Unexpired eligible credits may be restored.
@@ -2062,8 +2060,9 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-042 | Protected reservations and seven-day credit restoration |
 | D-043 | Immediate upgrade and scheduled downgrade |
 | D-044 | Controlled refunds and chargeback protection; unused-credit voluntary refund eligibility superseded by D-083 |
-| D-045 | Flexible hybrid account deletion |
+| D-045 | Account deletion and recovery; separate immediate self-service option superseded by D-086 |
 | D-083 | No voluntary monetary refunds with mandatory exceptions (amends D-044; preserves failed-generation credit restoration and chargeback controls) |
+| D-086 | Single 30-day deactivation and automatic permanent deletion lifecycle (amends D-045; removes self-service immediate deletion) |
 
 ## 39. Outstanding Implementation and Validation Decisions
 
@@ -2181,13 +2180,13 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 ## 42. Document Approval
 
-**Document version:** 1.1
+**Document version:** 1.2
 
-**Business decision status:** Approved; scoped D-083 amendment to D-044 approved 30 December 2026
+**Business decision status:** Approved; scoped D-083 amendment to D-044 and revised D-086 amendment to D-045 approved 30 December 2026
 
 **Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Revision history:** v1.1 changes only the approved refund policy and related consistency references (including account deletion). No change to the 37 MVP requirements, credit funding, system-failure restoration or chargeback protections.
+**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. No change to the 37 MVP requirements, funding, system-failure restoration or chargeback protections.
 
 **Repository status:** Phase 2 feature-branch revision pending consolidated integration; Phase 0 and Phase 1 remain complete.
 

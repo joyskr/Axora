@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is in progress; PRD v1.1 records the scoped owner-approved D-083 policy amendment. Phase 2 closure and Phases 3–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is in progress; PRD v1.2 records the scoped owner-approved D-083 and D-086 policy amendments. Phase 2 closure and Phases 3–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -30,6 +30,7 @@
 
 ## Phase 2 — Database & API contract (IN PROGRESS)
 - [x] [D-083 — No voluntary monetary refunds with mandatory exceptions](docs/decisions/D-083-no-voluntary-refunds.md) approved; PRD v1.1 and related docs aligned (feature branch only).
+- [x] [D-086 — Single 30-day deactivation and automatic permanent deletion lifecycle](docs/decisions/D-086-account-deletion.md) approved; PRD v1.2 and related docs aligned (feature branch only).
 - [ ] Consolidated Phase 2 decisions, database schema, API/event contracts, validation and owner sign-off.
 
 ## Development phases
@@ -58,5 +59,7 @@
 | 2026-12-29 | Phase 1 architecture approval and closure | [Architecture v1.0](ARCHITECTURE.md), linked D-046–D-056 ADRs, owner sign-off in planning conversation; feature/phase-1-architecture | 11/11 decisions approved; PRD preserved; design/documentation review and link checks only; runtime and provider validation deferred; next Phase 2 |
 
 | 2026-12-30 | D-083 scoped policy amendment | [PRD v1.1 §22](PRD.md#22-payment-refunds-and-chargebacks--d-044-amended-by-d-083), [ADR D-083](docs/decisions/D-083-no-voluntary-refunds.md); owner approval in planning conversation | Supersedes voluntary unused-credit refund eligibility in D-044; preserves mandatory exceptions, chargebacks and generation credit restoration. Phase 2 not closed. |
+
+| 2026-12-30 | D-086 scoped policy amendment | [PRD v1.2 §26](PRD.md#26-account-deletion-and-recovery--d-045-amended-by-d-086), [ADR D-086](docs/decisions/D-086-account-deletion.md); owner approval in planning conversation | Supersedes immediate self-service deletion under D-045; single verified 30-day recovery period, automatic permanent cleanup thereafter. Phase 2 not closed. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.

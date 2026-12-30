@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
-**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.1](PRD.md) includes the owner-approved Phase 2 D-083 policy amendment (30 December 2026).  
+**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.2](PRD.md) includes the owner-approved Phase 2 D-083 and D-086 policy amendments (30 December 2026).  
 **Repository:** joyskr/Axora  
 **Market:** India-first, internationally extensible B2C + B2B  
 **Next:** Phase 2 — Database & API Contract
@@ -197,7 +197,7 @@ Model registry tracks identity/version, capabilities, exact workflow and inferen
 
 Use established libraries, Argon2id password hashing, email registration/verification/reset, short-lived JWT access, rotating refresh, secure HttpOnly cookies for browser sessions with appropriate CSRF and cookie controls, server-side revocation, logout/device session management and suspicious login checks. Admin MFA mandatory. Google Sign-In is proposed, not mandatory MVP; OAuth/OIDC adapters, passkeys and enterprise SSO expansion-ready only. Token lifetimes and detailed permission matrix/endpoint contracts are Phase 2.
 
-Use seven predefined PRD system roles: Guest, Registered User, Support Agent, Content Moderator, Finance Admin, Technical Admin, Super Admin. Multi-role staff and least privilege; subscription entitlement distinct from security role. User resource ownership is mandatory; team/workspace-owner/member permission design is future-ready, full collaborative teams outside MVP. Enforce authorization on every API and media access, no cross-account data leakage. Independent moderation of prompts/references and output, human review for serious sanctions and appeals, audited financial adjustments. Verified deletion default recoverable for 30 days or separately verified immediate irreversible deletion; stop renewal, revoke sessions, settle jobs/refunds, remove eligible media and private data, retain only lawful justified records per PRD D-045.
+Use seven predefined PRD system roles: Guest, Registered User, Support Agent, Content Moderator, Finance Admin, Technical Admin, Super Admin. Multi-role staff and least privilege; subscription entitlement distinct from security role. User resource ownership is mandatory; team/workspace-owner/member permission design is future-ready, full collaborative teams outside MVP. Enforce authorization on every API and media access, no cross-account data leakage. Independent moderation of prompts/references and output, human review for serious sanctions and appeals, audited financial adjustments. Verified account deletion uses one 30-day deactivation/recovery period with automatic irreversible cleanup at expiry (D-086 amends D-045; no immediate self-service mode). Stop renewals, revoke sessions, block new generation, settle jobs and authorized exceptions; preserve credit expiry/media retention policy, remove eligible private data and retain only justified lawful records. Recovery must win before the deadline; after expiry it is forbidden. Physical cleanup may be asynchronous and must be verified.
 
 TLS, encryption at rest appropriate to resources, rate limits, strict input/file validation, secret management, dependency scans, anti-injection/XSS/CSRF defense, security audit and recovery testing. No raw prompts/private media/auth tokens/card data in diagnostic logs by default. Necessary access to private data has justified narrow authorization and audit.
 
@@ -257,7 +257,7 @@ External payment processing, media transfer and inference latency excluded from 
 
 ## 13. PRD consistency and deferred work
 
-- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendment D-083 is reflected in PRD v1.1; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
+- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendments D-083 and D-086 are reflected in PRD v1.2; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
 - Exact dependency resolution/compatible installation, deployment regions, providers/costs, and queue implementation tests remain deferred to the relevant build/validation phases; baseline approved, not operationally validated.
 - Phase 2: database schema/constraints/migrations design, versioned OpenAPI and job/event contracts, RBAC permissions, state transitions, idempotency/error standards, allocation/proration/rounding and reconciliation, reservation/cancellation/restore/cleanup and account lifecycle edge cases.
 - Phases 3–11: approved design, scaffolding/build, mock integration, security, financial concurrency, recovery and contract tests. No paid infrastructure unless explicitly approved.
