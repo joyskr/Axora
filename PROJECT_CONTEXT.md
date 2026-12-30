@@ -3,7 +3,7 @@
 **Product / parent:** Axora AI Studio / Riaxel (both placeholders; not ROVminds).  
 **Status:** Phases 0–2 approved planning/design deliverables. Owner approved PRD v1.0 and Architecture v1.0 on 2026-12-29; on 2026-12-30 approved D-083/D-086 amendments, consolidated [PRD v1.3](PRD.md), all D-057–D-090 decisions, five technical refinements and [API baseline v1.0.0](contracts/README.md). Phase 2 closure and integration evidence are tracked in [PHASES.md](PHASES.md) and promotion PRs. No application, migration or production deployment.
 **Repository:** `joyskr/Axora` (default branch `main`).  
-**Active phase:** Phase 3 — UI/UX Design; owner approved sequential design decisions with interactive prototypes. D-091 approved; next exact visual tokens after review. Phase 4 not started.  
+**Active phase:** Phase 3 — UI/UX Design; owner requested a complete navigable UI design review before exact visual decisions, deployed separately to Netlify. D-091 approved; remaining decisions follow review. Phase 4 not started.  
 **Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [ARCHITECTURE.md](ARCHITECTURE.md) and its 11 ADRs record approved D-046–D-056. [PHASES.md](PHASES.md) is the live progress tracker.
 
 ## Vision and scope
@@ -61,5 +61,5 @@ After each approved completion, record phase, decisions, changes, test evidence,
 
 ## Phase 3 — UI/UX design
 - [D-091 Option D — Adaptive Futuristic Hybrid](docs/decisions/D-091-adaptive-futuristic-hybrid.md) owner-approved 2026-12-30: futuristic landing, immersive low-clutter studio, professional controls/admin, selective glow and stable dark/light/system themes.
-- [Interactive foundation prototype](design/phase-3/README.md) implemented on feature/phase-3-ui-ux: four illustrative review views, browser-local mock interactions and candidate theme tokens. Desktop smoke checks completed; exact color, typography, branding, layout, full mobile/accessibility testing and owner visual review pending. No API changes or paid provisioning.
-- Workflow: implement per approved design decision, review, then advance. Design-only branch remains separate until consolidated owner approval.
+- [Complete navigable UI review prototype](design/phase-3/README.md) implemented on feature/phase-3-ui-ux: 32 public, studio/workspace, account and admin routes with browser-local mocks, original illustrative sample assets and candidate theme tokens. Initial desktop and narrow-screen interaction checks completed. Netlify static configuration prepared; hosted deployment, comprehensive accessibility/mobile testing, exact visual tokens and owner review remain pending. No API changes or paid provisioning.
+- Workflow: owner reviews full navigable design on separate Netlify preview, then refinements and design decisions are recorded incrementally. Design-only feature branch remains separate until consolidated owner approval; no merge into main or develop before approval.
