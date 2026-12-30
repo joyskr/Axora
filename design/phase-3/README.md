@@ -18,7 +18,7 @@ Dark/light/system themes, Simple/Advanced studio controls, local reference-selec
 
 ## Netlify
 
-Set up a dedicated free preview project using repository `joyskr/Axora`, deployment branch `feature/phase-3-ui-ux`, publish directory `design/phase-3/prototype`, no build command. Root `netlify.toml` configures static publishing and noindex/security headers. Hash navigation needs no rewrite. No custom domain or paid service; no changes to main or develop. Noindex discourages indexing but is not access control; the preview contains no private customer data. The hosted URL must be verified after deployment.
+[Live Axora UI preview](https://axora-ui-preview.netlify.app/) — dedicated Netlify project `axora-ui-preview` (deploy `6b354c0f40d87e6ab303526f`, published). The static bundle contains the seven UI files verified against feature branch commit `cd847a35c328ae5cdf0a2c57d8497c12ac3cb0b9`, plus deployment-only `_headers` generated from root `netlify.toml`. Manual deployment was used because connecting Git requires renewed GitHub authentication; future pushes are not automatically deployed. To enable Git CD later, connect `joyskr/Axora`, choose branch `feature/phase-3-ui-ux`, publish directory `design/phase-3/prototype`, no build command. Hash navigation needs no rewrite. No custom domain or paid service; no changes to main or develop. Noindex discourages indexing but is not access control; the link is public, contains no private customer data, and is for design review only.
 
 ## Validation
 
@@ -26,4 +26,5 @@ Set up a dedicated free preview project using repository `joyskr/Axora`, deploym
 - Desktop browser review: landing, studio, light admin; theme switching, Simple/Advanced, paid bulk vs promotional single-output quote, simulated cancellation, project creation, media search, admin filtering/details, storage downgrade restriction and account-deactivation confirmation. No horizontal overflow in reviewed desktop views.
 - Narrow CSS viewport (390px outer / 375px content): image studio and media library render without horizontal overflow; navigation drawer opens and navigates.
 - Repeatable Playwright smoke script: `design/phase-3/tests/smoke.py` (requires Python Playwright, Chromium and served prototype). Full automated run unavailable in current executor because Chromium is missing; comprehensive device/browser, accessibility/contrast, and integration testing remain pending. These checks do not validate any production service.
+- Hosted browser check: landing renders; image studio and all five displayed images load without horizontal overflow, light theme and Advanced mode work, demo generation completes without inference, and administration overview loads without horizontal overflow. No actual payment or GPU calls.
 - No API contract or database changes.

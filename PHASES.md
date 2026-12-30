@@ -43,7 +43,8 @@
 - [x] [D-091 — Adaptive Futuristic Hybrid](docs/decisions/D-091-adaptive-futuristic-hybrid.md) approved by owner.
 - [x] [Complete navigable UI review prototype](design/phase-3/README.md) implemented on the Phase 3 feature branch: 32 routes; initial desktop and narrow-viewport interaction review completed.
 - [x] Netlify static preview configuration prepared (feature branch only; noindex).
-- [ ] Netlify hosted preview deployed and verified; owner review pending.
+- [x] [Netlify hosted preview](https://axora-ui-preview.netlify.app/) deployed and key live interactions verified from UI snapshot `cd847a3`; manual deployment, no Git CD.
+- [ ] Owner review and visual refinements.
 - [ ] D-091 visual preview reviewed by owner; refinements if needed.
 - [ ] Exact color palette and semantic theme tokens approved.
 - [ ] Typography and component styling approved.
@@ -92,5 +93,7 @@
 | 2026-12-30 | D-091 design direction | [Approved decision](docs/decisions/D-091-adaptive-futuristic-hybrid.md), [prototype validation](design/phase-3/README.md) | Direction approved; initial mock-only design foundation and desktop smoke checks complete. Visual review and remaining design decisions pending. |
 
 | 2026-12-30 | Phase 3 complete UI review prototype | [Design preview and validation](design/phase-3/README.md) | Owner requested full UI before design decisions are finalized, Netlify review and no main integration. 32 routes with local mock interactions; initial browser checks completed; comprehensive tests and owner approval pending. |
+
+| 2026-12-30 | Phase 3 Netlify preview | [Live UI](https://axora-ui-preview.netlify.app/) · [source snapshot](https://github.com/joyskr/Axora/commit/cd847a35c328ae5cdf0a2c57d8497c12ac3cb0b9) | Dedicated project, published Netlify deploy `6b354c0f40d87e6ab303526f`; verified UI asset hashes before manual upload; live landing, theme, advanced controls, mock completion and admin checked. Git continuous deployment remains unlinked; no approval or phase closure. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
