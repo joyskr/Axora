@@ -53,7 +53,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/credits/allocations:
   get:
@@ -110,7 +109,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/credits/balance:
   get:
@@ -153,7 +151,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/credits/history:
   get:
@@ -210,7 +207,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/invoices:
   get:
@@ -267,7 +263,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/invoices/{invoice_id}:
   get:
@@ -317,7 +312,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/invoices/{invoice_id}/download:
   get:
@@ -367,7 +361,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/payments:
   get:
@@ -424,7 +417,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/payments/orders:
   post:
@@ -449,8 +441,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -481,7 +474,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
     requestBody:
       required: true
@@ -537,7 +529,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/payments/orders/{order_id}/checkout:
   post:
@@ -569,8 +560,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -601,7 +593,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/plans:
   get:
@@ -658,7 +649,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/subscriptions/cancel:
   post:
@@ -683,8 +673,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -715,7 +706,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/subscriptions/change-quote:
   post:
@@ -733,8 +723,9 @@
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -765,7 +756,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
     requestBody:
       required: true
@@ -773,6 +763,9 @@
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/SubscriptionChange
+    description: Return current used/reserved/target quota and excess in bytes with
+      storage eligibility. Preview is not authorization; revalidate when scheduling
+      and executing.
 /api/v1/organizations/{org_id}/subscriptions/changes:
   post:
     operationId: confirmSubscriptionChange
@@ -796,8 +789,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -828,7 +822,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
     requestBody:
       required: true
@@ -836,6 +829,9 @@
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/ChangeConfirm
+    description: Recheck storage against target quota under lock at confirmation and
+      activation. Ineligible lower paid-plan change is a conflict; no automatic higher
+      renewal. Independent cancellation/expiry remains available.
 /api/v1/organizations/{org_id}/subscriptions/current:
   get:
     operationId: getSubscription
@@ -877,5 +873,4 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user

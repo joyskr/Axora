@@ -21,8 +21,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -53,7 +54,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
     requestBody:
       required: true
@@ -115,7 +115,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/generations/quotes:
   post:
@@ -133,8 +132,9 @@
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -165,7 +165,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
     requestBody:
       required: true
@@ -221,7 +220,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/generations/{job_id}/cancel:
   post:
@@ -253,8 +251,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -285,7 +284,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/generations/{job_id}/events:
   get:
@@ -348,5 +346,4 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user

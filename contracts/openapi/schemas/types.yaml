@@ -272,24 +272,9 @@ Session:
   - current
   - revoked_at
 LoginResult:
-  type: object
-  additionalProperties: false
-  properties:
-    user:
-      $ref: ../openapi.yaml#/components/schemas/User
-    organization:
-      $ref: ../openapi.yaml#/components/schemas/Organization
-    expires_at:
-      type: string
-      format: date-time
-    mfa_required:
-      type: boolean
-    mfa_challenge_id:
-      type: string
-      format: uuid
-      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
-  required:
-  - mfa_required
+  oneOf:
+  - $ref: ../openapi.yaml#/components/schemas/AuthenticatedSession
+  - $ref: ../openapi.yaml#/components/schemas/MfaChallenge
 EmailRequest:
   type: object
   additionalProperties: false
@@ -1299,9 +1284,38 @@ SubscriptionChangeQuote:
       format: date-time
     storage_eligible:
       type: boolean
+      description: True if used plus reserved fits target quota; lower paid-plan change
+        requires true. This does not block cancellation or expiry.
     expires_at:
       type: string
       format: date-time
+    target_quota_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Storage quota of target plan version.
+    used_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Current billable stored bytes in the quota projection.
+    reserved_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Bytes reserved by active jobs/uploads.
+    excess_bytes:
+      type: integer
+      format: int64
+      minimum: 0
+      description: max(0, used_bytes + reserved_bytes - target_quota_bytes); current
+        preview, recheck on confirm and activation.
+    storage_blocking_reason:
+      anyOf:
+      - type: string
+        enum:
+        - STORAGE_QUOTA_EXCEEDED
+      - type: 'null'
   required:
   - id
   - amount_minor
@@ -1310,6 +1324,30 @@ SubscriptionChangeQuote:
   - effective_at
   - storage_eligible
   - expires_at
+  - target_quota_bytes
+  - used_bytes
+  - reserved_bytes
+  - excess_bytes
+  - storage_blocking_reason
+  allOf:
+  - if:
+      properties:
+        storage_eligible:
+          const: true
+    then:
+      properties:
+        excess_bytes:
+          const: 0
+        storage_blocking_reason:
+          type: 'null'
+    else:
+      properties:
+        excess_bytes:
+          type: integer
+          minimum: 1
+  description: Storage snapshot only; storage_blocking_reason is STORAGE_QUOTA_EXCEEDED
+    for a blocked lower paid-plan downgrade, null for non-blocking transitions. The
+    server recomputes at confirmation and activation; cancellation/expiry are independent.
 ChangeConfirm:
   type: object
   additionalProperties: false
@@ -1611,12 +1649,34 @@ ConfigVersion:
     definition:
       type: object
       additionalProperties: true
+    published_at:
+      anyOf:
+      - &id001
+        type: string
+        format: date-time
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 ConfigWrite:
   type: object
   additionalProperties: false
@@ -2016,33 +2076,26 @@ WorkerResult:
       type: integer
       format: int64
       minimum: 1
-    outcome:
-      type: string
-      enum:
-      - SUCCEEDED
-      - FAILED
-      - CANCELLED
-    output_refs:
-      type: array
-      items:
-        type: string
-        maxLength: 4096
     usage:
       type: object
       additionalProperties: true
-    error_code:
-      anyOf:
-      - type: string
-        maxLength: 120
-      - type: 'null'
+    outputs:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        $ref: ../openapi.yaml#/components/schemas/WorkerOutputResult
+      description: Exactly one result per assigned output number, no omissions or
+        duplicate numbers. Server checks set equality against the fenced assignment;
+        upload_id must be the scoped grant for that output.
   required:
   - attempt_id
   - lease_id
   - fence
-  - outcome
-  - output_refs
   - usage
-  - error_code
+  - outputs
+  description: Candidate outcomes, never proof of delivery or charges. Overall attempt
+    status derived server-side; verify per-output usage, authorized uploads and moderation.
 WorkerUploadRequest:
   type: object
   additionalProperties: false
@@ -3069,12 +3122,32 @@ PlansConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/PlanDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 PlansConfigPage:
   type: object
   additionalProperties: false
@@ -3128,12 +3201,32 @@ CreditPacksConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/PackDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 CreditPacksConfigPage:
   type: object
   additionalProperties: false
@@ -3187,12 +3280,32 @@ PromotionsConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/PromotionDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 PromotionsConfigPage:
   type: object
   additionalProperties: false
@@ -3246,12 +3359,32 @@ PricingConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/PricingDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 PricingConfigPage:
   type: object
   additionalProperties: false
@@ -3305,12 +3438,32 @@ TaxRulesConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/TaxDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 TaxRulesConfigPage:
   type: object
   additionalProperties: false
@@ -3364,12 +3517,32 @@ ModelsConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/ModelDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 ModelsConfigPage:
   type: object
   additionalProperties: false
@@ -3423,12 +3596,32 @@ GpuProvidersConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/ProviderDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 GpuProvidersConfigPage:
   type: object
   additionalProperties: false
@@ -3482,12 +3675,32 @@ GpuBudgetsConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/BudgetDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 GpuBudgetsConfigPage:
   type: object
   additionalProperties: false
@@ -3541,12 +3754,32 @@ RetentionConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/RetentionDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 RetentionConfigPage:
   type: object
   additionalProperties: false
@@ -3600,12 +3833,32 @@ ModerationPoliciesConfigVersion:
       - type: 'null'
     definition:
       $ref: ../openapi.yaml#/components/schemas/ModerationPolicyDefinition
+    published_at:
+      anyOf:
+      - *id001
+      - type: 'null'
   required:
   - id
   - version
   - status
   - effective_at
   - definition
+  - published_at
+  allOf:
+  - if:
+      properties:
+        status:
+          const: DRAFT
+    then:
+      properties:
+        effective_at:
+          type: 'null'
+        published_at:
+          type: 'null'
+    else:
+      properties:
+        effective_at: *id001
+        published_at: *id001
 ModerationPoliciesConfigPage:
   type: object
   additionalProperties: false
@@ -3669,6 +3922,10 @@ JobSpec:
         type: integer
         format: int64
         minimum: 0
+      minItems: 1
+      uniqueItems: true
+      description: Durable output assignments for this one fenced attempt; independent
+        retries omit already accepted outputs.
     generation_type:
       $ref: ../openapi.yaml#/components/schemas/GenerationType
     parameters:
@@ -3699,3 +3956,98 @@ JobSpec:
   - parameters
   - prompt
   - negative_prompt
+AuthenticatedSession:
+  type: object
+  additionalProperties: false
+  properties:
+    mfa_required:
+      const: false
+    user:
+      $ref: ../openapi.yaml#/components/schemas/User
+    organization:
+      $ref: ../openapi.yaml#/components/schemas/Organization
+    expires_at: *id001
+    refresh_expires_at: *id001
+    csrf_token:
+      type: string
+      minLength: 32
+      maxLength: 512
+  required:
+  - mfa_required
+  - user
+  - organization
+  - expires_at
+  - refresh_expires_at
+  - csrf_token
+  description: Session metadata only; JWT and refresh credential are issued exclusively
+    via HttpOnly Set-Cookie headers. CSRF token is not an authentication credential.
+MfaChallenge:
+  type: object
+  additionalProperties: false
+  properties:
+    mfa_required:
+      const: true
+    mfa_challenge_id: &id002
+      type: string
+      format: uuid
+      pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+  required:
+  - mfa_required
+  - mfa_challenge_id
+WorkerOutputResult:
+  type: object
+  additionalProperties: false
+  properties:
+    output_no:
+      type: integer
+      format: int64
+      minimum: 0
+    status:
+      type: string
+      enum:
+      - SUCCEEDED
+      - FAILED
+      - CANCELLED
+    upload_id:
+      anyOf:
+      - *id002
+      - type: 'null'
+    error_code:
+      anyOf:
+      - type: string
+        minLength: 1
+        maxLength: 120
+      - type: 'null'
+    usage:
+      type: object
+      additionalProperties: true
+  required:
+  - output_no
+  - status
+  - upload_id
+  - error_code
+  - usage
+  allOf:
+  - if:
+      properties:
+        status:
+          const: SUCCEEDED
+    then:
+      properties:
+        upload_id: *id002
+        error_code:
+          type: 'null'
+    else:
+      properties:
+        upload_id:
+          type: 'null'
+  - if:
+      properties:
+        status:
+          const: FAILED
+    then:
+      properties:
+        error_code:
+          type: string
+          minLength: 1
+          maxLength: 120

@@ -32,7 +32,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.analytics.read
     x-requires-mfa: true
@@ -84,7 +83,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.appeals.read
     x-requires-mfa: true
@@ -111,8 +109,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -143,7 +142,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.appeals.review
     x-requires-mfa: true
@@ -201,7 +199,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: security.audit.read
     x-requires-mfa: true
@@ -253,7 +250,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.chargebacks.read
     x-requires-mfa: true
@@ -305,7 +301,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.packs.read
     x-requires-mfa: true
@@ -324,8 +319,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -356,7 +352,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.packs.write
     x-requires-mfa: true
@@ -389,8 +384,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -421,7 +417,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.packs.publish
     x-requires-mfa: true
@@ -447,8 +442,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -479,7 +475,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.credits.adjust
     x-requires-mfa: true
@@ -537,7 +532,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: support.deletions.read
     x-requires-mfa: true
@@ -557,8 +551,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -589,7 +584,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.enforcement.write
     x-requires-mfa: true
@@ -621,8 +615,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -653,7 +648,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.flags.manage
     x-requires-mfa: true
@@ -711,7 +705,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.budgets.read
     x-requires-mfa: true
@@ -730,8 +723,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -762,7 +756,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.budgets.write
     x-requires-mfa: true
@@ -795,8 +788,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -827,7 +821,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.budgets.publish
     x-requires-mfa: true
@@ -885,7 +878,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.providers.read
     x-requires-mfa: true
@@ -904,8 +896,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -936,7 +929,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.providers.write
     x-requires-mfa: true
@@ -969,8 +961,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1001,7 +994,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.providers.publish
     x-requires-mfa: true
@@ -1059,7 +1051,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.jobs.read
     x-requires-mfa: true
@@ -1086,8 +1077,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1118,7 +1110,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.jobs.cancel
     x-requires-mfa: true
@@ -1176,7 +1167,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.models.read
     x-requires-mfa: true
@@ -1195,8 +1185,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1227,7 +1218,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.models.write
     x-requires-mfa: true
@@ -1260,8 +1250,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1292,7 +1283,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.models.publish
     x-requires-mfa: true
@@ -1350,7 +1340,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.policies.read
     x-requires-mfa: true
@@ -1369,8 +1358,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1401,7 +1391,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.policies.write
     x-requires-mfa: true
@@ -1434,8 +1423,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1466,7 +1456,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.policies.publish
     x-requires-mfa: true
@@ -1524,7 +1513,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.cases.read
     x-requires-mfa: true
@@ -1551,8 +1539,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1583,7 +1572,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: moderation.cases.review
     x-requires-mfa: true
@@ -1641,7 +1629,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.plans.read
     x-requires-mfa: true
@@ -1660,8 +1647,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1692,7 +1680,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.plans.write
     x-requires-mfa: true
@@ -1725,8 +1712,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1757,7 +1745,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.plans.publish
     x-requires-mfa: true
@@ -1815,7 +1802,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.pricing.read
     x-requires-mfa: true
@@ -1834,8 +1820,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1866,7 +1853,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.pricing.write
     x-requires-mfa: true
@@ -1899,8 +1885,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -1931,7 +1918,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.pricing.publish
     x-requires-mfa: true
@@ -1989,7 +1975,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.promotions.read
     x-requires-mfa: true
@@ -2008,8 +1993,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2040,7 +2026,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.promotions.write
     x-requires-mfa: true
@@ -2073,8 +2058,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2105,7 +2091,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.promotions.publish
     x-requires-mfa: true
@@ -2163,7 +2148,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.reconciliation.read
     x-requires-mfa: true
@@ -2190,8 +2174,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2222,7 +2207,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.reconciliation.resolve
     x-requires-mfa: true
@@ -2280,7 +2264,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.refunds.read
     x-requires-mfa: true
@@ -2299,8 +2282,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2331,7 +2315,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.refunds.request
     x-requires-mfa: true
@@ -2364,8 +2347,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2396,7 +2380,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.refunds.approve
     x-requires-mfa: true
@@ -2454,7 +2437,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.retention.read
     x-requires-mfa: true
@@ -2473,8 +2455,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2505,7 +2488,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.retention.write
     x-requires-mfa: true
@@ -2538,8 +2520,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2570,7 +2553,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.retention.publish
     x-requires-mfa: true
@@ -2628,7 +2610,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.tax.read
     x-requires-mfa: true
@@ -2647,8 +2628,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2679,7 +2661,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.tax.write
     x-requires-mfa: true
@@ -2712,8 +2693,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2744,7 +2726,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: finance.tax.publish
     x-requires-mfa: true
@@ -2802,7 +2783,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: support.users.read
     x-requires-mfa: true
@@ -2829,8 +2809,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2857,7 +2838,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: security.roles.assign
     x-requires-mfa: true
@@ -2915,7 +2895,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.workers.read
     x-requires-mfa: true
@@ -2942,8 +2921,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -2974,7 +2954,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: admin
     x-required-permission: technical.workers.control
     x-requires-mfa: true

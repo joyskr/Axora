@@ -277,3 +277,7 @@ Phase 1 is design/documentation only. No application, schema, API contract, infr
 
 ## Phase 2 contract refinement (review draft)
 D-057 organization-first ownership places all MVP customers in a single-member personal organization; full team functionality remains deferred. D-058 UUIDv7, D-059 scoped permissions, D-070 job/attempt separation, D-072 versioned hybrid communications and D-075 contract-first modular schemas are documented in [Phase 2 decisions](docs/decisions/PHASE-2.md) and [contracts](contracts/README.md). PRD v1.3 incorporates D-076–D-090 policy refinements. No structural deployment change or production activation. Consolidated owner approval pending.
+
+
+### Owner-approved Phase 2 technical refinements
+The five contract-level corrections were approved on 30 December 2026. Browser cookie JWT/refresh with session-bound CSRF (same-origin proxy if separately hosted) is the MVP client transport; internal service bearer auth remains isolated. Fenced durable attempt-output assignments, downgrade storage previews, domain-owned immutable publication metadata, GPU budget-policy provenance and financial/identity checks are specified in [Phase 2 lifecycle invariants](docs/database/LIFECYCLES.md). No architecture boundary, product scope or billing policy change; public developer/API-token issuance remains deferred. Review draft 0.2.0 requires consolidated approval before use in implementation.

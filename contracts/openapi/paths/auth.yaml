@@ -12,6 +12,21 @@
           application/json:
             schema:
               $ref: ../openapi.yaml#/components/schemas/LoginResult
+        headers:
+          Set-Cookie:
+            description: 'Separate Set-Cookie header fields, never comma-joined. On
+              authenticated success: axora_access (Secure; HttpOnly; SameSite=Lax;
+              Path=/api/v1), axora_refresh (Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth/refresh),
+              axora_csrf (Secure; SameSite=Lax; Path=/, JS-readable); all host-only,
+              no Domain. Expiry bounded by session. MFA challenge issues no new session
+              cookies.'
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -38,6 +53,10 @@
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/Login
+    description: Same-origin HTTPS browser request. Verify Origin; no browser bearer
+      credentials. Successful session creation/rotation issues cookies and CSRF token;
+      MFA challenge is not authenticated. Recovery must complete configured MFA before
+      issuing a session.
 /api/v1/auth/logout:
   post:
     operationId: logout
@@ -47,14 +66,27 @@
     parameters:
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
     responses:
       '204':
         description: Success
+        headers:
+          Set-Cookie:
+            description: Clear axora_access, axora_refresh, and axora_csrf using their
+              original paths and matching attributes, Max-Age=0. Separate Set-Cookie
+              fields; no comma joining.
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -75,8 +107,9 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
+    description: Revoke the applicable session(s) server-side before responding. Clear
+      browser cookies; reset/deletion never issue new sessions.
 /api/v1/auth/logout-all:
   post:
     operationId: logoutAll
@@ -86,14 +119,27 @@
     parameters:
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
     responses:
       '204':
         description: Success
+        headers:
+          Set-Cookie:
+            description: Clear axora_access, axora_refresh, and axora_csrf using their
+              original paths and matching attributes, Max-Age=0. Separate Set-Cookie
+              fields; no comma joining.
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -114,8 +160,9 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
+    description: Revoke the applicable session(s) server-side before responding. Clear
+      browser cookies; reset/deletion never issue new sessions.
 /api/v1/auth/mfa/setup:
   post:
     operationId: setupMfa
@@ -125,8 +172,9 @@
     parameters:
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -157,7 +205,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/auth/mfa/verify:
   post:
@@ -173,6 +220,21 @@
           application/json:
             schema:
               $ref: ../openapi.yaml#/components/schemas/LoginResult
+        headers:
+          Set-Cookie:
+            description: 'Separate Set-Cookie header fields, never comma-joined. On
+              authenticated success: axora_access (Secure; HttpOnly; SameSite=Lax;
+              Path=/api/v1), axora_refresh (Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth/refresh),
+              axora_csrf (Secure; SameSite=Lax; Path=/, JS-readable); all host-only,
+              no Domain. Expiry bounded by session. MFA challenge issues no new session
+              cookies.'
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -199,6 +261,10 @@
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/MfaVerify
+    description: Same-origin HTTPS browser request. Verify Origin; no browser bearer
+      credentials. Successful session creation/rotation issues cookies and CSRF token;
+      MFA challenge is not authenticated. Recovery must complete configured MFA before
+      issuing a session.
 /api/v1/auth/password/forgot:
   post:
     operationId: forgotPassword
@@ -245,6 +311,18 @@
     responses:
       '204':
         description: Success
+        headers:
+          Set-Cookie:
+            description: Clear axora_access, axora_refresh, and axora_csrf using their
+              original paths and matching attributes, Max-Age=0. Separate Set-Cookie
+              fields; no comma joining.
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -271,6 +349,8 @@
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/PasswordReset
+    description: Revoke the applicable session(s) server-side before responding. Clear
+      browser cookies; reset/deletion never issue new sessions.
 /api/v1/auth/refresh:
   post:
     operationId: refresh
@@ -280,8 +360,9 @@
     parameters:
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -291,7 +372,22 @@
         content:
           application/json:
             schema:
-              $ref: ../openapi.yaml#/components/schemas/LoginResult
+              $ref: ../openapi.yaml#/components/schemas/AuthenticatedSession
+        headers:
+          Set-Cookie:
+            description: 'Separate Set-Cookie header fields, never comma-joined. On
+              authenticated success: axora_access (Secure; HttpOnly; SameSite=Lax;
+              Path=/api/v1), axora_refresh (Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth/refresh),
+              axora_csrf (Secure; SameSite=Lax; Path=/, JS-readable); all host-only,
+              no Domain. Expiry bounded by session. MFA challenge issues no new session
+              cookies.'
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -313,6 +409,9 @@
     security:
     - refreshCookie: []
     x-access-scope: refresh
+    description: Verify refresh cookie, trusted Origin and CSRF binding; rotate access/refresh
+      and CSRF atomically; revoke family on replay. Expired/revoked session requires
+      login; no MFA bypass.
 /api/v1/auth/register:
   post:
     operationId: register
@@ -437,7 +536,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/auth/sessions/{session_id}:
   delete:
@@ -455,14 +553,27 @@
         pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
     responses:
       '204':
         description: Success
+        headers:
+          Set-Cookie:
+            description: Clear axora_access, axora_refresh, and axora_csrf using their
+              original paths and matching attributes, Max-Age=0. Separate Set-Cookie
+              fields; no comma joining.
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
       '400':
         $ref: ../openapi.yaml#/components/responses/Error400
       '401':
@@ -483,8 +594,9 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
+    description: Revoke the identified own session. If it is the current browser session,
+      clear all three cookies; otherwise do not clear the current session.
 /api/v1/auth/verify-email:
   post:
     operationId: verifyEmail

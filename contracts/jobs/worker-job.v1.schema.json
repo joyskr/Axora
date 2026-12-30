@@ -56,7 +56,10 @@
         "type": "integer",
         "format": "int64",
         "minimum": 0
-      }
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Durable output assignments for this one fenced attempt; independent retries omit already accepted outputs."
     },
     "generation_type": {
       "type": "string",

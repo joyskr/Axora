@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Axora API — Phase 2 review draft
-  version: 0.1.0
-  description: Not approved for implementation until owner sign-off. /internal/v1
-    routes private. Commercial parameters subject to validation.
+  version: 0.2.0
+  description: Phase 2 corrected review draft; pending consolidated owner approval.
+    Browser cookie sessions only for client routes; internal service bearer tokens
+    separate. No public developer API.
 servers:
 - url: https://api.example.invalid
 paths:
@@ -233,10 +234,6 @@ components:
       type: apiKey
       in: cookie
       name: axora_access
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
     workerAuth:
       type: http
       scheme: bearer
@@ -564,6 +561,12 @@ components:
       $ref: ./schemas/types.yaml#/ModerationPoliciesConfigPage
     JobSpec:
       $ref: ./schemas/types.yaml#/JobSpec
+    AuthenticatedSession:
+      $ref: ./schemas/types.yaml#/AuthenticatedSession
+    MfaChallenge:
+      $ref: ./schemas/types.yaml#/MfaChallenge
+    WorkerOutputResult:
+      $ref: ./schemas/types.yaml#/WorkerOutputResult
   responses:
     Error400:
       description: Invalid request

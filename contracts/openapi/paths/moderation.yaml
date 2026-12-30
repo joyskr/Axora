@@ -21,8 +21,9 @@
         maxLength: 128
     - name: X-CSRF-Token
       in: header
-      required: false
-      description: Required for cookie-authenticated mutations.
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
       schema:
         type: string
         maxLength: 512
@@ -53,7 +54,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
     requestBody:
       required: true
@@ -115,7 +115,6 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user
 /api/v1/organizations/{org_id}/enforcement:
   get:
@@ -172,5 +171,4 @@
         $ref: ../openapi.yaml#/components/responses/Error503
     security:
     - cookieAuth: []
-    - bearerAuth: []
     x-access-scope: user

@@ -308,3 +308,7 @@
         application/json:
           schema:
             $ref: ../openapi.yaml#/components/schemas/WorkerResult
+    description: Validate attempt, lease, fence, exact assigned output numbers, unique
+      output numbers, per-output upload grants and usage. Derive attempt outcome;
+      candidate outputs are not accessible until verification/moderation and atomic
+      settlement.
