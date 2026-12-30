@@ -3,7 +3,7 @@
 **Product / parent:** Axora AI Studio / Riaxel (both placeholders; not ROVminds).  
 **Status:** Phases 0–2 approved planning/design deliverables. Owner approved PRD v1.0 and Architecture v1.0 on 2026-12-29; on 2026-12-30 approved D-083/D-086 amendments, consolidated [PRD v1.3](PRD.md), all D-057–D-090 decisions, five technical refinements and [API baseline v1.0.0](contracts/README.md). Phase 2 closure and integration evidence are tracked in [PHASES.md](PHASES.md) and promotion PRs. No application, migration or production deployment.
 **Repository:** `joyskr/Axora` (default branch `main`).  
-**Next:** Phase 3 — UI/UX Design; not started, scope requires phase-specific approval.  
+**Active phase:** Phase 3 — UI/UX Design; owner approved sequential design decisions with interactive prototypes. D-091 approved; next exact visual tokens after review. Phase 4 not started.  
 **Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [ARCHITECTURE.md](ARCHITECTURE.md) and its 11 ADRs record approved D-046–D-056. [PHASES.md](PHASES.md) is the live progress tracker.
 
 ## Vision and scope
@@ -46,7 +46,7 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 ## Pending, intentionally deferred (not Phase 2 blockers)
 - Applicable implementation/validation phases: exact compatible dependencies, queue implementation library/recovery tests, hosting limits/costs, providers and regions, observability tool deployment; no claim of live compatibility.
 - Phase 2 design approved; schema/OpenAPI/permissions/state machines and compatibility baseline established. Proposed operational/commercial values and application financial/concurrency tests remain deferred as documented.
-- Phase 3: detailed design system and accessibility validation.
+- Phase 3: exact design system, navigation, responsive layouts and accessibility validation in progress.
 - Phases 12–14: GPU/model selection, licenses, benchmark results, pricing, limits, provider choice, storage quotas and costs, exceptional refund claim windows, tax/accounting/legal validation.
 - Before commercial release: actual moderation, payment and infrastructure integrations; legal documents, security and recovery validation; brand clearance and final release approval.
 
@@ -58,3 +58,8 @@ After each approved completion, record phase, decisions, changes, test evidence,
 - D-088/089: independent paid outputs can retry/settle individually; promotional requests count=1. D-090: lower paid-plan activation requires quota compliance; cancellation/expiry never blocked; protected retention and disclosed eligible excess cleanup.
 - Corrected candidate: 104 relational tables, 110 API paths / 134 operations / 162 schema components, 52 admin permission mappings and 37/37 feature traceability; +3 tables for attempt-output associations and provider/budget policy versions, +3 named schema components, no new endpoints. All five technical corrections owner-approved on 2026-12-30 and incorporated. MVP browser cookie-only auth/CSRF handshake; internal service bearer tokens separate, public/client bearer issuance deferred. D-088 per-output candidate/retry records; D-090 exact storage excess preview; domain publication immutability; payment, credit and verified deletion integrity.
 - Validation: [corrected CI run 52769169332](https://github.com/joyskr/Axora/actions/runs/52769169332) passed on tested commit `b55c34f7fc602098a7658275c35aefbf6bcc9e6e`: independent OpenAPI, PostgreSQL 17.12 DDL, original and expanded SQL constraint fixtures (rolled back), offline schema/permission/features and negative checks. Earlier reserved index identifier fix retained. See [final review](docs/database/REVIEW.md). No application, real payment, moderation, GPU or security/load/concurrency tests yet; all provider/commercial values deferred. Owner consolidated approval received; OpenAPI version 1.0.0 and frozen snapshots established; local regression tests passed. Final CI and integration evidence are in promotion PRs. Next: Phase 3 design, after approved integration and scope approval. No paid provisioning.
+
+## Phase 3 — UI/UX design
+- [D-091 Option D — Adaptive Futuristic Hybrid](docs/decisions/D-091-adaptive-futuristic-hybrid.md) owner-approved 2026-12-30: futuristic landing, immersive low-clutter studio, professional controls/admin, selective glow and stable dark/light/system themes.
+- [Interactive foundation prototype](design/phase-3/README.md) implemented on feature/phase-3-ui-ux: four illustrative review views, browser-local mock interactions and candidate theme tokens. Desktop smoke checks completed; exact color, typography, branding, layout, full mobile/accessibility testing and owner visual review pending. No API changes or paid provisioning.
+- Workflow: implement per approved design decision, review, then advance. Design-only branch remains separate until consolidated owner approval.

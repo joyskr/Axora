@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark light">
+  <title>Axora · Design foundation</title>
+  <meta name="description" content="Private Axora Phase 3 design direction review. Interactive mockup only.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#studio" aria-label="Axora studio preview"><span class="mark" aria-hidden="true"><i></i></span><span>axora<span class="brand-dot">.</span></span><span class="brand-tag">Design preview</span></a>
+    <div class="theme-wrap">
+      <span class="theme-label">Appearance</span>
+      <div class="seg theme-group" aria-label="Appearance">
+        <button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-choice="system" aria-pressed="false">System</button>
+      </div>
+    </div>
+  </header>
+  <main class="layout" id="main">
+    <section class="intro">
+      <div>
+        <div class="eyebrow"><span class="live-dot"></span> PHASE 3 / D-091</div>
+        <h1>Creative by design<span class="brand-dot">.</span></h1>
+        <p>Adaptive futuristic hybrid · Interactive design direction review</p>
+      </div>
+      <div class="review-note"><span class="tiny-mark">◈</span><div><strong>Design exploration</strong><span>Color and typography candidates · Mock data only</span></div></div>
+    </section>
+    <nav class="preview-nav" aria-label="Preview views">
+      <button type="button" data-view="studio" aria-current="page"><span class="nav-icon">◈</span> Creative studio</button>
+      <button type="button" data-view="landing"><span class="nav-icon">◎</span> Landing page</button>
+      <button type="button" data-view="admin"><span class="nav-icon">▦</span> Administration</button>
+      <button type="button" data-view="foundation"><span class="nav-icon">◉</span> Components</button>
+    </nav>
+
+    <section id="view-studio" class="view" aria-label="Creative studio preview">
+      <div class="app-frame">
+        <div class="frame-top">
+          <div class="frame-title"><span class="mini-logo" aria-hidden="true">A</span><div><strong>Untitled project</strong><small>Workspace preview</small></div></div>
+          <span class="neutral-pill"><span class="live-dot"></span> Demo workspace</span>
+        </div>
+        <div class="studio-layout">
+          <aside class="inspector">
+            <div class="section-line"><h2>Create</h2><div class="seg compact" aria-label="Workspace mode"><button type="button" data-mode="simple" aria-pressed="true">Simple</button><button type="button" data-mode="advanced" aria-pressed="false">Advanced</button></div></div>
+            <div class="seg type-picker" aria-label="Generation type"><button type="button" data-media="image" aria-pressed="true"><span aria-hidden="true">▧</span> Image</button><button type="button" data-media="video" aria-pressed="false"><span aria-hidden="true">▷</span> Video</button></div>
+            <div class="field"><label for="prompt">Prompt</label><textarea id="prompt" maxlength="600" placeholder="Describe what you want to create…">A cinematic blue-hour landscape, luminous structures rising above a still sea, soft reflections, atmospheric light.</textarea><div class="field-meta"><button type="button" class="text-button" id="use-preset">Use sample prompt</button><span id="prompt-count" aria-live="off"></span></div></div>
+            <fieldset class="field"><legend>Aspect ratio</legend><div class="ratio-row"><button type="button" data-ratio="1:1" aria-pressed="false"><span class="ratio-icon r11"></span>1:1</button><button type="button" data-ratio="16:9" aria-pressed="true"><span class="ratio-icon r169"></span>16:9</button><button type="button" data-ratio="9:16" aria-pressed="false"><span class="ratio-icon r916"></span>9:16</button></div></fieldset>
+            <div class="field split-fields"><label>Resolution<select id="resolution"><option>Standard</option><option>High</option></select></label><label id="duration-field" hidden>Duration<select id="duration"><option>Short</option><option>Extended</option></select></label></div>
+            <div class="field" id="advanced-controls" hidden><label for="negative">Negative prompt</label><input id="negative" placeholder="What to avoid…"><label for="seed">Seed (optional)</label><input id="seed" type="number" min="0" placeholder="Random"></div>
+            <div class="generate-area"><button class="primary" id="simulate" type="button"><span aria-hidden="true">✦</span> Preview interaction</button><button class="secondary" id="cancel" type="button" hidden>Cancel demo</button><small>UI demonstration. No credits or GPU used.</small></div>
+          </aside>
+          <section class="canvas-area" aria-label="Canvas preview">
+            <div class="canvas-header"><div><h2>Preview</h2><p id="aspect-text">Image · 16:9</p></div><span class="tag" id="status" role="status" aria-live="polite">Ready to preview</span></div>
+            <div class="canvas-wrap" id="canvas-wrap">
+              <div class="canvas" id="canvas" style="--ratio:16/9">
+                <div class="canvas-light"></div>
+                <div class="canvas-grid"></div>
+                <div class="canvas-art" aria-hidden="true"><div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="orbit orbit-3"></div><div class="orb-core"></div></div>
+                <div class="canvas-text"><span class="canvas-star">✧</span><strong>Imagine the possibilities.</strong><span>Illustrative canvas · not a generated result</span></div>
+              </div>
+            </div>
+            <div class="canvas-footer"><div class="meter-wrap" hidden id="progress-wrap"><span id="stage-label">Demo job state</span><progress id="progress" max="100" value="0" aria-label="Simulated progress"></progress></div><p id="demo-description">This canvas illustrates the atmospheric dark visual language. Real model output is not connected.</p><button class="text-button" id="reset" type="button">Reset preview</button></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-landing" class="view" aria-label="Landing page preview" hidden>
+      <div class="landing-frame">
+        <header class="landing-nav"><div class="landing-brand"><span class="mark small" aria-hidden="true"><i></i></span> axora<span class="brand-dot">.</span></div><span class="neutral-pill">Concept preview</span><button class="secondary" type="button" data-goto="studio">Open studio</button></header>
+        <div class="landing-hero">
+          <div class="hero-decoration" aria-hidden="true"><div class="halo"></div><div class="halo h2"></div><div class="halo h3"></div><div class="hero-glow"></div><div class="hero-horizon"></div></div>
+          <div class="hero-copy"><div class="eyebrow">AI CREATIVE WORKSPACE</div><h2>Imagine it.<br><span>Create it.</span></h2><p>A creative space for image and video generation, purpose-built for your workflow.</p><button class="primary" type="button" data-goto="studio">Explore studio</button></div>
+          <div class="hero-label">Visual composition study · placeholder copy</div>
+        </div>
+        <div class="landing-bottom"><div><span class="landing-icon">▧</span><strong>Image generation</strong><p>Explore visual ideas.</p></div><div><span class="landing-icon">▷</span><strong>Video generation</strong><p>Bring ideas into motion.</p></div><div><span class="landing-icon">◈</span><strong>Creative workspace</strong><p>Keep work organized.</p></div></div>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view" aria-label="Administration preview" hidden>
+      <div class="admin-frame">
+        <div class="admin-top"><div><div class="eyebrow">ADMINISTRATION</div><h2>Operations</h2><p>Example layout · fictional demo records</p></div><span class="neutral-pill">Mock data</span></div>
+        <div class="stats"><div class="stat"><span>Queue</span><strong>3</strong><small>Demo jobs</small></div><div class="stat"><span>In progress</span><strong>1</strong><small>Sample state</small></div><div class="stat"><span>GPU workers</span><strong>0</strong><small>No live workers</small></div></div>
+        <div class="table-card"><div class="section-line"><h3>Generation jobs</h3><label class="filter-label">Filter <select id="job-filter"><option value="all">All statuses</option><option value="QUEUED">Queued</option><option value="IN_PROGRESS">In progress</option><option value="FAILED">Failed</option></select></label></div><div class="table-scroll"><table><thead><tr><th>Job reference</th><th>Type</th><th>Status</th><th>Source</th></tr></thead><tbody><tr data-state="QUEUED"><td>DEMO-001</td><td>Image</td><td><span class="status-chip queued">Queued</span></td><td>Mock</td></tr><tr data-state="IN_PROGRESS"><td>DEMO-002</td><td>Video</td><td><span class="status-chip running">In progress</span></td><td>Mock</td></tr><tr data-state="FAILED"><td>DEMO-003</td><td>Image</td><td><span class="status-chip failed">Failed</span></td><td>Mock</td></tr></tbody></table></div></div>
+      </div>
+    </section>
+
+    <section id="view-foundation" class="view" aria-label="Components preview" hidden>
+      <div class="foundation-grid">
+        <article class="component-card"><h2>Candidate palette</h2><p>Proposed tokens · exact values not approved</p><div class="swatches"><div class="swatch"><i style="--swatch:#00b8ff"></i><span>Cyber blue</span><code>#00B8FF</code></div><div class="swatch"><i style="--swatch:#0075d9"></i><span>Technology blue</span><code>#0075D9</code></div><div class="swatch"><i style="--swatch:#080c12"></i><span>Deep black</span><code>#080C12</code></div><div class="swatch"><i style="--swatch:#111b29"></i><span>Dark surface</span><code>#111B29</code></div><div class="swatch"><i style="--swatch:#f5f8fc"></i><span>Cool white</span><code>#F5F8FC</code></div><div class="swatch"><i style="--swatch:#8493a8"></i><span>Neutral</span><code>#8493A8</code></div></div></article>
+        <article class="component-card"><h2>Typography</h2><p>System sans-serif for this preview; font decision pending.</p><div class="type-stack"><strong class="sample-display">Create without limits.</strong><strong class="sample-title">Creative workspace</strong><span class="sample-body">Clear labels, readable body copy and deliberate hierarchy.</span><code>MODEL / EXPERIMENTAL</code></div></article>
+        <article class="component-card"><h2>Actions & states</h2><p>Selective glow on primary actions; neutral secondary controls.</p><div class="action-samples"><button class="primary" type="button" id="action-demo">Primary action</button><button class="secondary" id="secondary-demo" type="button">Secondary</button><button class="secondary" disabled type="button">Disabled</button></div><div class="action-samples"><span class="status-chip queued">Queued</span><span class="status-chip running">In progress</span><span class="status-chip success">Completed</span><span class="status-chip failed">Failed</span></div><p role="status" id="component-status">Choose a sample action.</p></article>
+        <article class="component-card"><h2>Inputs & feedback</h2><div class="field"><label for="sample-input">Sample field</label><input id="sample-input" placeholder="Type a value"></div><label class="check"><input type="checkbox" id="sample-check"> Remember preference</label><div class="notice"><strong>Mock interface</strong><p>Use these controls to test interaction states. No data is sent to a service.</p></div></article>
+      </div>
+    </section>
+    <footer class="page-footer"><span>Axora · Phase 3 design foundation</span><span>Placeholder identity · API v1.0.0 unchanged</span></footer>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>

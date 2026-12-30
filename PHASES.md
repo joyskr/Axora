@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phases 3–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 is active (design only); Phases 4–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -39,6 +39,17 @@
 - [x] First API v1.0.0 compatibility baseline frozen; four local regression test methods passed; subsequent changes require approval and compatibility review.
 - [x] Consolidated Phase 2 owner sign-off and branch promotion authorized on 2026-12-30; CI and successful integration required before merger of this closure revision. Application-service tests deferred until implementation.
 
+## Phase 3 — UI/UX Design (IN PROGRESS)
+- [x] [D-091 — Adaptive Futuristic Hybrid](docs/decisions/D-091-adaptive-futuristic-hybrid.md) approved by owner.
+- [x] [Interactive foundation preview](design/phase-3/README.md) implemented and desktop smoke-tested.
+- [ ] D-091 visual preview reviewed by owner; refinements if needed.
+- [ ] Exact color palette and semantic theme tokens approved.
+- [ ] Typography and component styling approved.
+- [ ] Navigation and responsive page layouts approved.
+- [ ] Public site, studio, project/media workspace, account/billing and admin designs approved.
+- [ ] Full responsive and accessibility verification.
+- [ ] Consolidated design approval and integration.
+
 ## Development phases
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
@@ -75,5 +86,7 @@
 | 2026-12-30 | Phase 2 five approved technical corrections | [Final review](docs/database/REVIEW.md), [corrected CI success](https://github.com/joyskr/Axora/actions/runs/52769169332) | Auth/CSRF, per-output retry, downgrade quota, version publication and relational hardening implemented in design; reviewed DDL and spec passed. Consolidated sign-off pending. |
 
 | 2026-12-30 | Phase 2 final approval / v1.0.0 freeze | [Approved baseline](contracts/README.md), [review](docs/database/REVIEW.md), owner sign-off and promotion PRs | 34/34 decisions, 5/5 corrections, 4 local compatibility test methods passed; closure revision requires green CI before approved feature → develop → main merge. Design only; next Phase 3, not started. |
+
+| 2026-12-30 | D-091 design direction | [Approved decision](docs/decisions/D-091-adaptive-futuristic-hybrid.md), [prototype validation](design/phase-3/README.md) | Direction approved; initial mock-only design foundation and desktop smoke checks complete. Visual review and remaining design decisions pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
