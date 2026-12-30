@@ -33,7 +33,9 @@
 - [x] [D-086 — Single 30-day deactivation and automatic permanent deletion lifecycle](docs/decisions/D-086-account-deletion.md) approved; PRD v1.2 and related docs aligned (feature branch only).
 - [x] [D-057–D-090](docs/decisions/PHASE-2.md) individually approved (34/34).
 - [x] Review draft relational DDL, lifecycle documentation, OpenAPI, event/job contracts, permission and traceability maps prepared; offline structural checks passed.
-- [ ] Consolidated Phase 2 owner sign-off, remaining validation and integration; PostgreSQL execution and external contract lint not yet verified.
+- [x] Independent bundled OpenAPI validation and PostgreSQL 17.12 DDL/representative constraint testing passed ([CI run](https://github.com/joyskr/Axora/actions/runs/52747215445)); reserved index identifier corrected.
+- [ ] Resolve [contract-level review findings](docs/database/REVIEW.md) with owner approval; re-run checks, establish compatibility baseline at initial contract approval.
+- [ ] Consolidated Phase 2 owner sign-off and integration; application-service tests deferred until implementation.
 
 ## Development phases
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
@@ -65,5 +67,7 @@
 | 2026-12-30 | D-086 scoped policy amendment | [PRD v1.2 §26](PRD.md#26-account-deletion-and-recovery--d-045-amended-by-d-086), [ADR D-086](docs/decisions/D-086-account-deletion.md); owner approval in planning conversation | Supersedes immediate self-service deletion under D-045; single verified 30-day recovery period, automatic permanent cleanup thereafter. Phase 2 not closed. |
 
 | 2026-12-30 | Phase 2 review draft | [D-057–D-090](docs/decisions/PHASE-2.md), [contracts](contracts/README.md), [schema](docs/database/schema.sql) | Individually approved decisions and draft specs; static checks passed; full validation/owner sign-off pending. Not phase closure. |
+
+| 2026-12-30 | Phase 2 independent validation | [CI run 52747215445](https://github.com/joyskr/Axora/actions/runs/52747215445), [review findings](docs/database/REVIEW.md) | PostgreSQL 17.12 DDL + constraint tests and external OpenAPI validator passed. Review corrections pending approval; phase remains open. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
