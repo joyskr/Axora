@@ -33,7 +33,7 @@ CREATE TABLE iam.sessions (
  refresh_token_hash text NOT NULL UNIQUE, expires_at timestamptz NOT NULL, revoked_at timestamptz, rotated_at timestamptz,
  mfa_verified_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), CHECK(expires_at>created_at)
 );
-CREATE INDEX session_user ON iam.sessions(user_id,expires_at);
+CREATE INDEX sessions_user_expiry_idx ON iam.sessions(user_id,expires_at);
 CREATE TABLE iam.auth_challenges (
  id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES iam.users(id), purpose text NOT NULL, secret_hash text,
  expires_at timestamptz NOT NULL, consumed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
