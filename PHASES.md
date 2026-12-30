@@ -44,6 +44,8 @@
 - [x] [Complete navigable UI review prototype](design/phase-3/README.md) implemented on the Phase 3 feature branch: 32 routes; initial desktop and narrow-viewport interaction review completed.
 - [x] Netlify static preview configuration prepared (feature branch only; noindex).
 - [x] [Netlify hosted preview](https://axora-ui-preview.netlify.app/) deployed and key live interactions verified from UI snapshot `cd847a3`; manual deployment, no Git CD.
+- [x] Owner-requested preview/full-quality/source-video-upscale UI refinement implemented and local desktop/narrow-screen browser tested; real inference and commercial values remain deferred.
+- [ ] Redeploy the refined video UI to the dedicated Netlify preview and verify.
 - [ ] Owner review and visual refinements.
 - [ ] D-091 visual preview reviewed by owner; refinements if needed.
 - [ ] Exact color palette and semantic theme tokens approved.
