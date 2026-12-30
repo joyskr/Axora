@@ -2088,19 +2088,9 @@ The following are intentionally deferred and do not represent unresolved Phase 0
 
 ### 39.2 Phase 2 — Database and API Contract
 
-- Database schema
-- Exact endpoint definitions
-- Permission matrix
-- Job state transitions
-- Credit allocation selection algorithm
-- Reservation timeouts
-- Exceptional monetary refund allocation details and payment reconciliation (D-083)
-- Promotional campaign compatibility
-- Subscription proration formulas
-- Annual allocation boundaries
-- Payment event state machines
-- Account deletion state machines
-- Storage cleanup schedules
+The 34 D-057–D-090 outcomes and the five approved technical refinements are specified in the corrected [contract candidate 0.2.0](contracts/README.md), [relational schema](docs/database/schema.sql) and [lifecycle invariants](docs/database/LIFECYCLES.md). Independent OpenAPI and PostgreSQL 17.12 DDL/representative SQL checks passed ([review evidence](docs/database/REVIEW.md)). The revised draft awaits consolidated owner sign-off and initial compatibility baseline.
+
+Still to validate during implementation and commercial preparation: transaction-level credit accounting and exceptional refund reconciliation; payment-provider and tax rules; promotional compatibility and actual values; cross-allocation-frequency upgrade calculations, benchmark-informed timeouts and operational cleanup; real auth/RBAC, concurrency, storage, worker fencing and security/compatibility tests. No new features or commercial policy changes from the technical refinements.
 
 ### 39.3 Phase 3 — Design
 

@@ -34,7 +34,9 @@
 - [x] [D-057–D-090](docs/decisions/PHASE-2.md) individually approved (34/34).
 - [x] Review draft relational DDL, lifecycle documentation, OpenAPI, event/job contracts, permission and traceability maps prepared; offline structural checks passed.
 - [x] Independent bundled OpenAPI validation and PostgreSQL 17.12 DDL/representative constraint testing passed ([CI run](https://github.com/joyskr/Axora/actions/runs/52747215445)); reserved index identifier corrected.
-- [ ] Resolve [contract-level review findings](docs/database/REVIEW.md) with owner approval; re-run checks, establish compatibility baseline at initial contract approval.
+- [x] All five [contract-level review findings](docs/database/REVIEW.md) approved by owner and implemented in corrected review candidate 0.2.0.
+- [x] Corrected candidate independently retested (104 tables, 134 operations, 162 schemas, expanded SQL constraint and contract tests): [CI success](https://github.com/joyskr/Axora/actions/runs/52769169332).
+- [ ] Establish first approved API compatibility baseline at consolidated sign-off; subsequent changes require compatibility comparison.
 - [ ] Consolidated Phase 2 owner sign-off and integration; application-service tests deferred until implementation.
 
 ## Development phases
@@ -69,5 +71,7 @@
 | 2026-12-30 | Phase 2 review draft | [D-057–D-090](docs/decisions/PHASE-2.md), [contracts](contracts/README.md), [schema](docs/database/schema.sql) | Individually approved decisions and draft specs; static checks passed; full validation/owner sign-off pending. Not phase closure. |
 
 | 2026-12-30 | Phase 2 independent validation | [CI run 52747215445](https://github.com/joyskr/Axora/actions/runs/52747215445), [review findings](docs/database/REVIEW.md) | PostgreSQL 17.12 DDL + constraint tests and external OpenAPI validator passed. Review corrections pending approval; phase remains open. |
+
+| 2026-12-30 | Phase 2 five approved technical corrections | [Final review](docs/database/REVIEW.md), [corrected CI success](https://github.com/joyskr/Axora/actions/runs/52769169332) | Auth/CSRF, per-output retry, downgrade quota, version publication and relational hardening implemented in design; reviewed DDL and spec passed. Consolidated sign-off pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.

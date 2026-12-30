@@ -1,19 +1,19 @@
 # Consolidated Phase 2 review — 2026-12-30
 
-**Status:** Draft for owner sign-off, not integrated into develop/main. PRD v1.3 includes individually approved decisions, pending consolidated review. No application or infrastructure implementation.
+**Status:** Corrected review candidate 0.2.0; all five owner-approved technical corrections implemented and independently validated; pending consolidated owner sign-off, not integrated into develop/main. PRD v1.3 includes individually approved decisions, pending consolidated review. No application or infrastructure implementation.
 
-Deliverables: 34 decision records (register), relational DDL design (101 tables across seven schemas), state/transaction specification, modular OpenAPI 3.1 (110 paths, 134 operations, 159 components named schemas), access matrix (52 admin operations), JSON event and worker-job schemas, feature traceability (37/37). Table/route counts are design inventory, not deployed features.
+Deliverables: 34 decision records (register), relational DDL design (104 tables across seven schemas), state/transaction specification, modular OpenAPI 3.1 (110 paths, 134 operations, 162 named schemas), access matrix (52 admin operations), JSON event and worker-job schemas, feature traceability (37/37). Table/route counts are design inventory, not deployed features.
 
 ## Validation actually performed
 - Generated bundle from modular refs, exact equality checked.
-- FastAPI OpenAPI model parsed; all internal references resolved; 159 JSON Schema syntax checks.
+- FastAPI OpenAPI model parsed; all internal references resolved; 162 JSON Schema syntax checks.
 - Unique operation IDs/path parameters and 52 administrative permission mappings verified; worker-only route security and required idempotency checks.
 - Positive/negative representative JSON tests: promotional batch rejected, paid batch accepted structurally, manual model requires ID, no mixed funding, no change-of-mind monetary refund, no immediate deletion.
 - Event and worker-job examples validated by Draft 2020-12 with format checking and negative tests.
 - All 37 feature IDs mapped to existing operation IDs.
 - Static DDL table references and six shared state enums aligned.
 
-### Executed independent validation
+### Executed independent validation of the original candidate
 - [First CI run](https://github.com/joyskr/Axora/actions/runs/52747004552) passed the independent OpenAPI validator but failed actual PostgreSQL DDL at the reserved index identifier `session_user`. Renamed the index to `sessions_user_expiry_idx`; no data model or API behavior changed.
 - [Second CI run](https://github.com/joyskr/Axora/actions/runs/52747215445), commit `7d961dd83e69ba3f97cf3d622461f0bc144d19d3`: **success**. External `openapi-spec-validator 0.7.2` accepted the bundled OpenAPI 3.1.0 document; PostgreSQL **17.12** created all 101 tables and committed the DDL.
 - The disposable database then passed [representative SQL constraint tests](../../tests/database/phase2_constraints.sql): one personal organization, nonnegative balance, funding class verification, purchased no-expiry, ledger update/delete rejection and duplicate movement, cross-tenant project asset rejection, single promotional output, quote one-use, one active attempt, 30-day account recovery interval. Test fixtures rolled back. No customer or production data.
@@ -29,7 +29,17 @@ Deliverables: 34 decision records (register), relational DDL design (101 tables 
 These are technical refinements of approved behavior, not changes to product scope or commercial decisions.
 
 ### Corrected review candidate 0.2.0
-The five approved refinements are implemented in the modular spec, derived bundle, relational DDL, lifecycle rules and test fixtures: browser auth/CSRF handshake; durable per-output result associations; exact byte-based downgrade preview and recheck; ten domain-owned version publication guards, provider/budget policy versions; strengthened tenant, source provenance, payment/fulfillment and verified deletion constraints. Added three tables: jobs.attempt_outputs, compute.gpu_provider_versions, compute.gpu_budget_policy_versions. Added three API schema components: AuthenticatedSession, MfaChallenge, WorkerOutputResult. No new endpoints or MVP features. Candidate counts: 104 tables, 110 paths, 134 operations, 162 named schemas. Browser bearer issuance deferred, internal service bearer retained. Local structural/JSON negative tests passed. New external OpenAPI/PostgreSQL CI retest pending at this commit. No deployment or actual service implementation.
+The five approved refinements are implemented in the modular spec, derived bundle, relational DDL, lifecycle rules and test fixtures: browser auth/CSRF handshake; durable per-output result associations; exact byte-based downgrade preview and recheck; ten domain-owned version publication guards, provider/budget policy versions; strengthened tenant, source provenance, payment/fulfillment and verified deletion constraints. Added three tables: jobs.attempt_outputs, compute.gpu_provider_versions, compute.gpu_budget_policy_versions. Added three API schema components: AuthenticatedSession, MfaChallenge, WorkerOutputResult. No new endpoints or MVP features. Candidate counts: 104 tables, 110 paths, 134 operations, 162 named schemas. Browser bearer issuance deferred, internal service bearer retained. Local structural/JSON negative tests passed. **Corrected candidate validation: [CI run 52769169332](https://github.com/joyskr/Axora/actions/runs/52769169332) — SUCCESS**, tested commit `b55c34f7fc602098a7658275c35aefbf6bcc9e6e`. Independent OpenAPI 3.1 validator 0.7.2 accepted the bundle. PostgreSQL 17.12 executed and committed all 104 tables; both original and expanded representative SQL suites passed and synthetic fixtures rolled back. Local and CI schema/example checks passed (162 schemas, 134 unique operations, 52 admin permission mappings, 37 feature mappings). No deployment or actual service implementation.
+
+| Correction | Review result / evidence |
+|---|---|
+| Auth | Cookie-only MVP routes, required CSRF on every authenticated mutation, strict authenticated/MFA response variants, token/CSRF rotation and session-family uniqueness/deadline tests. |
+| Per-output retry | Durable composite attempt-output foreign keys, immutable terminal candidate result, scoped upload uniqueness, candidate success/failure schema tests and retry association. Idempotent fencing, exact output-number set equality and actual settlement still require services. |
+| Storage downgrade | Explicit target/used/reserved/excess bytes and blocking reason; eligible/ineligible shape checks passed. Arithmetic, atomic recheck and expiration cleanup must be tested with the backend. |
+| Publication | 10 domain publication guards, version metadata, child immutability, mock provider/budget history and same-scope budget reservation tests. Activation and cumulative cap enforcement are service-level obligations. |
+| Relational integrity | Original-class compensation provenance, exact verified payment/order/amount/currency fulfillment, tenant membership and verified 30-day deletion/recovery/cleanup boundaries tested. Concurrent reservations, payment events and full credit restoration require service integration tests. |
+
+Corrected candidate is ready for consolidated review. First approved contract baseline and future breaking-change comparison must be fixed at sign-off; there is no older approved public contract against which to claim backward compatibility. No paid resource provisioned.
 
 ## Review assumptions / decisions still to verify
 - Proposed defaults: 15-minute access JWT, 30-day refresh-session maximum, 5-minute quote, 15-minute cumulative wait/provision, 30/90-minute image/video execution, 10-minute finalization and 15-minute cleanup sweep. Actual GPU limits benchmark; avoid indefinite reservations.
