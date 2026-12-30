@@ -1,7 +1,7 @@
 # Axora — Project Context
 
 **Product / parent:** Axora AI Studio / Riaxel (both placeholders; not ROVminds).  
-**Status:** Phases 0 and 1 complete (planning/design only); owner approved [PRD v1.0](PRD.md) and [System Architecture v1.0](ARCHITECTURE.md) on 29 December 2026. No application implementation or API contract yet.  
+**Status:** Phases 0 and 1 complete (planning/design only); owner approved [PRD v1.0](PRD.md) and [System Architecture v1.0](ARCHITECTURE.md) on 29 December 2026. Phase 2 planning in progress; owner-approved D-083 refund-policy amendment recorded in [PRD v1.1](PRD.md) on 30 December 2026. No application implementation or approved API contract yet.  
 **Repository:** `joyskr/Axora` (default branch `main`).  
 **Next:** Phase 2 — Database & API Contract; scope and subsequent implementation require phase-specific approval.  
 **Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [ARCHITECTURE.md](ARCHITECTURE.md) and its 11 ADRs record approved D-046–D-056. [PHASES.md](PHASES.md) is the live progress tracker.
@@ -23,7 +23,7 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 - D-042: valid reservations survive expiry; system failures restore exact lost expired credits for seven days from restoration, with original funding class/eligibility; purchased credits restore without expiry. Voluntary cancellation after expiry does not extend expired unused credits.
 - D-043: immediate prorated upgrade after verified payment; scheduled downgrade/cancellation at paid period end; annual billing may distribute monthly credits. Purchased credits unaffected.
 - D-029/038/041: Free promotional output 24 hours from completion, Free paid-credit output initially seven days (configurable); paid plans configurable quotas/retention/grace. Temporary reference uploads default to deletion 24 hours after terminal job unless saved or required by active authorized job; explicit Save to Library/Add to Project counts toward quota.
-- D-032/033/044: provider-independent payments, configurable Indian tax and immutable invoices with international tax extensions; verified and idempotent payment events; eligible unused-credit refunds, transaction-level freezes, chargeback deficits and risk-based restrictions, no unrelated confiscation; legal rights prevail.
+- D-032/033/044/083: provider-independent payments, configurable Indian tax and immutable invoices with international tax extensions; verified and idempotent payment events; no voluntary monetary refunds for change of mind or unused purchased credits. Authorized exceptional payment/error/service refunds and legally mandatory rights remain. Transaction-level freezes, chargeback deficits and risk-based restrictions; no unrelated confiscation. Failed-generation credit restoration unchanged.
 - D-022/034/035: independent layered moderation, balanced creative freedom, mandatory safety checks and risk-based enforcement; serious sanctions human-reviewed, appeal and audit support.
 - D-045: verified deletion, default 30-day recovery or separately verified immediate irreversible deletion; stop renewals, revoke sessions, settle jobs/refunds, delete eligible media/personal data, retain only justified lawful records. No reissue of refunded credits.
 
@@ -47,7 +47,7 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 - Applicable implementation/validation phases: exact compatible dependencies, queue implementation library/recovery tests, hosting limits/costs, providers and regions, observability tool deployment; no claim of live compatibility.
 - Phase 2: schema, OpenAPI, RBAC permissions, state machines, allocation/proration/rounding and reconciliation edge cases, timeouts and cleanup schedules.
 - Phase 3: detailed design system and accessibility validation.
-- Phases 12–14: GPU/model selection, licenses, benchmark results, pricing, limits, provider choice, storage quotas and costs, refund eligibility windows, tax/accounting/legal validation.
+- Phases 12–14: GPU/model selection, licenses, benchmark results, pricing, limits, provider choice, storage quotas and costs, exceptional refund claim windows, tax/accounting/legal validation.
 - Before commercial release: actual moderation, payment and infrastructure integrations; legal documents, security and recovery validation; brand clearance and final release approval.
 
 ## Maintenance rule

@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
-**Product baseline:** [PRD v1.0](PRD.md) — unchanged  
+**Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.1](PRD.md) includes the owner-approved Phase 2 D-083 policy amendment (30 December 2026).  
 **Repository:** joyskr/Axora  
 **Market:** India-first, internationally extensible B2C + B2B  
 **Next:** Phase 2 — Database & API Contract
@@ -217,7 +217,7 @@ Quote is a locked maximum charge with input/model/version/funding class/expiry a
 | System failure | Full applicable restoration, valid allocations restored in original class; exact expired lost credits restored for seven days from restoration; purchased credits retain non-expiry subject to legal validation |
 | Internal retry | No additional customer charge |
 | Subscription transition | Verified immediate prorated upgrade; scheduled downgrade/cancellation at period end; configurable annual allocation cycle; purchased unaffected |
-| Refunds/chargebacks | Controlled eligible unused-credit refunds; transaction-level freeze/deficit tracking and risk restrictions; no unrelated confiscation; legal rights prevail |
+| Refunds/chargebacks | D-083: no voluntary monetary refunds for unused purchased credits/change of mind; authorized payment/error/service and mandatory exceptions only. Transaction-level freeze/deficit tracking and risk restrictions, no unrelated confiscation; legal rights prevail |
 
 No reissue of refunded credits and no untracked balance modification. Quote, payment, provider webhook, job and ledger identifiers support reconciliation. Finance dashboards and adjustments permission/audit controlled.
 
@@ -257,7 +257,7 @@ External payment processing, media transfer and inference latency excluded from 
 
 ## 13. PRD consistency and deferred work
 
-- PRD v1.0 remains unmodified. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
+- Phase 1 was approved against PRD v1.0. Scoped Phase 2 policy amendment D-083 is reflected in PRD v1.1; no structural architecture or MVP scope change. Approved scope: 37 requirements; full collaborative teams, public developer API, enterprise SSO, audio and editing are not MVP requirements. Optional Google login is not mandatory.
 - Exact dependency resolution/compatible installation, deployment regions, providers/costs, and queue implementation tests remain deferred to the relevant build/validation phases; baseline approved, not operationally validated.
 - Phase 2: database schema/constraints/migrations design, versioned OpenAPI and job/event contracts, RBAC permissions, state transitions, idempotency/error standards, allocation/proration/rounding and reconciliation, reservation/cancellation/restore/cleanup and account lifecycle edge cases.
 - Phases 3–11: approved design, scaffolding/build, mock integration, security, financial concurrency, recovery and contract tests. No paid infrastructure unless explicitly approved.

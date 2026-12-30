@@ -3,10 +3,10 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.0  
-**Date:** 29 December 2026  
-**Phase:** Phase 0 — Product and Business Planning  
-**Status:** Approved by project owner on 29 December 2026  
+**Version:** 1.1  
+**Date:** 30 December 2026  
+**Phase:** Phase 0 baseline + Phase 2 refund-policy amendment  
+**Status:** PRD v1.0 approved 29 December 2026; scoped D-083 refund-policy amendment approved 30 December 2026  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -468,7 +468,7 @@ Purchased credits:
 - Remain unaffected by subscription cancellation.
 - Do not expire under the approved commercial policy, subject to legal validation.
 - Cannot be transferred between accounts in the MVP.
-- Cannot be redeemed as cash except through eligible payment refunds or legal requirements.
+- Cannot be redeemed as cash. No voluntary monetary refunds for change of mind or unused purchased credits; applicable exceptional refunds and mandatory legal rights are preserved under D-083 (§22).
 
 ## 13. Credit Funding and Category Isolation — D-040
 
@@ -989,9 +989,9 @@ Axora must not store raw card details or CVV.
 
 Existing recurring mandates must not be assumed transferable between payment providers.
 
-## 22. Payment Refunds and Chargebacks — D-044
+## 22. Payment Refunds and Chargebacks — D-044 (amended by D-083)
 
-Axora will implement controlled payment refunds with transaction-level financial protection.
+Axora adopts a no-voluntary-monetary-refund policy for discretionary purchases, while retaining transaction-level financial protection and authorized exceptions. D-083 supersedes D-044's former eligibility for unused purchased-credit refunds. The policy must be clearly disclosed before payment; applicable mandatory consumer rights, payment disputes and legal requirements prevail. Promotional credits and small credit packs enable evaluation before larger purchases.
 
 ### 22.1 Refund eligibility
 
@@ -1000,11 +1000,12 @@ Axora will implement controlled payment refunds with transaction-level financial
 | Failed payment with deduction | Reconciliation and applicable refund |
 | Duplicate payment | Duplicate amount refund |
 | Payment without credit allocation | Verified allocation or refund |
-| Completely unused purchased credits | Eligible policy-based refund |
-| Partially used purchased credits | Eligible unused portion refund |
-| Fully consumed purchased credits | Normally no voluntary refund |
+| Change of mind / no longer needs service | No voluntary monetary refund |
+| Unused, partially consumed or fully consumed purchased credits | No voluntary monetary refund merely because credits are unused or the customer changes their mind |
+| Successful but disliked output | No voluntary refund |
+| Payment received but contracted service not provided | Verified delivery or applicable exceptional monetary refund |
 | Unauthorized payment | Investigation and applicable legal process |
-| Subscription cancellation | Normally no automatic monetary refund |
+| Subscription cancellation | Stop future renewals; retain paid-period access; no voluntary monetary refund |
 | System-side generation failure | Credit restoration |
 
 Mandatory legal refund rights override internal commercial policies.
@@ -1021,12 +1022,12 @@ Purchased credit allocations must retain association with:
 - Taxes
 - Issued credits
 - Consumed credits
-- Remaining refundable credits
+- Remaining credits potentially affected by an authorized exceptional refund
 - Refund history
 
 ### 22.3 Refund safeguards
 
-Eligible credits must be frozen or reserved during refund processing.
+Credits associated with an authorized exceptional monetary refund must be frozen or reserved during processing where appropriate. Refund amounts must be reconciled against the original payment, issued credits, prior refunds and applicable adjustments; no refund calculation based solely on unused credit quantity or current package prices. No self-service change-of-mind refund flow.
 
 Successful monetary refunds must revoke the corresponding refunded credits.
 
@@ -1052,7 +1053,7 @@ Legitimate unauthorized-payment claims must not automatically be classified as f
 
 ### 22.5 Outstanding commercial parameters
 
-- Refund eligibility window
+- Exceptional refund claim windows and mandatory rights
 - Refund processing duration
 - Payment gateway charges
 - Tax adjustment treatment
@@ -1249,7 +1250,7 @@ Before confirmation, users must receive information about:
 - Projects
 - Applicable deletion consequences
 
-Users must have an opportunity to download eligible media and request applicable unused-credit refunds.
+Users must have an opportunity to download eligible media and resolve authorized exceptional refunds or financial disputes under D-083. Account deletion is not an independent entitlement to a voluntary refund of unused purchased credits.
 
 ### 26.3 Deletion processing
 
@@ -1272,11 +1273,11 @@ The system must:
 | Free credits | Lapse upon permanent deletion |
 | Promotional credits | Lapse upon permanent deletion |
 | Subscription credits | Normal expiry rules |
-| Purchased credits | Eligible refund handling before final closure |
+| Purchased credits | Explicitly disclose remaining non-refundable entitlement before permanent deletion; preserve applicable exceptional refund rights under D-083 |
 | Compensation credits | Applicable original eligibility and expiry |
 | Reserved credits | Settle or release pending jobs |
 
-Purchased credits must not be silently confiscated.
+Purchased credits must not be silently confiscated. During the recoverable deactivation period, eligible non-refunded credits remain recoverable under the approved policy; verified permanent deletion ends remaining entitlements after explicit disclosure, subject to applicable mandatory rights and financial reconciliation.
 
 Any non-refundable remaining entitlement must be clearly disclosed before permanent deletion, subject to applicable law.
 
@@ -2060,8 +2061,9 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-041 | Hybrid uploaded media management |
 | D-042 | Protected reservations and seven-day credit restoration |
 | D-043 | Immediate upgrade and scheduled downgrade |
-| D-044 | Controlled refunds and chargeback protection |
+| D-044 | Controlled refunds and chargeback protection; unused-credit voluntary refund eligibility superseded by D-083 |
 | D-045 | Flexible hybrid account deletion |
+| D-083 | No voluntary monetary refunds with mandatory exceptions (amends D-044; preserves failed-generation credit restoration and chargeback controls) |
 
 ## 39. Outstanding Implementation and Validation Decisions
 
@@ -2086,7 +2088,7 @@ The following are intentionally deferred and do not represent unresolved Phase 0
 - Job state transitions
 - Credit allocation selection algorithm
 - Reservation timeouts
-- Refund allocation details
+- Exceptional monetary refund allocation details and payment reconciliation (D-083)
 - Promotional campaign compatibility
 - Subscription proration formulas
 - Annual allocation boundaries
@@ -2121,7 +2123,7 @@ The following are intentionally deferred and do not represent unresolved Phase 0
 - Promotional budgets
 - Storage quotas
 - Paid media retention
-- Refund eligibility windows
+- Exceptional refund claim windows and applicable mandatory rights
 - Payment gateway selection
 - Tax and accounting treatment
 - Legal compliance
@@ -2148,7 +2150,7 @@ The MVP may be considered technically ready when:
 - Failed jobs restore eligible credits correctly.
 - Expired credits lost through system failures receive seven-day restoration.
 - Subscription transitions follow approved rules.
-- Refunds and chargebacks preserve financial integrity.
+- No voluntary monetary refunds; authorized exceptions, generation credit restoration and chargebacks preserve financial integrity.
 - Media retention and upload cleanup function correctly.
 - Account deletion and recovery follow approved policies.
 - Private media remains protected.
@@ -2179,15 +2181,17 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 ## 42. Document Approval
 
-**Document version:** 1.0
+**Document version:** 1.1
 
-**Business decision status:** Approved
+**Business decision status:** Approved; scoped D-083 amendment to D-044 approved 30 December 2026
 
-**Consolidated document status:** Approved by project owner, 29 December 2026
+**Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Repository status:** Approved baseline for Phase 0 closure
+**Revision history:** v1.1 changes only the approved refund policy and related consistency references (including account deletion). No change to the 37 MVP requirements, credit funding, system-failure restoration or chargeback protections.
 
-**Next phase:** Phase 1 — System Architecture (scope and implementation subject to phase-specific approval)
+**Repository status:** Phase 2 feature-branch revision pending consolidated integration; Phase 0 and Phase 1 remain complete.
+
+**Next phase:** Phase 2 — Database & API Contract (in progress; consolidated approval pending)
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 
