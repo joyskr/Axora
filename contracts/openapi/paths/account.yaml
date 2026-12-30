@@ -1,0 +1,428 @@
+/api/v1/account:
+  get:
+    operationId: getAccount
+    summary: Get own profile
+    tags:
+    - account
+    parameters: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/User
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+  patch:
+    operationId: updateAccount
+    summary: Update own profile
+    tags:
+    - account
+    parameters:
+    - name: X-CSRF-Token
+      in: header
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/User
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/ProfileUpdate
+/api/v1/account/deletion:
+  post:
+    operationId: requestDeletion
+    summary: Deactivate account for 30 days
+    tags:
+    - account
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    - name: X-CSRF-Token
+      in: header
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '202':
+        description: Accepted
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Deletion
+        headers:
+          Set-Cookie:
+            description: Clear axora_access, axora_refresh, and axora_csrf using their
+              original paths and matching attributes, Max-Age=0. Separate Set-Cookie
+              fields; no comma joining.
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/DeletionRequest
+    description: Revoke the applicable session(s) server-side before responding. Clear
+      browser cookies; reset/deletion never issue new sessions.
+/api/v1/account/deletion/preview:
+  get:
+    operationId: previewDeletion
+    summary: Review deletion consequences
+    tags:
+    - account
+    parameters: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/DeletionPreview
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+/api/v1/account/preferences:
+  get:
+    operationId: getPreferences
+    summary: Get preferences
+    tags:
+    - account
+    parameters: []
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Preferences
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+  put:
+    operationId: setPreferences
+    summary: Set preferences
+    tags:
+    - account
+    parameters:
+    - name: X-CSRF-Token
+      in: header
+      required: true
+      description: Required session-bound CSRF token; matches axora_csrf cookie and
+        server-side session binding. Reject invalid Origin/token.
+      schema:
+        type: string
+        maxLength: 512
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Preferences
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/Preferences
+/api/v1/account/recovery:
+  post:
+    operationId: recoverAccount
+    summary: Verified recovery before deadline
+    tags:
+    - account
+    parameters:
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/LoginResult
+        headers:
+          Set-Cookie:
+            description: 'Separate Set-Cookie header fields, never comma-joined. On
+              authenticated success: axora_access (Secure; HttpOnly; SameSite=Lax;
+              Path=/api/v1), axora_refresh (Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth/refresh),
+              axora_csrf (Secure; SameSite=Lax; Path=/, JS-readable); all host-only,
+              no Domain. Expiry bounded by session. MFA challenge issues no new session
+              cookies.'
+            schema:
+              type: string
+          Cache-Control:
+            description: Authentication/session response must not be cached.
+            schema:
+              type: string
+              const: no-store
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security: []
+    x-access-scope: none
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../openapi.yaml#/components/schemas/TokenRequest
+    description: Same-origin HTTPS browser request. Verify Origin; no browser bearer
+      credentials. Successful session creation/rotation issues cookies and CSRF token;
+      MFA challenge is not authenticated. Recovery must complete configured MFA before
+      issuing a session.
+/api/v1/organizations:
+  get:
+    operationId: listOrganizations
+    summary: List authorized organizations
+    tags:
+    - account
+    parameters:
+    - name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 4096
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/OrganizationPage
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user
+/api/v1/organizations/{org_id}:
+  get:
+    operationId: getOrganization
+    summary: Get authorized organization
+    tags:
+    - account
+    parameters:
+    - name: org_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+    responses:
+      '200':
+        description: Success
+        content:
+          application/json:
+            schema:
+              $ref: ../openapi.yaml#/components/schemas/Organization
+      '400':
+        $ref: ../openapi.yaml#/components/responses/Error400
+      '401':
+        $ref: ../openapi.yaml#/components/responses/Error401
+      '403':
+        $ref: ../openapi.yaml#/components/responses/Error403
+      '404':
+        $ref: ../openapi.yaml#/components/responses/Error404
+      '409':
+        $ref: ../openapi.yaml#/components/responses/Error409
+      '422':
+        $ref: ../openapi.yaml#/components/responses/Error422
+      '429':
+        $ref: ../openapi.yaml#/components/responses/Error429
+      '500':
+        $ref: ../openapi.yaml#/components/responses/Error500
+      '503':
+        $ref: ../openapi.yaml#/components/responses/Error503
+    security:
+    - cookieAuth: []
+    x-access-scope: user

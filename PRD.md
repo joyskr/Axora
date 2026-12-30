@@ -3,10 +3,10 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.0  
-**Date:** 29 December 2026  
-**Phase:** Phase 0 — Product and Business Planning  
-**Status:** Approved by project owner on 29 December 2026  
+**Version:** 1.3  
+**Date:** 30 December 2026  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments  
+**Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -342,7 +342,7 @@ Administrators must be able to create, version, publish and archive plans.
 
 Changes must not silently remove benefits already purchased for an active billing period.
 
-Historical subscriptions must retain their applicable commercial and entitlement snapshots.
+Historical subscriptions must retain their applicable commercial and entitlement snapshots. D-076: published pricing changes take effect on the next renewal (monthly or annual), with advance notice and required payment authorization; no unilateral mid-period price or purchased-benefit change or permanent grandfathering engine in MVP.
 
 ### 10.4 Subscription upgrades — D-043
 
@@ -353,6 +353,7 @@ Upgrades will activate immediately after successful verification of the required
 - Activate upgraded entitlements immediately.
 - Prevent duplicate credit allocations.
 - Display upgrade charges before payment confirmation.
+- D-077: prorate incremental payment by remaining paid billing period, additional current-cycle credits by the remaining allocation cycle, with credits rounded down to integer units. Keep current renewal anchor. Future allocation cycles use the upgraded plan.
 
 ### 10.5 Subscription downgrades — D-043
 
@@ -394,7 +395,7 @@ Annual billing must support configurable credit allocation frequency, including 
 
 Credit allocation cycles may differ from subscription payment cycles.
 
-Exact annual-to-monthly transitions, proration formulas and allocation boundaries will be defined in the API contract.
+D-078: billing frequency transitions take effect at current paid billing period end. Same-frequency tier upgrades remain immediate after verified payment. D-079: plan-specific allocation frequency (monthly, quarterly or annual), purchased configuration locked, anchored to activation date with end-of-month clamping and original anchor restored in longer months. Unreserved credits expire at allocation cycle end; valid reservations remain protected. The contract defines precise calculation and idempotency.
 
 ## 11. Free Plan and Promotional Access
 
@@ -425,7 +426,7 @@ The administration system must support:
 
 Disabling free generation must not prevent eligible purchased-credit generation.
 
-No fixed promotional credit quantity or recurring allowance is approved at this stage.
+No fixed promotional credit quantity or recurring allowance is approved at this stage. D-089: promotional-funded generation requests always permit exactly one output; eligible paid-funded requests may use bulk image generation, including purchased credits on Free-plan accounts, subject to applicable model and entitlement caps. Backend enforces the count regardless of frontend behavior.
 
 ## 12. Credit System
 
@@ -468,7 +469,7 @@ Purchased credits:
 - Remain unaffected by subscription cancellation.
 - Do not expire under the approved commercial policy, subject to legal validation.
 - Cannot be transferred between accounts in the MVP.
-- Cannot be redeemed as cash except through eligible payment refunds or legal requirements.
+- Cannot be redeemed as cash. No voluntary monetary refunds for change of mind or unused purchased credits; applicable exceptional refunds and mandatory legal rights are preserved under D-083 (§22).
 
 ## 13. Credit Funding and Category Isolation — D-040
 
@@ -496,7 +497,7 @@ Mixing between promotional subcategories is permitted only where their campaign 
 
 The platform must:
 
-- Determine eligible funding sources before job submission.
+- Determine eligible funding sources before job submission; D-080 requires explicit manual selection of PAID or PROMOTIONAL funding, with deterministic automatic allocation within the chosen class (no individual-lot selection).
 - Display the selected funding source.
 - Prevent unauthorized paid-credit consumption.
 - Use subscription credits before purchased credits within an eligible paid funding selection, subject to applicable expiry rules.
@@ -577,7 +578,7 @@ Partial billing may be calculated using validated:
 
 Provisioning, model loading and platform failures must not be charged as completed generation usage.
 
-Partial charges must be rounded down to supported credit precision and must never exceed the original quote.
+Partial charges must be rounded down to supported credit precision and must never exceed the original quote. D-082: settle against reserved lots in subscription-first, expiry-aware order; release or lapse unused balances according to D-042. D-084: cancellation and finalization compete atomically; cancellation not accepted once finalization begins. D-088: for independently priced and validated batch outputs, retry only failed outputs within bounded limits, charge only delivered successful outputs, restore failed portions; indivisible workflows use all-or-nothing.
 
 Where reliable partial metering is unavailable, cancellation during active inference must be disabled until validated.
 
@@ -664,7 +665,7 @@ Unexpired and non-expiring credits must be released normally.
 - Protection against concurrent spending
 - Protection against deliberate expiry-extension abuse
 
-Exact timeout values and state transitions will be defined in the API contract.
+D-081 uses stage-based global timeouts (separate image/video execution limits), bounded retries and a total deadline. Proposed values are defined in the approved design contract and require benchmarking.
 
 ## 16. AI Model Architecture
 
@@ -891,7 +892,7 @@ Free-and-paid contribution thresholds are not applicable because those funding c
 - Expiry notifications where applicable
 - Automatic cleanup
 - Manual deletion
-- Configurable downgrade grace periods
+- Controlled downgrade grace periods and storage eligibility: D-090 blocks lower paid-plan activation until the target storage quota is met. Cancellation/expiry must remain available; no forced higher renewal. Free transition may restrict new storage and apply disclosed grace/cleanup of eligible excess media while preserving guaranteed purchased retention and allowing download/deletion.
 - Separation of media retention from financial record retention
 
 Generation history and credit transaction records may remain after generated media expires, subject to account deletion and applicable retention policies.
@@ -989,9 +990,9 @@ Axora must not store raw card details or CVV.
 
 Existing recurring mandates must not be assumed transferable between payment providers.
 
-## 22. Payment Refunds and Chargebacks — D-044
+## 22. Payment Refunds and Chargebacks — D-044 (amended by D-083)
 
-Axora will implement controlled payment refunds with transaction-level financial protection.
+Axora adopts a no-voluntary-monetary-refund policy for discretionary purchases, while retaining transaction-level financial protection and authorized exceptions. D-083 supersedes D-044's former eligibility for unused purchased-credit refunds. The policy must be clearly disclosed before payment; applicable mandatory consumer rights, payment disputes and legal requirements prevail. Promotional credits and small credit packs enable evaluation before larger purchases.
 
 ### 22.1 Refund eligibility
 
@@ -1000,11 +1001,12 @@ Axora will implement controlled payment refunds with transaction-level financial
 | Failed payment with deduction | Reconciliation and applicable refund |
 | Duplicate payment | Duplicate amount refund |
 | Payment without credit allocation | Verified allocation or refund |
-| Completely unused purchased credits | Eligible policy-based refund |
-| Partially used purchased credits | Eligible unused portion refund |
-| Fully consumed purchased credits | Normally no voluntary refund |
+| Change of mind / no longer needs service | No voluntary monetary refund |
+| Unused, partially consumed or fully consumed purchased credits | No voluntary monetary refund merely because credits are unused or the customer changes their mind |
+| Successful but disliked output | No voluntary refund |
+| Payment received but contracted service not provided | Verified delivery or applicable exceptional monetary refund |
 | Unauthorized payment | Investigation and applicable legal process |
-| Subscription cancellation | Normally no automatic monetary refund |
+| Subscription cancellation | Stop future renewals; retain paid-period access; no voluntary monetary refund |
 | System-side generation failure | Credit restoration |
 
 Mandatory legal refund rights override internal commercial policies.
@@ -1021,12 +1023,12 @@ Purchased credit allocations must retain association with:
 - Taxes
 - Issued credits
 - Consumed credits
-- Remaining refundable credits
+- Remaining credits potentially affected by an authorized exceptional refund
 - Refund history
 
 ### 22.3 Refund safeguards
 
-Eligible credits must be frozen or reserved during refund processing.
+Credits associated with an authorized exceptional monetary refund must be frozen or reserved during processing where appropriate. Refund amounts must be reconciled against the original payment, issued credits, prior refunds and applicable adjustments; no refund calculation based solely on unused credit quantity or current package prices. No self-service change-of-mind refund flow.
 
 Successful monetary refunds must revoke the corresponding refunded credits.
 
@@ -1052,7 +1054,7 @@ Legitimate unauthorized-payment claims must not automatically be classified as f
 
 ### 22.5 Outstanding commercial parameters
 
-- Refund eligibility window
+- Exceptional refund claim windows and mandatory rights
 - Refund processing duration
 - Payment gateway charges
 - Tax adjustment treatment
@@ -1222,18 +1224,15 @@ A 72-hour initial appeal response target and 90-day minor-strike expiry are prop
 
 Restricted users must retain appropriate access to invoices, subscription cancellation and appeal functionality.
 
-## 26. Account Deletion and Recovery — D-045
+## 26. Account Deletion and Recovery — D-045 (amended by D-086)
 
 Account deletion must remain independent of subscription cancellation and enforcement actions.
 
-### 26.1 Deletion options
+### 26.1 Single deletion lifecycle
 
-Users may choose:
+After verified customer confirmation, deactivate the account for one 30-day recovery period. Record the deactivation timestamp and recovery deadline. Verified recovery is available before the deadline. At the deadline, close the recovery window and automatically initiate irreversible permanent deletion, subject to required financial reconciliation and justified retention. Physical cleanup may complete asynchronously and must be verified.
 
-1. Default deletion with a 30-day recovery period.
-2. Immediate permanent deletion through additional identity verification.
-
-Immediate deletion means initiating irreversible deletion without the voluntary recovery window, subject to legally required retention and necessary financial reconciliation.
+D-086 supersedes D-045's separate verified immediate self-service deletion option. There is no alternate routine immediate-deletion endpoint. Applicable mandatory legal requests and retention obligations must be addressed through authorized exceptional handling; this does not introduce another customer-facing deletion mode.
 
 ### 26.2 Pre-deletion review
 
@@ -1249,7 +1248,7 @@ Before confirmation, users must receive information about:
 - Projects
 - Applicable deletion consequences
 
-Users must have an opportunity to download eligible media and request applicable unused-credit refunds.
+Users must have an opportunity to download eligible media and resolve authorized exceptional refunds or financial disputes under D-083. Account deletion is not an independent entitlement to a voluntary refund of unused purchased credits.
 
 ### 26.3 Deletion processing
 
@@ -1262,8 +1261,9 @@ The system must:
 - Prevent new generations.
 - Resolve pending job reservations.
 - Process eligible financial obligations.
-- Deactivate the account.
-- Execute applicable deletion workflows.
+- Deactivate the account and persist its 30-day recovery deadline.
+- Automatically initiate permanent cleanup when the deadline is reached, unless verified recovery completed before that deadline.
+- Reconcile and verify cleanup; prevent duplicate cleanup or a race between recovery and irreversible deletion.
 
 ### 26.4 Credit treatment
 
@@ -1272,17 +1272,17 @@ The system must:
 | Free credits | Lapse upon permanent deletion |
 | Promotional credits | Lapse upon permanent deletion |
 | Subscription credits | Normal expiry rules |
-| Purchased credits | Eligible refund handling before final closure |
+| Purchased credits | Explicitly disclose remaining non-refundable entitlement before permanent deletion; preserve applicable exceptional refund rights under D-083 |
 | Compensation credits | Applicable original eligibility and expiry |
 | Reserved credits | Settle or release pending jobs |
 
-Purchased credits must not be silently confiscated.
+Purchased credits must not be silently confiscated. During the recoverable deactivation period, eligible non-refunded credits remain recoverable under the approved policy; verified permanent deletion ends remaining entitlements after explicit disclosure, subject to applicable mandatory rights and financial reconciliation.
 
 Any non-refundable remaining entitlement must be clearly disclosed before permanent deletion, subject to applicable law.
 
 ### 26.5 Recovery period
 
-During the default 30-day recovery window:
+During the single 30-day recovery window:
 
 - Verified account recovery is permitted.
 - Unexpired eligible credits may be restored.
@@ -1790,15 +1790,15 @@ Actual launch may be image-only or include validated video capabilities dependin
 
 ### Phase 2 — Database and API Contract
 
-- [ ] Database entity design
-- [ ] Financial ledger design
-- [ ] Database relationships
-- [ ] OpenAPI 3.1 contract
-- [ ] Authentication contracts
-- [ ] Job and payment state machines
-- [ ] Queue message schemas
-- [ ] Error and idempotency standards
-- [ ] API contract approval
+- [x] Database entity design
+- [x] Financial ledger design
+- [x] Database relationships
+- [x] OpenAPI 3.1 contract
+- [x] Authentication contracts
+- [x] Job and payment state machines
+- [x] Queue message schemas
+- [x] Error and idempotency standards
+- [x] API contract approval
 
 ### Phase 3 — UI/UX Design
 
@@ -2060,8 +2060,16 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-041 | Hybrid uploaded media management |
 | D-042 | Protected reservations and seven-day credit restoration |
 | D-043 | Immediate upgrade and scheduled downgrade |
-| D-044 | Controlled refunds and chargeback protection |
-| D-045 | Flexible hybrid account deletion |
+| D-044 | Controlled refunds and chargeback protection; unused-credit voluntary refund eligibility superseded by D-083 |
+| D-045 | Account deletion and recovery; separate immediate self-service option superseded by D-086 |
+| D-083 | No voluntary monetary refunds with mandatory exceptions (amends D-044; preserves failed-generation credit restoration and chargeback controls) |
+| D-086 | Single 30-day deactivation and automatic permanent deletion lifecycle (amends D-045; removes self-service immediate deletion) |
+| D-076–079 | Next-renewal pricing protection, dual-cycle proration, scheduled billing-frequency transitions, anchored configurable allocation |
+| D-080–082 | Manual funding selection, stage timeouts, subscription-first settlement |
+| D-084–085 | Atomic finalization boundary, dedicated moderation review and appeals |
+| D-087–090 | Central cleanup, controlled batch retry and settlement, single promotional output, storage-eligible downgrade |
+
+Full Phase 2 design decisions: [D-057–D-090](docs/decisions/PHASE-2.md).
 
 ## 39. Outstanding Implementation and Validation Decisions
 
@@ -2080,19 +2088,9 @@ The following are intentionally deferred and do not represent unresolved Phase 0
 
 ### 39.2 Phase 2 — Database and API Contract
 
-- Database schema
-- Exact endpoint definitions
-- Permission matrix
-- Job state transitions
-- Credit allocation selection algorithm
-- Reservation timeouts
-- Refund allocation details
-- Promotional campaign compatibility
-- Subscription proration formulas
-- Annual allocation boundaries
-- Payment event state machines
-- Account deletion state machines
-- Storage cleanup schedules
+The 34 D-057–D-090 outcomes and the five approved technical refinements are specified in the approved [API contract v1.0.0](contracts/README.md), [relational schema](docs/database/schema.sql) and [lifecycle invariants](docs/database/LIFECYCLES.md). Independent OpenAPI and PostgreSQL 17.12 DDL/representative SQL checks passed ([review evidence](docs/database/REVIEW.md)). Owner approved the consolidated review on 30 December 2026; the first immutable compatibility baseline and regression checks are established. Actual service conformance and operating values remain deferred.
+
+Still to validate during implementation and commercial preparation: transaction-level credit accounting and exceptional refund reconciliation; payment-provider and tax rules; promotional compatibility and actual values; cross-allocation-frequency upgrade calculations, benchmark-informed timeouts and operational cleanup; real auth/RBAC, concurrency, storage, worker fencing and security/compatibility tests. No new features or commercial policy changes from the technical refinements.
 
 ### 39.3 Phase 3 — Design
 
@@ -2121,7 +2119,7 @@ The following are intentionally deferred and do not represent unresolved Phase 0
 - Promotional budgets
 - Storage quotas
 - Paid media retention
-- Refund eligibility windows
+- Exceptional refund claim windows and applicable mandatory rights
 - Payment gateway selection
 - Tax and accounting treatment
 - Legal compliance
@@ -2148,7 +2146,7 @@ The MVP may be considered technically ready when:
 - Failed jobs restore eligible credits correctly.
 - Expired credits lost through system failures receive seven-day restoration.
 - Subscription transitions follow approved rules.
-- Refunds and chargebacks preserve financial integrity.
+- No voluntary monetary refunds; authorized exceptions, generation credit restoration and chargebacks preserve financial integrity.
 - Media retention and upload cleanup function correctly.
 - Account deletion and recovery follow approved policies.
 - Private media remains protected.
@@ -2179,15 +2177,17 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 ## 42. Document Approval
 
-**Document version:** 1.0
+**Document version:** 1.3
 
-**Business decision status:** Approved
+**Business decision status:** D-057–D-090, consolidated Phase 2 contract v1.0.0 and PRD v1.3 approved 30 December 2026
 
-**Consolidated document status:** Approved by project owner, 29 December 2026
+**Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Repository status:** Approved baseline for Phase 0 closure
+**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained.
 
-**Next phase:** Phase 1 — System Architecture (scope and implementation subject to phase-specific approval)
+**Repository status:** Phases 0–2 approved design baselines; closure evidence and integration tracked in PHASES.md and the promotion PRs.
+
+**Next phase:** Phase 3 — UI/UX Design (not started; requires approved scope)
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 

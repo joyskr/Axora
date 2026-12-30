@@ -1,0 +1,624 @@
+openapi: 3.1.0
+info:
+  title: Axora API
+  version: 1.0.0
+  description: Owner-approved Phase 2 API baseline (2026-12-30).
+    Browser cookie sessions only for client routes; internal service bearer tokens
+    separate. No public developer API.
+servers:
+- url: https://api.example.invalid
+paths:
+  /api/v1/auth/login:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1login
+  /api/v1/auth/logout:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1logout
+  /api/v1/auth/logout-all:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1logout-all
+  /api/v1/auth/mfa/setup:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1mfa~1setup
+  /api/v1/auth/mfa/verify:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1mfa~1verify
+  /api/v1/auth/password/forgot:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1password~1forgot
+  /api/v1/auth/password/reset:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1password~1reset
+  /api/v1/auth/refresh:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1refresh
+  /api/v1/auth/register:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1register
+  /api/v1/auth/resend-verification:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1resend-verification
+  /api/v1/auth/sessions:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1sessions
+  /api/v1/auth/sessions/{session_id}:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1sessions~1{session_id}
+  /api/v1/auth/verify-email:
+    $ref: ./paths/auth.yaml#/~1api~1v1~1auth~1verify-email
+  /api/v1/account:
+    $ref: ./paths/account.yaml#/~1api~1v1~1account
+  /api/v1/account/deletion:
+    $ref: ./paths/account.yaml#/~1api~1v1~1account~1deletion
+  /api/v1/account/deletion/preview:
+    $ref: ./paths/account.yaml#/~1api~1v1~1account~1deletion~1preview
+  /api/v1/account/preferences:
+    $ref: ./paths/account.yaml#/~1api~1v1~1account~1preferences
+  /api/v1/account/recovery:
+    $ref: ./paths/account.yaml#/~1api~1v1~1account~1recovery
+  /api/v1/organizations:
+    $ref: ./paths/account.yaml#/~1api~1v1~1organizations
+  /api/v1/organizations/{org_id}:
+    $ref: ./paths/account.yaml#/~1api~1v1~1organizations~1{org_id}
+  /api/v1/organizations/{org_id}/models:
+    $ref: ./paths/models.yaml#/~1api~1v1~1organizations~1{org_id}~1models
+  /api/v1/organizations/{org_id}/models/{model_version_id}:
+    $ref: ./paths/models.yaml#/~1api~1v1~1organizations~1{org_id}~1models~1{model_version_id}
+  /api/v1/organizations/{org_id}/generations:
+    $ref: ./paths/generation.yaml#/~1api~1v1~1organizations~1{org_id}~1generations
+  /api/v1/organizations/{org_id}/generations/quotes:
+    $ref: ./paths/generation.yaml#/~1api~1v1~1organizations~1{org_id}~1generations~1quotes
+  /api/v1/organizations/{org_id}/generations/{job_id}:
+    $ref: ./paths/generation.yaml#/~1api~1v1~1organizations~1{org_id}~1generations~1{job_id}
+  /api/v1/organizations/{org_id}/generations/{job_id}/cancel:
+    $ref: ./paths/generation.yaml#/~1api~1v1~1organizations~1{org_id}~1generations~1{job_id}~1cancel
+  /api/v1/organizations/{org_id}/generations/{job_id}/events:
+    $ref: ./paths/generation.yaml#/~1api~1v1~1organizations~1{org_id}~1generations~1{job_id}~1events
+  /api/v1/organizations/{org_id}/presets:
+    $ref: ./paths/projects.yaml#/~1api~1v1~1organizations~1{org_id}~1presets
+  /api/v1/organizations/{org_id}/presets/{preset_id}:
+    $ref: ./paths/projects.yaml#/~1api~1v1~1organizations~1{org_id}~1presets~1{preset_id}
+  /api/v1/organizations/{org_id}/projects:
+    $ref: ./paths/projects.yaml#/~1api~1v1~1organizations~1{org_id}~1projects
+  /api/v1/organizations/{org_id}/projects/{project_id}:
+    $ref: ./paths/projects.yaml#/~1api~1v1~1organizations~1{org_id}~1projects~1{project_id}
+  /api/v1/organizations/{org_id}/projects/{project_id}/assets:
+    $ref: ./paths/projects.yaml#/~1api~1v1~1organizations~1{org_id}~1projects~1{project_id}~1assets
+  /api/v1/organizations/{org_id}/projects/{project_id}/assets/{asset_id}:
+    $ref: ./paths/projects.yaml#/~1api~1v1~1organizations~1{org_id}~1projects~1{project_id}~1assets~1{asset_id}
+  /api/v1/organizations/{org_id}/favorites:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1favorites
+  /api/v1/organizations/{org_id}/favorites/{asset_id}:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1favorites~1{asset_id}
+  /api/v1/organizations/{org_id}/library:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1library
+  /api/v1/organizations/{org_id}/library/{asset_id}:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1library~1{asset_id}
+  /api/v1/organizations/{org_id}/media:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1media
+  /api/v1/organizations/{org_id}/media/uploads:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1media~1uploads
+  /api/v1/organizations/{org_id}/media/uploads/{upload_id}/complete:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1media~1uploads~1{upload_id}~1complete
+  /api/v1/organizations/{org_id}/media/{asset_id}:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1media~1{asset_id}
+  /api/v1/organizations/{org_id}/media/{asset_id}/download:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1media~1{asset_id}~1download
+  /api/v1/organizations/{org_id}/storage:
+    $ref: ./paths/media.yaml#/~1api~1v1~1organizations~1{org_id}~1storage
+  /api/v1/organizations/{org_id}/credit-packs:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1credit-packs
+  /api/v1/organizations/{org_id}/credits/allocations:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1credits~1allocations
+  /api/v1/organizations/{org_id}/credits/balance:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1credits~1balance
+  /api/v1/organizations/{org_id}/credits/history:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1credits~1history
+  /api/v1/organizations/{org_id}/invoices:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1invoices
+  /api/v1/organizations/{org_id}/invoices/{invoice_id}:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1invoices~1{invoice_id}
+  /api/v1/organizations/{org_id}/invoices/{invoice_id}/download:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1invoices~1{invoice_id}~1download
+  /api/v1/organizations/{org_id}/payments:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1payments
+  /api/v1/organizations/{org_id}/payments/orders:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1payments~1orders
+  /api/v1/organizations/{org_id}/payments/orders/{order_id}:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1payments~1orders~1{order_id}
+  /api/v1/organizations/{org_id}/payments/orders/{order_id}/checkout:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1payments~1orders~1{order_id}~1checkout
+  /api/v1/organizations/{org_id}/plans:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1plans
+  /api/v1/organizations/{org_id}/subscriptions/cancel:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1subscriptions~1cancel
+  /api/v1/organizations/{org_id}/subscriptions/change-quote:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1subscriptions~1change-quote
+  /api/v1/organizations/{org_id}/subscriptions/changes:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1subscriptions~1changes
+  /api/v1/organizations/{org_id}/subscriptions/current:
+    $ref: ./paths/commerce.yaml#/~1api~1v1~1organizations~1{org_id}~1subscriptions~1current
+  /api/v1/webhooks/payments/{provider}:
+    $ref: ./paths/webhooks.yaml#/~1api~1v1~1webhooks~1payments~1{provider}
+  /api/v1/organizations/{org_id}/appeals:
+    $ref: ./paths/moderation.yaml#/~1api~1v1~1organizations~1{org_id}~1appeals
+  /api/v1/organizations/{org_id}/enforcement:
+    $ref: ./paths/moderation.yaml#/~1api~1v1~1organizations~1{org_id}~1enforcement
+  /api/v1/admin/analytics:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1analytics
+  /api/v1/admin/appeals:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1appeals
+  /api/v1/admin/appeals/{appeal_id}/review:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1appeals~1{appeal_id}~1review
+  /api/v1/admin/audit:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1audit
+  /api/v1/admin/chargebacks:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1chargebacks
+  /api/v1/admin/credit-packs:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1credit-packs
+  /api/v1/admin/credit-packs/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1credit-packs~1{version_id}~1publish
+  /api/v1/admin/credits/adjustments:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1credits~1adjustments
+  /api/v1/admin/deletions:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1deletions
+  /api/v1/admin/enforcement:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1enforcement
+  /api/v1/admin/feature-flags/{key}:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1feature-flags~1{key}
+  /api/v1/admin/gpu-budgets:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1gpu-budgets
+  /api/v1/admin/gpu-budgets/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1gpu-budgets~1{version_id}~1publish
+  /api/v1/admin/gpu-providers:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1gpu-providers
+  /api/v1/admin/gpu-providers/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1gpu-providers~1{version_id}~1publish
+  /api/v1/admin/jobs:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1jobs
+  /api/v1/admin/jobs/{job_id}/cancel:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1jobs~1{job_id}~1cancel
+  /api/v1/admin/models:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1models
+  /api/v1/admin/models/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1models~1{version_id}~1publish
+  /api/v1/admin/moderation-policies:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1moderation-policies
+  /api/v1/admin/moderation-policies/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1moderation-policies~1{version_id}~1publish
+  /api/v1/admin/moderation/cases:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1moderation~1cases
+  /api/v1/admin/moderation/cases/{case_id}/review:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1moderation~1cases~1{case_id}~1review
+  /api/v1/admin/plans:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1plans
+  /api/v1/admin/plans/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1plans~1{version_id}~1publish
+  /api/v1/admin/pricing:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1pricing
+  /api/v1/admin/pricing/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1pricing~1{version_id}~1publish
+  /api/v1/admin/promotions:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1promotions
+  /api/v1/admin/promotions/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1promotions~1{version_id}~1publish
+  /api/v1/admin/reconciliation:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1reconciliation
+  /api/v1/admin/reconciliation/{record_id}/resolve:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1reconciliation~1{record_id}~1resolve
+  /api/v1/admin/refunds:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1refunds
+  /api/v1/admin/refunds/{refund_id}/review:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1refunds~1{refund_id}~1review
+  /api/v1/admin/retention:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1retention
+  /api/v1/admin/retention/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1retention~1{version_id}~1publish
+  /api/v1/admin/tax-rules:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1tax-rules
+  /api/v1/admin/tax-rules/{version_id}/publish:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1tax-rules~1{version_id}~1publish
+  /api/v1/admin/users:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1users
+  /api/v1/admin/users/{user_id}/roles:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1users~1{user_id}~1roles
+  /api/v1/admin/workers:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1workers
+  /api/v1/admin/workers/{worker_id}/commands:
+    $ref: ./paths/admin.yaml#/~1api~1v1~1admin~1workers~1{worker_id}~1commands
+  /internal/v1/jobs/{job_id}/spec:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1jobs~1{job_id}~1spec
+  /internal/v1/workers/claim:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1workers~1claim
+  /internal/v1/workers/heartbeat:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1workers~1heartbeat
+  /internal/v1/workers/output-upload:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1workers~1output-upload
+  /internal/v1/workers/progress:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1workers~1progress
+  /internal/v1/workers/register:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1workers~1register
+  /internal/v1/workers/result:
+    $ref: ./paths/internal.yaml#/~1internal~1v1~1workers~1result
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: axora_access
+    workerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Service token
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: axora_refresh
+  schemas:
+    FundingClass:
+      $ref: ./schemas/types.yaml#/FundingClass
+    GenerationType:
+      $ref: ./schemas/types.yaml#/GenerationType
+    JobStatus:
+      $ref: ./schemas/types.yaml#/JobStatus
+    AttemptStatus:
+      $ref: ./schemas/types.yaml#/AttemptStatus
+    ExecutionStage:
+      $ref: ./schemas/types.yaml#/ExecutionStage
+    PaymentStatus:
+      $ref: ./schemas/types.yaml#/PaymentStatus
+    SubscriptionStatus:
+      $ref: ./schemas/types.yaml#/SubscriptionStatus
+    DeletionStatus:
+      $ref: ./schemas/types.yaml#/DeletionStatus
+    MediaStatus:
+      $ref: ./schemas/types.yaml#/MediaStatus
+    ErrorCode:
+      $ref: ./schemas/types.yaml#/ErrorCode
+    Error:
+      $ref: ./schemas/types.yaml#/Error
+    Accepted:
+      $ref: ./schemas/types.yaml#/Accepted
+    User:
+      $ref: ./schemas/types.yaml#/User
+    Organization:
+      $ref: ./schemas/types.yaml#/Organization
+    Registration:
+      $ref: ./schemas/types.yaml#/Registration
+    Login:
+      $ref: ./schemas/types.yaml#/Login
+    Session:
+      $ref: ./schemas/types.yaml#/Session
+    LoginResult:
+      $ref: ./schemas/types.yaml#/LoginResult
+    EmailRequest:
+      $ref: ./schemas/types.yaml#/EmailRequest
+    TokenRequest:
+      $ref: ./schemas/types.yaml#/TokenRequest
+    PasswordReset:
+      $ref: ./schemas/types.yaml#/PasswordReset
+    MfaSetup:
+      $ref: ./schemas/types.yaml#/MfaSetup
+    MfaVerify:
+      $ref: ./schemas/types.yaml#/MfaVerify
+    Preferences:
+      $ref: ./schemas/types.yaml#/Preferences
+    ProfileUpdate:
+      $ref: ./schemas/types.yaml#/ProfileUpdate
+    DeletionRequest:
+      $ref: ./schemas/types.yaml#/DeletionRequest
+    Deletion:
+      $ref: ./schemas/types.yaml#/Deletion
+    DeletionPreview:
+      $ref: ./schemas/types.yaml#/DeletionPreview
+    Capability:
+      $ref: ./schemas/types.yaml#/Capability
+    Model:
+      $ref: ./schemas/types.yaml#/Model
+    GenerationInput:
+      $ref: ./schemas/types.yaml#/GenerationInput
+    QuoteItem:
+      $ref: ./schemas/types.yaml#/QuoteItem
+    Quote:
+      $ref: ./schemas/types.yaml#/Quote
+    SubmitGeneration:
+      $ref: ./schemas/types.yaml#/SubmitGeneration
+    JobOutput:
+      $ref: ./schemas/types.yaml#/JobOutput
+    Job:
+      $ref: ./schemas/types.yaml#/Job
+    JobProgress:
+      $ref: ./schemas/types.yaml#/JobProgress
+    Project:
+      $ref: ./schemas/types.yaml#/Project
+    ProjectWrite:
+      $ref: ./schemas/types.yaml#/ProjectWrite
+    AssetLink:
+      $ref: ./schemas/types.yaml#/AssetLink
+    Media:
+      $ref: ./schemas/types.yaml#/Media
+    UploadInit:
+      $ref: ./schemas/types.yaml#/UploadInit
+    UploadGrant:
+      $ref: ./schemas/types.yaml#/UploadGrant
+    UploadComplete:
+      $ref: ./schemas/types.yaml#/UploadComplete
+    DownloadGrant:
+      $ref: ./schemas/types.yaml#/DownloadGrant
+    StorageUsage:
+      $ref: ./schemas/types.yaml#/StorageUsage
+    Preset:
+      $ref: ./schemas/types.yaml#/Preset
+    PresetWrite:
+      $ref: ./schemas/types.yaml#/PresetWrite
+    Balance:
+      $ref: ./schemas/types.yaml#/Balance
+    Allocation:
+      $ref: ./schemas/types.yaml#/Allocation
+    CreditMovement:
+      $ref: ./schemas/types.yaml#/CreditMovement
+    Plan:
+      $ref: ./schemas/types.yaml#/Plan
+    CreditPack:
+      $ref: ./schemas/types.yaml#/CreditPack
+    Subscription:
+      $ref: ./schemas/types.yaml#/Subscription
+    SubscriptionChange:
+      $ref: ./schemas/types.yaml#/SubscriptionChange
+    SubscriptionChangeQuote:
+      $ref: ./schemas/types.yaml#/SubscriptionChangeQuote
+    ChangeConfirm:
+      $ref: ./schemas/types.yaml#/ChangeConfirm
+    Purchase:
+      $ref: ./schemas/types.yaml#/Purchase
+    PaymentOrder:
+      $ref: ./schemas/types.yaml#/PaymentOrder
+    Checkout:
+      $ref: ./schemas/types.yaml#/Checkout
+    Payment:
+      $ref: ./schemas/types.yaml#/Payment
+    Invoice:
+      $ref: ./schemas/types.yaml#/Invoice
+    AppealWrite:
+      $ref: ./schemas/types.yaml#/AppealWrite
+    Appeal:
+      $ref: ./schemas/types.yaml#/Appeal
+    Enforcement:
+      $ref: ./schemas/types.yaml#/Enforcement
+    Reason:
+      $ref: ./schemas/types.yaml#/Reason
+    AdminUser:
+      $ref: ./schemas/types.yaml#/AdminUser
+    RoleAssignment:
+      $ref: ./schemas/types.yaml#/RoleAssignment
+    ConfigVersion:
+      $ref: ./schemas/types.yaml#/ConfigVersion
+    ConfigWrite:
+      $ref: ./schemas/types.yaml#/ConfigWrite
+    Publish:
+      $ref: ./schemas/types.yaml#/Publish
+    Worker:
+      $ref: ./schemas/types.yaml#/Worker
+    WorkerCommand:
+      $ref: ./schemas/types.yaml#/WorkerCommand
+    RefundWrite:
+      $ref: ./schemas/types.yaml#/RefundWrite
+    Refund:
+      $ref: ./schemas/types.yaml#/Refund
+    Case:
+      $ref: ./schemas/types.yaml#/Case
+    ReviewWrite:
+      $ref: ./schemas/types.yaml#/ReviewWrite
+    FeatureFlag:
+      $ref: ./schemas/types.yaml#/FeatureFlag
+    FeatureFlagWrite:
+      $ref: ./schemas/types.yaml#/FeatureFlagWrite
+    Analytics:
+      $ref: ./schemas/types.yaml#/Analytics
+    AuditEntry:
+      $ref: ./schemas/types.yaml#/AuditEntry
+    WorkerRegistration:
+      $ref: ./schemas/types.yaml#/WorkerRegistration
+    Heartbeat:
+      $ref: ./schemas/types.yaml#/Heartbeat
+    ClaimRequest:
+      $ref: ./schemas/types.yaml#/ClaimRequest
+    Claim:
+      $ref: ./schemas/types.yaml#/Claim
+    WorkerProgress:
+      $ref: ./schemas/types.yaml#/WorkerProgress
+    WorkerResult:
+      $ref: ./schemas/types.yaml#/WorkerResult
+    WorkerUploadRequest:
+      $ref: ./schemas/types.yaml#/WorkerUploadRequest
+    ProviderEventAck:
+      $ref: ./schemas/types.yaml#/ProviderEventAck
+    Entitlements:
+      $ref: ./schemas/types.yaml#/Entitlements
+    PlanDefinition:
+      $ref: ./schemas/types.yaml#/PlanDefinition
+    PackDefinition:
+      $ref: ./schemas/types.yaml#/PackDefinition
+    PromotionDefinition:
+      $ref: ./schemas/types.yaml#/PromotionDefinition
+    PricingDefinition:
+      $ref: ./schemas/types.yaml#/PricingDefinition
+    TaxDefinition:
+      $ref: ./schemas/types.yaml#/TaxDefinition
+    ModelDefinition:
+      $ref: ./schemas/types.yaml#/ModelDefinition
+    ProviderDefinition:
+      $ref: ./schemas/types.yaml#/ProviderDefinition
+    BudgetDefinition:
+      $ref: ./schemas/types.yaml#/BudgetDefinition
+    RetentionDefinition:
+      $ref: ./schemas/types.yaml#/RetentionDefinition
+    ModerationPolicyDefinition:
+      $ref: ./schemas/types.yaml#/ModerationPolicyDefinition
+    Chargeback:
+      $ref: ./schemas/types.yaml#/Chargeback
+    ChargebackPage:
+      $ref: ./schemas/types.yaml#/ChargebackPage
+    Reconciliation:
+      $ref: ./schemas/types.yaml#/Reconciliation
+    ReconciliationPage:
+      $ref: ./schemas/types.yaml#/ReconciliationPage
+    CreditAdjustment:
+      $ref: ./schemas/types.yaml#/CreditAdjustment
+    EnforcementWrite:
+      $ref: ./schemas/types.yaml#/EnforcementWrite
+    DeletionPage:
+      $ref: ./schemas/types.yaml#/DeletionPage
+    SessionPage:
+      $ref: ./schemas/types.yaml#/SessionPage
+    OrganizationPage:
+      $ref: ./schemas/types.yaml#/OrganizationPage
+    ModelPage:
+      $ref: ./schemas/types.yaml#/ModelPage
+    JobPage:
+      $ref: ./schemas/types.yaml#/JobPage
+    ProjectPage:
+      $ref: ./schemas/types.yaml#/ProjectPage
+    MediaPage:
+      $ref: ./schemas/types.yaml#/MediaPage
+    PresetPage:
+      $ref: ./schemas/types.yaml#/PresetPage
+    AllocationPage:
+      $ref: ./schemas/types.yaml#/AllocationPage
+    CreditMovementPage:
+      $ref: ./schemas/types.yaml#/CreditMovementPage
+    PlanPage:
+      $ref: ./schemas/types.yaml#/PlanPage
+    CreditPackPage:
+      $ref: ./schemas/types.yaml#/CreditPackPage
+    PaymentPage:
+      $ref: ./schemas/types.yaml#/PaymentPage
+    InvoicePage:
+      $ref: ./schemas/types.yaml#/InvoicePage
+    AppealPage:
+      $ref: ./schemas/types.yaml#/AppealPage
+    EnforcementPage:
+      $ref: ./schemas/types.yaml#/EnforcementPage
+    AdminUserPage:
+      $ref: ./schemas/types.yaml#/AdminUserPage
+    ConfigPage:
+      $ref: ./schemas/types.yaml#/ConfigPage
+    WorkerPage:
+      $ref: ./schemas/types.yaml#/WorkerPage
+    RefundPage:
+      $ref: ./schemas/types.yaml#/RefundPage
+    CasePage:
+      $ref: ./schemas/types.yaml#/CasePage
+    AuditPage:
+      $ref: ./schemas/types.yaml#/AuditPage
+    PlansConfigWrite:
+      $ref: ./schemas/types.yaml#/PlansConfigWrite
+    PlansConfigVersion:
+      $ref: ./schemas/types.yaml#/PlansConfigVersion
+    PlansConfigPage:
+      $ref: ./schemas/types.yaml#/PlansConfigPage
+    CreditPacksConfigWrite:
+      $ref: ./schemas/types.yaml#/CreditPacksConfigWrite
+    CreditPacksConfigVersion:
+      $ref: ./schemas/types.yaml#/CreditPacksConfigVersion
+    CreditPacksConfigPage:
+      $ref: ./schemas/types.yaml#/CreditPacksConfigPage
+    PromotionsConfigWrite:
+      $ref: ./schemas/types.yaml#/PromotionsConfigWrite
+    PromotionsConfigVersion:
+      $ref: ./schemas/types.yaml#/PromotionsConfigVersion
+    PromotionsConfigPage:
+      $ref: ./schemas/types.yaml#/PromotionsConfigPage
+    PricingConfigWrite:
+      $ref: ./schemas/types.yaml#/PricingConfigWrite
+    PricingConfigVersion:
+      $ref: ./schemas/types.yaml#/PricingConfigVersion
+    PricingConfigPage:
+      $ref: ./schemas/types.yaml#/PricingConfigPage
+    TaxRulesConfigWrite:
+      $ref: ./schemas/types.yaml#/TaxRulesConfigWrite
+    TaxRulesConfigVersion:
+      $ref: ./schemas/types.yaml#/TaxRulesConfigVersion
+    TaxRulesConfigPage:
+      $ref: ./schemas/types.yaml#/TaxRulesConfigPage
+    ModelsConfigWrite:
+      $ref: ./schemas/types.yaml#/ModelsConfigWrite
+    ModelsConfigVersion:
+      $ref: ./schemas/types.yaml#/ModelsConfigVersion
+    ModelsConfigPage:
+      $ref: ./schemas/types.yaml#/ModelsConfigPage
+    GpuProvidersConfigWrite:
+      $ref: ./schemas/types.yaml#/GpuProvidersConfigWrite
+    GpuProvidersConfigVersion:
+      $ref: ./schemas/types.yaml#/GpuProvidersConfigVersion
+    GpuProvidersConfigPage:
+      $ref: ./schemas/types.yaml#/GpuProvidersConfigPage
+    GpuBudgetsConfigWrite:
+      $ref: ./schemas/types.yaml#/GpuBudgetsConfigWrite
+    GpuBudgetsConfigVersion:
+      $ref: ./schemas/types.yaml#/GpuBudgetsConfigVersion
+    GpuBudgetsConfigPage:
+      $ref: ./schemas/types.yaml#/GpuBudgetsConfigPage
+    RetentionConfigWrite:
+      $ref: ./schemas/types.yaml#/RetentionConfigWrite
+    RetentionConfigVersion:
+      $ref: ./schemas/types.yaml#/RetentionConfigVersion
+    RetentionConfigPage:
+      $ref: ./schemas/types.yaml#/RetentionConfigPage
+    ModerationPoliciesConfigWrite:
+      $ref: ./schemas/types.yaml#/ModerationPoliciesConfigWrite
+    ModerationPoliciesConfigVersion:
+      $ref: ./schemas/types.yaml#/ModerationPoliciesConfigVersion
+    ModerationPoliciesConfigPage:
+      $ref: ./schemas/types.yaml#/ModerationPoliciesConfigPage
+    JobSpec:
+      $ref: ./schemas/types.yaml#/JobSpec
+    AuthenticatedSession:
+      $ref: ./schemas/types.yaml#/AuthenticatedSession
+    MfaChallenge:
+      $ref: ./schemas/types.yaml#/MfaChallenge
+    WorkerOutputResult:
+      $ref: ./schemas/types.yaml#/WorkerOutputResult
+  responses:
+    Error400:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error401:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error403:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error404:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error409:
+      description: Conflict or business-state violation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error422:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error429:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error500:
+      description: Internal error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Error503:
+      description: Temporarily unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

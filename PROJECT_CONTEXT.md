@@ -1,9 +1,9 @@
 # Axora — Project Context
 
 **Product / parent:** Axora AI Studio / Riaxel (both placeholders; not ROVminds).  
-**Status:** Phases 0 and 1 complete (planning/design only); owner approved [PRD v1.0](PRD.md) and [System Architecture v1.0](ARCHITECTURE.md) on 29 December 2026. No application implementation or API contract yet.  
+**Status:** Phases 0–2 approved planning/design deliverables. Owner approved PRD v1.0 and Architecture v1.0 on 2026-12-29; on 2026-12-30 approved D-083/D-086 amendments, consolidated [PRD v1.3](PRD.md), all D-057–D-090 decisions, five technical refinements and [API baseline v1.0.0](contracts/README.md). Phase 2 closure and integration evidence are tracked in [PHASES.md](PHASES.md) and promotion PRs. No application, migration or production deployment.
 **Repository:** `joyskr/Axora` (default branch `main`).  
-**Next:** Phase 2 — Database & API Contract; scope and subsequent implementation require phase-specific approval.  
+**Next:** Phase 3 — UI/UX Design; not started, scope requires phase-specific approval.  
 **Authoritative product baseline:** [PRD.md](PRD.md), especially §38 decision register and §39 deferred decisions. [ARCHITECTURE.md](ARCHITECTURE.md) and its 11 ADRs record approved D-046–D-056. [PHASES.md](PHASES.md) is the live progress tracker.
 
 ## Vision and scope
@@ -23,9 +23,9 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 - D-042: valid reservations survive expiry; system failures restore exact lost expired credits for seven days from restoration, with original funding class/eligibility; purchased credits restore without expiry. Voluntary cancellation after expiry does not extend expired unused credits.
 - D-043: immediate prorated upgrade after verified payment; scheduled downgrade/cancellation at paid period end; annual billing may distribute monthly credits. Purchased credits unaffected.
 - D-029/038/041: Free promotional output 24 hours from completion, Free paid-credit output initially seven days (configurable); paid plans configurable quotas/retention/grace. Temporary reference uploads default to deletion 24 hours after terminal job unless saved or required by active authorized job; explicit Save to Library/Add to Project counts toward quota.
-- D-032/033/044: provider-independent payments, configurable Indian tax and immutable invoices with international tax extensions; verified and idempotent payment events; eligible unused-credit refunds, transaction-level freezes, chargeback deficits and risk-based restrictions, no unrelated confiscation; legal rights prevail.
+- D-032/033/044/083: provider-independent payments, configurable Indian tax and immutable invoices with international tax extensions; verified and idempotent payment events; no voluntary monetary refunds for change of mind or unused purchased credits. Authorized exceptional payment/error/service refunds and legally mandatory rights remain. Transaction-level freezes, chargeback deficits and risk-based restrictions; no unrelated confiscation. Failed-generation credit restoration unchanged.
 - D-022/034/035: independent layered moderation, balanced creative freedom, mandatory safety checks and risk-based enforcement; serious sanctions human-reviewed, appeal and audit support.
-- D-045: verified deletion, default 30-day recovery or separately verified immediate irreversible deletion; stop renewals, revoke sessions, settle jobs/refunds, delete eligible media/personal data, retain only justified lawful records. No reissue of refunded credits.
+- D-045/086: one verified 30-day deactivation/recovery lifecycle, no immediate self-service deletion; at deadline automatically initiate irreversible permanent cleanup. Stop renewals, revoke sessions, block generation, settle pending jobs/authorized exceptions; eligible credit recovery before deadline only; normal credit/media expiry, no automatic renewal restart or reissue of refunded credits. Retain only justified lawful records and handle mandatory legal requests exceptionally.
 
 ## Technical direction
 - D-030: React/TypeScript/Vite/Tailwind frontend; Python FastAPI modular core; PostgreSQL/SQLAlchemy/Alembic/Pydantic; Redis-backed durable queue; separate Python GPU scheduler/workers; S3-compatible storage; JWT access/refresh; OpenAPI 3.1 source-of-truth contract. Vitest/Playwright/Pytest, Docker and GitHub Actions. Approved architecture baseline in Phase 1; exact dependency locks and tested queue implementation deferred to build/validation. Language-independent JSON messages and single ledger writer enable optional Spring Boot migration.
@@ -43,12 +43,18 @@ India-first, globally extensible B2C + B2B creative SaaS; balanced affordability
 - D-056: progressive OpenTelemetry-compatible monitoring, structured privacy-safe logs, GPU and financial alerts, encrypted backups and recovery objectives (not measured guarantees).
 - Documentation review: 11/11 decisions individually approved; architecture cross-checked with unchanged PRD; diagram, trust boundaries, financial/retention rules and deferred items recorded. Documentation-only validation; runtime lint, tests, builds and deployment not applicable. No paid resources provisioned.
 
-## Pending, intentionally deferred (not Phase 1 blockers)
+## Pending, intentionally deferred (not Phase 2 blockers)
 - Applicable implementation/validation phases: exact compatible dependencies, queue implementation library/recovery tests, hosting limits/costs, providers and regions, observability tool deployment; no claim of live compatibility.
-- Phase 2: schema, OpenAPI, RBAC permissions, state machines, allocation/proration/rounding and reconciliation edge cases, timeouts and cleanup schedules.
+- Phase 2 design approved; schema/OpenAPI/permissions/state machines and compatibility baseline established. Proposed operational/commercial values and application financial/concurrency tests remain deferred as documented.
 - Phase 3: detailed design system and accessibility validation.
-- Phases 12–14: GPU/model selection, licenses, benchmark results, pricing, limits, provider choice, storage quotas and costs, refund eligibility windows, tax/accounting/legal validation.
+- Phases 12–14: GPU/model selection, licenses, benchmark results, pricing, limits, provider choice, storage quotas and costs, exceptional refund claim windows, tax/accounting/legal validation.
 - Before commercial release: actual moderation, payment and infrastructure integrations; legal documents, security and recovery validation; brand clearance and final release approval.
 
 ## Maintenance rule
 After each approved completion, record phase, decisions, changes, test evidence, blockers and next step here; update `PHASES.md` in the same PR/commit. Never mark planning approval as implemented code. No paid resources without approval.
+
+## Phase 2 approved baseline
+- D-057–D-090 individually approved (34/34); unified org ownership, UUIDv7, ledgers, versioned pricing, scoped access, job attempts, versioned contracts, refined billing and retention rules.
+- D-088/089: independent paid outputs can retry/settle individually; promotional requests count=1. D-090: lower paid-plan activation requires quota compliance; cancellation/expiry never blocked; protected retention and disclosed eligible excess cleanup.
+- Corrected candidate: 104 relational tables, 110 API paths / 134 operations / 162 schema components, 52 admin permission mappings and 37/37 feature traceability; +3 tables for attempt-output associations and provider/budget policy versions, +3 named schema components, no new endpoints. All five technical corrections owner-approved on 2026-12-30 and incorporated. MVP browser cookie-only auth/CSRF handshake; internal service bearer tokens separate, public/client bearer issuance deferred. D-088 per-output candidate/retry records; D-090 exact storage excess preview; domain publication immutability; payment, credit and verified deletion integrity.
+- Validation: [corrected CI run 52769169332](https://github.com/joyskr/Axora/actions/runs/52769169332) passed on tested commit `b55c34f7fc602098a7658275c35aefbf6bcc9e6e`: independent OpenAPI, PostgreSQL 17.12 DDL, original and expanded SQL constraint fixtures (rolled back), offline schema/permission/features and negative checks. Earlier reserved index identifier fix retained. See [final review](docs/database/REVIEW.md). No application, real payment, moderation, GPU or security/load/concurrency tests yet; all provider/commercial values deferred. Owner consolidated approval received; OpenAPI version 1.0.0 and frozen snapshots established; local regression tests passed. Final CI and integration evidence are in promotion PRs. Next: Phase 3 design, after approved integration and scope approval. No paid provisioning.
