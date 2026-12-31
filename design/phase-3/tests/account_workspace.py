@@ -1,0 +1,78 @@
+"""D-097/D-098 design-only interaction regression tests. Serve the prototype first."""
+import os
+from playwright.sync_api import sync_playwright, expect
+BASE = os.getenv("AXORA_PREVIEW_URL", "http://127.0.0.1:8765")
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH", "/usr/bin/chromium"), args=["--no-sandbox"])
+    errors = []
+    page = browser.new_page(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    def visit(r): page.goto(BASE + "/#/" + r); expect(page.locator("main h1")).to_be_visible()
+    def tab(v): page.locator('[data-action="billing-tab"][data-value="'+v+'"]').first.click()
+    visit("billing")
+    expect(page.locator("main")).to_contain_text("Next renewal")
+    expect(page.locator("main")).to_contain_text("Not scheduled")
+    tab("subscription")
+    expect(page.locator("main")).to_contain_text("24 hours")
+    expect(page.locator("main")).to_contain_text("7 days")
+    page.get_by_role("button", name="Preview cancellation").click()
+    expect(page.locator("#dialog")).to_contain_text("Stops future renewals")
+    page.get_by_role("button", name="Close",exact=True).click()
+    tab("credits")
+    expect(page.locator("main")).to_contain_text("Credit allocations & expiry")
+    expect(page.locator(".data-table")).to_contain_text("No expiry")
+    expect(page.locator(".data-table")).to_contain_text("Restored subscription")
+    tab("usage")
+    expect(page.locator(".data-table")).to_contain_text("Job reference")
+    expect(page.locator(".data-table")).to_contain_text("Failed-job restoration")
+    tab("payments")
+    page.get_by_role("button",name="View example").first.click()
+    expect(page.locator("#dialog")).to_contain_text("No invoice was issued")
+    with page.expect_download() as d:
+        page.get_by_role("button",name="Download sample PDF").click()
+    data=d.value.path().read_bytes()
+    assert data.startswith(b"%PDF-1.4") and b"NOT AN ISSUED INVOICE" in data and b"Not charged" in data
+    page.get_by_role("button", name="Close",exact=True).click()
+    visit("settings")
+    page.locator('[data-action="settings-tab"][data-value="security"]').click()
+    page.get_by_role("button",name="Preview revoke sessions").click()
+    expect(page.locator("#dialog")).to_contain_text("No active authenticated sessions")
+    page.get_by_role("button",name="Close",exact=True).click()
+    page.locator('[data-action="settings-tab"][data-value="storage"]').click()
+    expect(page.locator("main")).to_contain_text("initially expire after 7 days")
+    # Generate illustrative assets in both funding modes; expiry is computed from completion.
+    visit("studio/image")
+    page.locator("#funding").select_option("promotional")
+    page.locator('[data-action="generate"]').click()
+    expect(page.locator("#toast")).to_contain_text("added to Media Library",timeout=15000)
+    visit("library")
+    card=page.locator(".media-card").filter(has_text="Generated image sample").first
+    expect(card).to_contain_text("Expires")
+    card.locator(".media-thumb").click()
+    expect(page.locator("#dialog")).to_contain_text("24 hours")
+    page.get_by_role("button",name="Upscale image · demo").click()
+    expect(page.locator("main h1")).to_have_text("Image upscaling")
+    page.locator("#funding").select_option("paid")
+    page.locator('[data-action="generate"]').click()
+    expect(page.locator("#toast")).to_contain_text("added to Media Library",timeout=15000)
+    visit("library")
+    card=page.locator(".media-card").filter(has_text="Upscaled sample").first
+    card.locator(".media-thumb").click()
+    expect(page.locator("#dialog")).to_contain_text("initially 7 days")
+    page.get_by_role("button",name="Close",exact=True).click()
+    page.locator('[data-action="asset-detail"][data-id="product"]').first.click()
+    expect(page.locator("#dialog")).to_contain_text("Bundled sample · no live expiry")
+    page.get_by_role("button",name="Close",exact=True).click()
+    # Verify both themes and narrow screens for every billing section.
+    for width in (390, 768, 1440):
+        page.set_viewport_size({"width":width,"height":950})
+        visit("billing")
+        for value in ("overview","subscription","credits","usage","payments"):
+            tab(value)
+            assert not page.evaluate("document.documentElement.scrollWidth > innerWidth+1"),(width,value)
+        page.get_by_role("button",name="Light theme",exact=True).click()
+        assert not page.evaluate("document.documentElement.scrollWidth > innerWidth+1")
+        page.get_by_role("button",name="Dark theme",exact=True).click()
+    assert not errors,errors
+    print("PASS D-097/D-098: funding-specific expiry, source image upscale, billing navigation, allocation examples, invoice PDF, cancellation/security and responsive layouts")
+    browser.close()
