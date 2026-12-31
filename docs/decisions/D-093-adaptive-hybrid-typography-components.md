@@ -34,4 +34,4 @@ A — Minimal Professional (uniform, flat); B — Futuristic Cyber (strong visua
 
 The [prototype stylesheet](../../design/phase-3/prototype/styles.css) already applies this approach, including responsive heading sizes, differentiated display/data typography, moderate rounding, selective glow, keyboard focus and a reduced-motion rule. No visual code change or redeployment was needed. Existing UI remains available at [Netlify](https://axora-ui-preview.netlify.app/); prior browser smoke evidence is in [Phase 3 README](../../design/phase-3/README.md). Static source verification only for this documentation lock, not a new comprehensive browser/accessibility test.
 
-Preserve PRD v1.3, architecture, frozen API v1.0.0 and Phase 4 stack. Next: D-094 — Navigation & Responsive Layout. Feature branch only until consolidated owner approval.
+Preserve PRD v1.3, architecture, frozen API v1.0.0 and Phase 4 stack. [D-094 — Navigation & Responsive Layout](D-094-adaptive-hybrid-navigation-responsive-layout.md) subsequently approved; next D-095 — Public Website Design. Feature branch only until consolidated owner approval.
