@@ -22,4 +22,4 @@ A — Product-first; B — Showcase-first; C — Cinematic Product Hybrid (appro
 
 Existing [Netlify review](https://axora-ui-preview.netlify.app/) already follows the approved direction. Static source verification only; no UI byte change, new browser test or redeployment required. Preserve approved PRD, architecture, DB and API v1.0.0. Feature branch only pending consolidated Phase 3 approval.
 
-Next: D-096 — Creative Studio Design.
+[D-096 — Creative Studio Design](D-096-adaptive-dual-mode-creative-studio.md) subsequently approved; next D-097 — Project & Media Workspace Design.
