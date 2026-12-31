@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete on approved branch promotion; Phase 4 — Frontend Development is authorized next. Phases 5–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development is in progress on its feature branch. Phases 5–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -39,7 +39,7 @@
 - [x] First API v1.0.0 compatibility baseline frozen; four local regression test methods passed; subsequent changes require approval and compatibility review.
 - [x] Consolidated Phase 2 owner sign-off and branch promotion authorized on 2026-12-30; CI and successful integration required before merger of this closure revision. Application-service tests deferred until implementation.
 
-## Phase 3 — UI/UX Design (COMPLETE on approved integration)
+## Phase 3 — UI/UX Design (COMPLETE)
 - [x] [D-091 — Adaptive Futuristic Hybrid](docs/decisions/D-091-adaptive-futuristic-hybrid.md) approved by owner.
 - [x] [Complete navigable UI review prototype](design/phase-3/README.md) implemented on the Phase 3 feature branch: 32 routes; initial desktop and narrow-viewport interaction review completed.
 - [x] Netlify static preview configuration prepared (feature branch only; noindex).
@@ -57,11 +57,11 @@
 - [x] [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) approved; modular billing and settings refinements implemented in mock-only prototype (production integration and full UI QA pending).
 - [x] [D-099 — Modular Operations Dashboard](docs/decisions/D-099-modular-operations-dashboard.md) approved; existing admin modules enhanced with access/security, deletion lifecycle and session-local review audit. 34 desktop/mobile routes and focused mock interactions passed; same Netlify preview redeployed.
 - [x] [D-100 — Comprehensive UI Validation, Accessibility & Developer Handoff](docs/decisions/D-100-ui-validation-accessibility-handoff.md) approved; design-level responsive, automated accessibility and keyboard verification plus frozen-contract mapping completed; [developer handoff](design/phase-3/HANDOFF.md). 340 reflow checks, 136 axe scans, six interactive-state scans, 34 desktop/mobile smoke routes, regression/compatibility checks passed; final small copy/shadow focused replay passed. Actual cross-browser/physical device, human assistive-technology and production accessibility verification deferred to implementation QA (not certified).
-- [x] Consolidated design approval granted 2026-12-31; promotion via feature → develop → main authorized. This closure revision is complete upon successful approved integration.
+- [x] Consolidated design approval granted 2026-12-31; promotion via feature → develop → main authorized. Completed via [PR #7](https://github.com/joyskr/Axora/pull/7) and [PR #8](https://github.com/joyskr/Axora/pull/8); main merge `44f3fa9c8a55de57c1a4fa1737e1effa92471d8f`.
 
-## Phase 4 — Frontend Development (AUTHORIZED / next)
-- [ ] Scaffold approved React 19 / TypeScript / Vite 8 / Tailwind CSS 4 web application under `apps/web`; lock dependencies and validate build/lint/types/tests.
-- [ ] Responsive design-system and public/workspace/admin shells; preserve Phase 3 prototype separately.
+## Phase 4 — Frontend Development (IN PROGRESS)
+- [x] Scaffold approved React 19 / TypeScript / Vite 8 / Tailwind CSS 4 web application under `apps/web`; lock dependencies and validate build/lint/types/tests.
+- [x] Initial responsive design-system and public/workspace/admin shells; 34 route destinations and dark/light/system theme, preserving Phase 3 prototype separately. Feature implementation and full accessibility review remain pending.
 - [ ] Contract-generated browser types, schema-valid fixture adapter and mock-only integration; authenticated scope/CSRF/error states as specified by frozen API v1.0.0.
 - [ ] Public, studio and project/media routes; account, commerce and admin screens against mock contract adapters.
 - [ ] Responsive, accessibility, route/interaction and contract regression checks; review preview and owner approval before promotion.
@@ -133,3 +133,6 @@
 | 2026-12-31 | Phase 3 consolidated approval / closure | [Handoff](design/phase-3/HANDOFF.md), [D-100 review](docs/decisions/D-100-ui-validation-accessibility-handoff.md), [approved preview](https://axora-ui-preview.netlify.app/); owner approval in planning conversation | 10/10 decisions, D-100 responsive/accessibility and mock interaction evidence; static and frozen contract recheck. Approved design-only closure upon PR integration; actual browser/device, live service and video-upscale gate deferred. Phase 4 authorized. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
+
+| 2026-12-31 | Phase 3 approved integration | [PR #7](https://github.com/joyskr/Axora/pull/7), [PR #8](https://github.com/joyskr/Axora/pull/8) | Owner explicitly approved main promotion; main merge `44f3fa9c8a55de57c1a4fa1737e1effa92471d8f`. Existing Netlify design preview unchanged. |
+| 2026-12-31 | Phase 4 frontend foundation | [apps/web](apps/web/README.md), feature/phase-4-frontend | Node 24.24.0, locked dependencies; lint, TypeScript, four unit tests, production build and npm audit (0 vulnerabilities) passed locally. Chromium: 34 routes at 1440/390/320px (102 checks), keyboard drawer, theme persistence, direct navigation/404, no unexpected API requests. Contract-backed features, physical-device/cross-browser and full accessibility testing remain pending. |

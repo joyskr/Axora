@@ -1,0 +1,36 @@
+export const publicNavigation = [
+  { to: '/', label: 'Home' },
+  { to: '/features', label: 'Tools' },
+  { to: '/pricing', label: 'Pricing' },
+  { to: '/help', label: 'Help' },
+] as const
+export const workspaceNavigation = [
+  { to: '/app', label: 'Overview', icon: '▦' },
+  { to: '/studio/image', label: 'Image studio', icon: '▧' },
+  { to: '/studio/video', label: 'Video studio', icon: '▷' },
+  { to: '/upscale', label: 'Upscale', icon: '◇' },
+  { to: '/projects', label: 'Projects', icon: '▱' },
+  { to: '/library', label: 'Media library', icon: '▥' },
+  { to: '/favorites', label: 'Favorites', icon: '☆' },
+  { to: '/history', label: 'History', icon: '≡' },
+  { to: '/presets', label: 'Prompt presets', icon: '◉' },
+  { to: '/billing', label: 'Billing & credits', icon: '◇' },
+  { to: '/settings', label: 'Settings', icon: '☷' },
+] as const
+export const adminNavigation = [
+  { to: '/admin', label: 'Operations overview', icon: '▦' },
+  { to: '/admin/jobs', label: 'Job queue', icon: '≡' },
+  { to: '/admin/workers', label: 'GPU workers', icon: '▧' },
+  { to: '/admin/users', label: 'Users', icon: '♙' },
+  { to: '/admin/access', label: 'Access & security', icon: '◇' },
+  { to: '/admin/models', label: 'Model registry', icon: '◆' },
+  { to: '/admin/pricing', label: 'Pricing & credits', icon: '◇' },
+  { to: '/admin/subscriptions', label: 'Subscriptions', icon: '▤' },
+  { to: '/admin/payments', label: 'Payments', icon: '▣' },
+  { to: '/admin/storage', label: 'Storage policies', icon: '▥' },
+  { to: '/admin/deletions', label: 'Account deletion', icon: '◷' },
+  { to: '/admin/moderation', label: 'Moderation', icon: '◐' },
+  { to: '/admin/flags', label: 'Feature flags', icon: '☷' },
+  { to: '/admin/analytics', label: 'Analytics', icon: '▥' },
+  { to: '/admin/audit', label: 'Audit log', icon: '≋' },
+] as const
