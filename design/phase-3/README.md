@@ -10,7 +10,20 @@ The public website direction is approved in [D-095](../../docs/decisions/D-095-c
 
 The creative studio direction is approved in [D-096](../../docs/decisions/D-096-adaptive-dual-mode-creative-studio.md): Simple/Advanced controls, capability-aware generation and separate source-based upscale with transparent cost, funding eligibility and job feedback. Existing three video pathways are retained. Actual control compatibility, temporal fidelity, pricing and production integration must be validated; the static prototype uses only synthetic jobs and still artwork.
 
-The project/media workspace direction is approved in [D-097](../../docs/decisions/D-097-hybrid-project-media-workspace.md): optional projects, one private media registry, favorites, filters, history, presets, source reuse/upscale and visible storage/expiry. Existing demo shows local sample assignment and workspace actions. Pending design refinement: display asset-specific expiry and clarify that 24h applies to Free promotional outputs, whereas eligible Free paid-credit outputs initially have configurable 7-day retention. No real storage or retention enforcement; preserve the approved PRD.
+The project/media workspace direction is approved in [D-097](../../docs/decisions/D-097-hybrid-project-media-workspace.md): optional projects, one private media registry, favorites, filters, history, presets, source reuse/upscale and visible storage/expiry. Existing demo shows local sample assignment and workspace actions. D-098 follow-up corrects retention copy (24h Free promotional outputs; initially configurable 7 days for eligible Free paid-credit outputs), adds session-local generated sample expiry details and source image upscale. Bundled illustrations have no live expiry. No real storage or retention enforcement; preserve the approved PRD.
+
+The account and billing direction is approved in [D-098](../../docs/decisions/D-098-modular-account-billing-dashboard.md). Modular overview, subscription, credits, usage and payments sections; mock renewal/cancellation and storage eligibility; sample credit expiry and job-link records; sample-only downloadable PDF; security session, profile, appearance, storage and 30-day account lifecycle previews. No real transaction, account, invoice or allocation is created.
+
+## D-091–D-098 consistency review (2026-12-31)
+
+| Decision | Prototype status |
+|---|---|
+| D-091–D-095 | Existing visual direction, theme, typography, responsive navigation and public pages retained; full accessibility, packaged font and final commercial content pending. |
+| D-096 | Existing Simple/Advanced studios and preview/full/source-upscale video paths retained; real model behavior pending. |
+| D-097 | Added mock image completions in media library, funding-specific expiry for image/video samples, accurate retention copy and image upscale from asset detail. |
+| D-098 | Added modular billing overview and details, allocation expiry examples, subscription transition/cancellation previews, job-linked usage, sample invoice PDF and session revocation preview. |
+
+[Source snapshot](https://github.com/joyskr/Axora/commit/4c3128ada01dccdf606e54886852fd8eb1bdb4f6). Local JS syntax, browser-independent mock logic/render checks (`tests/account_workspace_static.cjs`) and PDF parser validation pass; full browser tests (`tests/smoke.py`, `tests/video_workflow.py`, `tests/account_workspace.py`) initially could not launch due to missing Chromium executable. Browser-independent checks do not establish visual/accessibility correctness. Production API/DB remain unchanged.
 
 ## Review
 
