@@ -10,6 +10,8 @@ The public website direction is approved in [D-095](../../docs/decisions/D-095-c
 
 The creative studio direction is approved in [D-096](../../docs/decisions/D-096-adaptive-dual-mode-creative-studio.md): Simple/Advanced controls, capability-aware generation and separate source-based upscale with transparent cost, funding eligibility and job feedback. Existing three video pathways are retained. Actual control compatibility, temporal fidelity, pricing and production integration must be validated; the static prototype uses only synthetic jobs and still artwork.
 
+The project/media workspace direction is approved in [D-097](../../docs/decisions/D-097-hybrid-project-media-workspace.md): optional projects, one private media registry, favorites, filters, history, presets, source reuse/upscale and visible storage/expiry. Existing demo shows local sample assignment and workspace actions. Pending design refinement: display asset-specific expiry and clarify that 24h applies to Free promotional outputs, whereas eligible Free paid-credit outputs initially have configurable 7-day retention. No real storage or retention enforcement; preserve the approved PRD.
+
 ## Review
 
 Run from the repo root:
