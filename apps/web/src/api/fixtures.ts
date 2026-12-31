@@ -1,7 +1,9 @@
 import type { Schemas } from './client'
+import { imageParameters } from './image-fixtures'
+import { fixtureId } from './fixture-id'
+export { fixtureId } from './fixture-id'
 
 // Deliberately synthetic IDs/values; never commercial offers or live model capabilities.
-export const fixtureId = (n: number): string => '018f0000-0000-7000-8000-' + n.toString(16).padStart(12, '0')
 export const fixtureUser: Schemas['User'] = {
   id: fixtureId(1), email: 'demo@axora.invalid', display_name: 'Axora Demo', email_verified: true, status: 'ACTIVE'
 }
@@ -12,8 +14,14 @@ export const fixtureModels: Schemas['Model'][] = [
   {
     id: fixtureId(3), version_id: fixtureId(4), name: 'Demo image capability', version: 'fixture-1',
     available: true, capabilities: [{
-      generation_type: 'TEXT_TO_IMAGE', parameter_schema: { type: 'object', properties: {}, additionalProperties: false },
-      max_outputs: 1, independent_outputs: true, active_cancellation_supported: false
+      generation_type: 'TEXT_TO_IMAGE', parameter_schema: imageParameters,
+      max_outputs: 4, independent_outputs: true, active_cancellation_supported: false
+    }, {
+      generation_type: 'IMAGE_TO_IMAGE', parameter_schema: imageParameters,
+      max_outputs: 4, independent_outputs: true, active_cancellation_supported: false
+    }, {
+      generation_type: 'IMAGE_UPSCALE', parameter_schema: { type: 'object', properties: {}, additionalProperties: false },
+      max_outputs: 1, independent_outputs: false, active_cancellation_supported: false
     }]
   },
   {

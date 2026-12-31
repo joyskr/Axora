@@ -135,7 +135,19 @@ export function failureNotice(error: unknown): FailureNotice {
       case 401: return { kind: 'auth', message: 'Your session is not available. Sign in or refresh.', requestId }
       case 403: return { kind: 'forbidden', message: 'You do not have access to this action.', requestId }
       case 404: return { kind: 'unexpected', message: 'The requested resource is not available.', requestId }
-      case 409: return { kind: 'conflict', message: 'The request conflicts with current state. Refresh and review before retrying.', requestId }
+      case 409: {
+        const messages: Partial<Record<Schemas['ErrorCode'],string>> = {
+          INSUFFICIENT_CREDITS: 'Insufficient demo credits in the selected funding class.',
+          QUOTE_EXPIRED: 'The quote expired. Request a new quote.',
+          QUOTE_USED: 'This quote was already submitted. Request a new quote.',
+          JOB_NOT_CANCELLABLE: 'This job has passed its cancellation boundary.',
+          CONCURRENCY_LIMIT: 'Wait for the active demo job to finish.',
+          MODEL_UNAVAILABLE: 'The selected model is unavailable.',
+          STORAGE_QUOTA_EXCEEDED: 'The demo storage quota is exceeded.',
+          BULK_NOT_ALLOWED: 'This model or funding class does not allow that output count.'
+        }
+        return { kind: 'conflict', message: messages[error.problem.code] ?? 'The request conflicts with current state. Refresh and review before retrying.', requestId }
+      }
       case 429: return { kind: 'rate-limit', message: 'Please wait before trying again.', requestId }
       case 500: case 503: return { kind: 'unavailable', message: 'Service temporarily unavailable.', requestId }
     }

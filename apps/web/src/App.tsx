@@ -1,7 +1,10 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { PublicLayout, WorkspaceLayout } from './components/Layout'
 import { AdminOverview, FoundationPage, Landing, WorkspaceOverview } from './features/pages'
 import { adminNavigation, workspaceNavigation } from './lib/navigation'
+
+const ImageStudio = lazy(() => import('./features/studio/ImageStudio'))
 
 export function App() {
   return <Routes>
@@ -17,7 +20,9 @@ export function App() {
     </Route>
     <Route element={<WorkspaceLayout />}>
       <Route path="/app" element={<WorkspaceOverview />} />
-      {workspaceNavigation.filter(item => item.to !== '/app').map(item =>
+      <Route path="/studio/image" element={<Suspense fallback={<h1>Image studio</h1>}><ImageStudio key="image" /></Suspense>} />
+      <Route path="/upscale" element={<Suspense fallback={<h1>Image upscale</h1>}><ImageStudio key="upscale" initialType="IMAGE_UPSCALE" /></Suspense>} />
+      {workspaceNavigation.filter(item => !['/app','/studio/image','/upscale'].includes(item.to)).map(item =>
         <Route key={item.to} path={item.to} element={<FoundationPage title={item.label} description={item.to === '/studio/video' ? 'Video preview and full-quality generation remain mock-only until validation; source video upscale also requires approved capability and contract representation.' : 'Design direction approved; this feature is in development.'} back="/app" />} />)}
       <Route path="/project/:projectId" element={<FoundationPage title="Project detail" description="Project data is not available until the mock contract adapter is implemented." back="/projects" />} />
     </Route>

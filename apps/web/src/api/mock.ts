@@ -1,12 +1,14 @@
 import { ApiClient, MockNotImplemented, operationMetadata, validateMockRequest } from './client'
 import type { BrowserOperation, MockRequest, MockResponse, MockTransport, Schemas } from './client'
-import { fixtureBalance, fixtureId, fixtureModels, fixtureOrg, fixturePreferences, fixtureStorage, fixtureUser } from './fixtures'
+import { fixtureId, fixtureModels, fixtureOrg, fixturePreferences, fixtureUser } from './fixtures'
+import { GenerationMock } from './generation-mock'
 import { SessionController } from './session'
 
 const mockOperations = [
   'login', 'verifyMfa', 'refresh', 'logout', 'getAccount', 'getPreferences', 'setPreferences',
   'listOrganizations', 'getOrganization', 'listModels', 'getModel', 'getCreditBalance', 'getStorageUsage',
   'listGenerations', 'listProjects', 'listLibrary', 'listMedia', 'listFavorites', 'listPresets',
+  'quoteGeneration', 'submitGeneration', 'getGeneration', 'cancelGeneration', 'getMedia',
 ] as const satisfies readonly BrowserOperation[]
 export const implementedMockOperations: readonly BrowserOperation[] = Object.freeze(mockOperations)
 
@@ -14,7 +16,7 @@ export const implementedMockOperations: readonly BrowserOperation[] = Object.fre
 export const demoLogin: Schemas['Login'] = { email: fixtureUser.email, password: 'synthetic-demo-only' }
 export const demoMfaCode = '000000'
 
-type MockOptions = { requireMfa?: boolean; now?: () => number; unavailable?: boolean }
+type MockOptions = { requireMfa?: boolean; now?: () => number; unavailable?: boolean; failJobs?: boolean }
 export class FixtureTransport implements MockTransport {
   readonly mode = 'mock' as const
   #session: Schemas['AuthenticatedSession'] | null = null
@@ -24,10 +26,12 @@ export class FixtureTransport implements MockTransport {
   #now: () => number
   #requireMfa: boolean
   #unavailable: boolean
+  #generation: GenerationMock
   constructor(options: MockOptions = {}) {
     this.#now = options.now ?? Date.now
     this.#requireMfa = options.requireMfa ?? false
     this.#unavailable = options.unavailable ?? false
+    this.#generation = new GenerationMock(this.#now, () => fixtureId(this.#requestCount++), options.failJobs)
   }
   #success(operation: BrowserOperation, body?: unknown): MockResponse {
     return { status: operationMetadata(operation).success, ...(body === undefined ? {} : { body: structuredClone(body) }) }
@@ -104,9 +108,17 @@ export class FixtureTransport implements MockTransport {
         const model = fixtureModels.find(item => item.version_id === input.path?.model_version_id)
         return model ? success(model) : this.#error(404, 'NOT_FOUND', 'Demo model not found')
       }
-      case 'getCreditBalance': return success(fixtureBalance)
-      case 'getStorageUsage': return success(fixtureStorage)
-      case 'listGenerations': case 'listProjects': case 'listLibrary': case 'listMedia': case 'listFavorites': case 'listPresets':
+      case 'getCreditBalance': return success(this.#generation.balance())
+      case 'getStorageUsage': return success(this.#generation.storage())
+      case 'quoteGeneration': case 'submitGeneration': case 'getGeneration': case 'cancelGeneration':
+        return this.#generation.handle(request, success, (status, code, message) => this.#error(status, code, message))
+      case 'listGenerations': return page(this.#generation.jobs())
+      case 'listMedia': return page(this.#generation.media())
+      case 'getMedia': {
+        const media = this.#generation.getMedia(input.path?.asset_id ?? '')
+        return media ? success(media) : this.#error(404,'NOT_FOUND','Demo asset not found')
+      }
+      case 'listProjects': case 'listLibrary': case 'listFavorites': case 'listPresets':
         return page([])
       default: throw new MockNotImplemented(operation)
     }

@@ -170,14 +170,15 @@ describe('mock-only session and scoped fixture adapter', () => {
     await expect(api.call('listModels', { path, query: { cursor: 'unknown' } })).rejects.toMatchObject({ status: 400 })
     await expect(api.call('getModel', { path: { ...path, model_version_id: fixtureId(900) } })).rejects.toMatchObject({ status: 404 })
   })
-  it('returns schema-valid empty states and explicitly rejects unimplemented generation and admin operations', async () => {
+  it('returns schema-valid empty states and explicitly rejects unimplemented billing operations', async () => {
     const { api, session } = createMockApi()
     await session.login(demoLogin)
-    for (const operation of ['listGenerations','listProjects','listLibrary','listMedia','listFavorites','listPresets'] as const) {
+    for (const operation of ['listGenerations','listProjects','listLibrary','listFavorites','listPresets'] as const) {
       expect(await api.call(operation, { path })).toEqual({ items: [], next_cursor: null })
     }
-    await expect(api.call('quoteGeneration', { path, body: quoteInput })).rejects.toBeInstanceOf(MockNotImplemented)
-    expect(implementedMockOperations).toHaveLength(19)
+    expect((await api.call('listMedia', { path })).items).toHaveLength(1)
+    await expect(api.call('listPlans', { path })).rejects.toBeInstanceOf(MockNotImplemented)
+    expect(implementedMockOperations).toHaveLength(24)
   })
   it('presents sanitized errors and explicit temporary unavailable state', async () => {
     const { session } = createMockApi({ unavailable: true })
