@@ -52,7 +52,8 @@
 - [x] [D-093 — Adaptive Hybrid Typography & Component Styling](docs/decisions/D-093-adaptive-hybrid-typography-components.md) approved; existing CSS verified (font packaging/full accessibility testing pending).
 - [x] [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) approved; existing prototype direction verified (full responsive/accessibility audit pending).
 - [x] [D-095 — Cinematic Product Hybrid Public Website](docs/decisions/D-095-cinematic-product-hybrid-public-website.md) approved; current public routes reviewed in source (verified commercial assets/copy and full UI QA pending).
-- [ ] Studio, project/media workspace, account/billing and admin designs approved.
+- [x] [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) approved; studio direction and three video workflows verified in existing source (actual inference and complete interaction/accessibility QA pending).
+- [ ] Project/media workspace, account/billing and admin designs approved.
 - [ ] Full responsive and accessibility verification.
 - [ ] Consolidated design approval and integration.
 
@@ -108,5 +109,7 @@
 | 2026-12-31 | D-094 navigation and responsive layout approval | [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) · [current UI](https://axora-ui-preview.netlify.app/) | Static source verification of existing responsive layout; docs only, no redeploy. Full responsive and accessibility audit remains pending. |
 
 | 2026-12-31 | D-095 public website design approval | [D-095 — Cinematic Product Hybrid Public Website](docs/decisions/D-095-cinematic-product-hybrid-public-website.md) · [current UI](https://axora-ui-preview.netlify.app/) | Existing landing, tools, pricing, help, auth/policy preview verified in source; documentation only, no redeploy. Real showcase output, commercial details, final legal copy and complete QA pending. |
+
+| 2026-12-31 | D-096 creative studio design approval | [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) · [current Video Studio](https://axora-ui-preview.netlify.app/#/studio/video) | Existing Simple/Advanced, quote, mock job and source-based upscale controls verified in source; docs only. Real inference/model capabilities/temporal quality and full QA pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
