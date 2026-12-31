@@ -53,8 +53,9 @@
 - [x] [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) approved; existing prototype direction verified (full responsive/accessibility audit pending).
 - [x] [D-095 — Cinematic Product Hybrid Public Website](docs/decisions/D-095-cinematic-product-hybrid-public-website.md) approved; current public routes reviewed in source (verified commercial assets/copy and full UI QA pending).
 - [x] [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) approved; studio direction and three video workflows verified in existing source (actual inference and complete interaction/accessibility QA pending).
-- [x] [D-097 — Hybrid Project & Media Workspace](docs/decisions/D-097-hybrid-project-media-workspace.md) approved; current project/library/history/preset flows verified in source (per-asset expiry and accurate retention copy pending design refinement; real storage and access enforcement pending).
-- [ ] Account/billing and admin designs approved.
+- [x] [D-097 — Hybrid Project & Media Workspace](docs/decisions/D-097-hybrid-project-media-workspace.md) approved; current mock library flows refined with funding-specific expiry, corrected retention copy and source image upscale (real storage/access enforcement pending).
+- [x] [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) approved; modular billing and settings refinements implemented in mock-only prototype (production integration and full UI QA pending).
+- [ ] Admin design approved.
 - [ ] Full responsive and accessibility verification.
 - [ ] Consolidated design approval and integration.
 
@@ -114,5 +115,7 @@
 | 2026-12-31 | D-096 creative studio design approval | [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) · [current Video Studio](https://axora-ui-preview.netlify.app/#/studio/video) | Existing Simple/Advanced, quote, mock job and source-based upscale controls verified in source; docs only. Real inference/model capabilities/temporal quality and full QA pending. |
 
 | 2026-12-31 | D-097 project/media workspace approval | [D-097 — Hybrid Project & Media Workspace](docs/decisions/D-097-hybrid-project-media-workspace.md) · [current library](https://axora-ui-preview.netlify.app/#/library) | Static verification of optional project, library, favorites, filters, history, presets and reuse actions. Existing general 24h copy needs promotional/paid-credit distinction; per-asset expiry UI and actual storage/retention enforcement pending. Docs only; no new deploy. |
+
+| 2026-12-31 | D-098 account/billing design approval and D-097 refinements | [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) · [UI source](https://github.com/joyskr/Axora/commit/4c3128ada01dccdf606e54886852fd8eb1bdb4f6) | D-091–D-097 source-level design audit; mock overview, renewal/credit expiry, usage, sample PDF, retention and image source actions updated. JS syntax, Node mock logic and parsed PDF verified. Playwright launch blocked by missing browser binary; full browser/accessibility and production checks pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
