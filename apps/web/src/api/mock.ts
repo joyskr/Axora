@@ -1,6 +1,7 @@
 import { ApiClient, MockNotImplemented, operationMetadata, validateMockRequest } from './client'
 import type { BrowserOperation, MockRequest, MockResponse, MockTransport, Schemas } from './client'
 import { fixtureId, fixtureModels, fixtureOrg, fixturePreferences, fixtureUser } from './fixtures'
+import { BillingMock,billingOperations } from './billing-mock'
 import { GenerationMock } from './generation-mock'
 import { SessionController } from './session'
 
@@ -11,6 +12,7 @@ const mockOperations = [
   'quoteGeneration', 'submitGeneration', 'getGeneration', 'cancelGeneration', 'getMedia',
   'createProject','getProject','renameProject','deleteProject','listProjectAssets','linkProjectAsset','unlinkProjectAsset',
   'favoriteMedia','unfavoriteMedia','saveLibrary','unsaveLibrary','createPreset','updatePreset','deletePreset',
+  ...billingOperations,'updateAccount','listSessions','previewDeletion',
 ] as const satisfies readonly BrowserOperation[]
 export const implementedMockOperations: readonly BrowserOperation[] = Object.freeze(mockOperations)
 
@@ -21,6 +23,9 @@ export const demoMfaCode = '000000'
 type MockOptions = { requireMfa?: boolean; now?: () => number; unavailable?: boolean; failJobs?: boolean }
 export class FixtureTransport implements MockTransport {
   readonly mode = 'mock' as const
+  #user=structuredClone(fixtureUser)
+  #sessionCreated=0
+  #billing:BillingMock
   #session: Schemas['AuthenticatedSession'] | null = null
   #challenge: string | null = null
   #preferences = structuredClone(fixturePreferences)
@@ -36,6 +41,7 @@ export class FixtureTransport implements MockTransport {
     this.#requireMfa = options.requireMfa ?? false
     this.#unavailable = options.unavailable ?? false
     this.#generation = new GenerationMock(this.#now, () => fixtureId(this.#requestCount++), options.failJobs)
+    this.#billing=new BillingMock(this.#now,()=>fixtureId(this.#requestCount++),this.#generation)
   }
   #success(operation: BrowserOperation, body?: unknown): MockResponse {
     return { status: operationMetadata(operation).success, ...(body === undefined ? {} : { body: structuredClone(body) }) }
@@ -48,7 +54,7 @@ export class FixtureTransport implements MockTransport {
     const now = this.#now()
     // Synthetic expiry windows, not production configuration.
     return this.#session = {
-      mfa_required: false, user: structuredClone(fixtureUser), organization: structuredClone(fixtureOrg),
+      mfa_required: false, user: structuredClone(this.#user), organization: structuredClone(fixtureOrg),
       expires_at: new Date(Math.min(now + 15 * 60_000, refreshExpiry ? Date.parse(refreshExpiry) : Infinity)).toISOString(),
       refresh_expires_at: refreshExpiry ?? new Date(now + 24 * 60 * 60_000).toISOString(),
       csrf_token: 'mock-csrf-binding-' + crypto.randomUUID()
@@ -80,12 +86,14 @@ export class FixtureTransport implements MockTransport {
       return 'status' in result ? result : success(result)
     }
 
+    if((billingOperations as readonly BrowserOperation[]).includes(operation))return this.#billing.handle(request,success,(status,code,message)=>this.#error(status,code,message),page)
     switch (operation) {
       case 'login': {
         const body = input.body as Schemas['Login']
         if (body.email !== demoLogin.email || body.password !== demoLogin.password) return this.#error(401, 'AUTH_REQUIRED', 'Only synthetic demo credentials are accepted')
         // A new demo login replaces the prior demo session; MFA issues no authenticated state.
         this.#session = null
+        this.#sessionCreated=this.#now()
         this.#challenge = null
         if (this.#requireMfa) {
           this.#challenge = fixtureId(this.#requestCount++)
@@ -102,7 +110,10 @@ export class FixtureTransport implements MockTransport {
       }
       case 'refresh': return success(this.#newSession(this.#session!.refresh_expires_at))
       case 'logout': this.#session = null; this.#challenge = null; return success()
-      case 'getAccount': return success(fixtureUser)
+      case 'getAccount': return success(this.#user)
+      case 'updateAccount': {const body=input.body as Schemas['ProfileUpdate'];if(body.display_name!==undefined){if(!body.display_name.trim())return this.#error(422,'VALIDATION_FAILED','Display name required');this.#user.display_name=body.display_name.trim()}return success(this.#user)}
+      case 'listSessions': return page([{id:fixtureId(67),created_at:new Date(this.#sessionCreated).toISOString(),expires_at:this.#session!.refresh_expires_at,current:true,revoked_at:null}])
+      case 'previewDeletion': {const subscription=this.#billing.subscription();return success({wallet:this.#generation.balance(),active_jobs:this.#generation.jobs().filter(j=>!['COMPLETED','PARTIALLY_COMPLETED','CANCELLED','FAILED'].includes(j.status)).length,active_subscription:subscription.status==='ACTIVE',media_bytes:this.#generation.storage().used_bytes,warning:'Demo only. Verified deletion deactivates for 30 days before irreversible cleanup. No immediate deletion or voluntary monetary refund.'})}
       case 'getPreferences': return success(this.#preferences)
       case 'setPreferences': this.#preferences = structuredClone(input.body as Schemas['Preferences']); return success(this.#preferences)
       case 'listOrganizations': return page([fixtureOrg])

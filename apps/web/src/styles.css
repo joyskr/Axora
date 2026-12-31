@@ -121,3 +121,22 @@ p{color:var(--muted);margin-top:.6rem}img{max-width:100%;display:block}
 .workspace-form .secondary,.media-actions .secondary,.media-assignment .secondary{margin-top:0}
 .workspace-form input:focus-visible,.workspace-form textarea:focus-visible,.workspace-form select:focus-visible,.media-assignment select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .workspace-form button:disabled,.media-card button:disabled,.history-card button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Phase 4 account and billing */
+.billing-page>.panel,.billing-page>div>.panel{margin-block:14px}
+.billing-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-block:16px}
+.billing-tabs button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--surface)}
+.billing-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-block:14px}
+.billing-metrics .panel{margin:0;min-width:0;overflow-wrap:anywhere}
+.billing-metrics h2{font-size:1.55rem;margin:8px 0}
+.billing-quote{background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:9px;overflow-wrap:anywhere;margin-top:14px}
+.billing-quote .primary{margin-top:12px}
+.billing-table-wrap{max-width:100%;overflow-x:auto;margin-top:12px}
+.billing-table-wrap table{border-collapse:collapse;width:100%;font-size:.88rem}
+.billing-table-wrap th,.billing-table-wrap td{text-align:left;padding:10px;vertical-align:top;border-bottom:1px solid var(--line);min-width:75px}
+.billing-table-wrap th{color:var(--muted);font-weight:650;background:var(--panel)}
+.billing-table-wrap td.media-id{min-width:130px;max-width:240px;overflow-wrap:anywhere}
+.billing-page button:disabled{opacity:.55;cursor:not-allowed}
+.billing-page .theme-control{width:fit-content;margin-block:10px}
+.billing-page .actions{flex-wrap:wrap}
+@media(max-width:480px){.billing-tabs button{flex:1 1 42%}.billing-metrics{grid-template-columns:minmax(0,1fr)}.billing-table-wrap td,.billing-table-wrap th{padding:8px}}

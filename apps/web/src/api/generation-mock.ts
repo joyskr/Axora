@@ -1,12 +1,13 @@
 import type { MockRequest, MockResponse, Schemas } from './client'
-import { fixtureBalance, fixtureId, fixtureModels, fixtureStorage } from './fixtures'
+import { fixtureId, fixtureModels, fixtureStorage } from './fixtures'
 import { imageSizes, sourceMedia } from './image-fixtures'
+import { CreditMock } from './credit-mock'
+import type { Reservation } from './credit-mock'
 import { isVideoType, videoSizes, videoDurations, videoSourceMedia } from './video-fixtures'
 
 type Job = Schemas['Job']
 type Quote = Schemas['Quote']
-type Units = { subscription: number; purchased: number; promotional: number }
-type Run = { job: Job; quote: Quote; units: Units; started: number; cancelledAt?: number }
+type Run = { job: Job; quote: Quote; units: Reservation; started: number; cancelledAt?: number }
 type Failure = { status: number; code: Schemas['ErrorCode']; message: string }
 const failure = (status: number, code: Schemas['ErrorCode'], message: string): Failure => ({ status, code, message })
 const isFailure = (value: object): value is Failure => 'code' in value && 'status' in value
@@ -14,7 +15,7 @@ export const terminalJob = (job: Job) => ['COMPLETED','PARTIALLY_COMPLETED','FAI
 
 /** Demonstration ledger and clock-driven jobs, NOT production accounting or inference. */
 export class GenerationMock {
-  #balance = structuredClone(fixtureBalance)
+  readonly credits: CreditMock
   #quotes = new Map<string, Quote>()
   readonly projects = new Map<string, Schemas['Project']>()
   readonly projectAssets = new Map<string, Set<string>>()
@@ -22,7 +23,7 @@ export class GenerationMock {
   #runs = new Map<string, Run>()
   #media = new Map<string, Schemas['Media']>([[sourceMedia.id, structuredClone(sourceMedia)],[videoSourceMedia.id, structuredClone(videoSourceMedia)]])
   #replays = new Map<string, { fingerprint: string; response: MockResponse }>()
-  constructor(private now: () => number, private nextId: () => string, private failJobs = false) {}
+  constructor(private now: () => number, private nextId: () => string, private failJobs = false) {this.credits=new CreditMock(now,nextId)}
 
   #availableMedia(id: string) {
     const media = this.#media.get(id)
@@ -38,32 +39,13 @@ export class GenerationMock {
     return true
   }
   isProjectBusy(id:string) { this.advance();return [...this.#runs.values()].some(r=>!terminalJob(r.job)&&r.quote.input.project_id===id) }
-  #reserve(funding: Schemas['FundingClass'], amount: number): Units | Failure {
-    const b = this.#balance
-    if ((funding === 'PROMOTIONAL' ? b.promotional_available_units : b.paid_available_units) < amount) return failure(409,'INSUFFICIENT_CREDITS','Insufficient demo balance')
-    const subscription = funding === 'PAID' ? Math.min(amount, b.subscription_available_units) : 0
-    const purchased = funding === 'PAID' ? amount - subscription : 0
-    const promotional = funding === 'PROMOTIONAL' ? amount : 0
-    b.subscription_available_units -= subscription; b.purchased_available_units -= purchased
-    b.paid_available_units -= subscription + purchased; b.promotional_available_units -= promotional
-    b.reserved_units += amount
-    return { subscription, purchased, promotional }
-  }
-  #settle(run: Run, restore: boolean) {
-    const b = this.#balance, u = run.units
-    b.reserved_units -= run.quote.max_credit_units
-    if (restore) {
-      b.subscription_available_units += u.subscription; b.purchased_available_units += u.purchased
-      b.paid_available_units += u.subscription + u.purchased; b.promotional_available_units += u.promotional
-    }
-  }
   storage(): Schemas['StorageUsage'] {
     this.advance()
     const used = [...this.#media.values()].filter(m => (m.origin === 'GENERATED' || m.saved || [...this.projectAssets.values()].some(ids=>ids.has(m.id))) && this.#availableMedia(m.id)).reduce((n,m)=>n+m.size_bytes,0)
     const reserved = [...this.#runs.values()].filter(r=>!terminalJob(r.job)).reduce((n,r)=>n+r.quote.estimated_storage_bytes,0)
     return {...fixtureStorage,used_bytes:used,reserved_bytes:reserved,over_quota:used+reserved>fixtureStorage.quota_bytes}
   }
-  balance() { this.advance(); return structuredClone(this.#balance) }
+  balance() { this.advance(); return this.credits.balance() }
   jobs() { this.advance(); return [...this.#runs.values()].map(r => r.job).reverse() }
 
   quote(input: Schemas['GenerationInput']): Quote | Failure {
@@ -121,9 +103,10 @@ export class GenerationMock {
     if ([...this.#runs.values()].some(r => !terminalJob(r.job))) return failure(409,'CONCURRENCY_LIMIT','One demo job at a time')
     const storage=this.storage()
     if(storage.used_bytes+storage.reserved_bytes+quote.estimated_storage_bytes>storage.quota_bytes) return failure(409,'STORAGE_QUOTA_EXCEEDED','Demo storage quota exceeded')
-    const units = this.#reserve(quote.input.funding_class, quote.max_credit_units)
-    if (isFailure(units)) return units
-    const job: Job = { id: this.nextId(), quote_id: quote.id, status: 'QUEUED', stage: null, progress_percent: null,
+    const id=this.nextId()
+    const units = this.credits.reserve(quote.input.funding_class, quote.max_credit_units,id)
+    if (!units) return failure(409,'INSUFFICIENT_CREDITS','Insufficient demo balance')
+    const job: Job = { id, quote_id: quote.id, status: 'QUEUED', stage: null, progress_percent: null,
       reserved_credit_units: quote.max_credit_units, charged_credit_units: null, can_cancel: true,
       outputs: quote.items.map(i => ({ output_no: i.output_no, status: 'PENDING', asset_id: null, charged_units: 0 })),
       revision: 1, accepted_at: new Date(this.now()).toISOString(), terminal_at: null, error_code: null }
@@ -173,7 +156,7 @@ export class GenerationMock {
       if(assetId&&quote.input.project_id)this.projectAssets.get(quote.input.project_id)?.add(assetId)
       return { output_no:item.output_no, status:done?'SUCCEEDED':status === 'FAILED'?'FAILED':'CANCELLED',asset_id:assetId,charged_units:done?item.credit_units:0 }
     })
-    this.#settle(run,!done)
+    this.credits.settle(run.units,job.id,status)
     job.reserved_credit_units=0;job.charged_credit_units=done?quote.max_credit_units:0
     job.terminal_at=new Date(this.now()).toISOString();job.error_code=status === 'FAILED'?'INTERNAL_ERROR':null
     this.#transition(job,status,null,done?100:null,false)

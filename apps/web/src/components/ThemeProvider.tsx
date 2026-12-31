@@ -23,9 +23,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
 }
 
-export function ThemeControl() {
+export function useThemePreference() {
   const context = useContext(ThemeContext)
   if (!context) throw new Error('ThemeProvider required')
+  return context
+}
+
+export function ThemeControl() {
+  const context = useThemePreference()
   return <div className="theme-control" role="group" aria-label="Color theme">
     {themes.map((theme) => (
       <button type="button" key={theme} aria-pressed={context.theme === theme} onClick={() => context.setTheme(theme)}>

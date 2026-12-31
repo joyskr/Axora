@@ -9,6 +9,8 @@ const ProjectDetail = lazy(() => import('./features/workspace/WorkspacePages').t
 const Library = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Library})))
 const History = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.History})))
 const Presets = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Presets})))
+const BillingPage=lazy(()=>import('./features/billing/BillingPage'))
+const AccountPage=lazy(()=>import('./features/billing/AccountPage'))
 const ImageStudio = lazy(() => import('./features/studio/ImageStudio'))
 
 export function App() {
@@ -33,7 +35,9 @@ export function App() {
       <Route path="/favorites" element={<Suspense fallback={<h1>Favorites</h1>}><Library key="favorites" favorites/></Suspense>}/>
       <Route path="/history" element={<Suspense fallback={<h1>History</h1>}><History/></Suspense>}/>
       <Route path="/presets" element={<Suspense fallback={<h1>Prompt presets</h1>}><Presets/></Suspense>}/>
-      {workspaceNavigation.filter(item => !['/app','/studio/image','/studio/video','/upscale','/projects','/library','/favorites','/history','/presets'].includes(item.to)).map(item =>
+      <Route path="/billing" element={<Suspense fallback={<h1>Billing &amp; credits</h1>}><BillingPage/></Suspense>}/>
+      <Route path="/settings" element={<Suspense fallback={<h1>Settings</h1>}><AccountPage/></Suspense>}/>
+      {workspaceNavigation.filter(item => !['/app','/studio/image','/studio/video','/upscale','/projects','/library','/favorites','/history','/presets','/billing','/settings'].includes(item.to)).map(item =>
         <Route key={item.to} path={item.to} element={<FoundationPage title={item.label} description={item.to === '/studio/video' ? 'Video preview and full-quality generation remain mock-only until validation; source video upscale also requires approved capability and contract representation.' : 'Design direction approved; this feature is in development.'} back="/app" />} />)}
       <Route path="/project/:projectId" element={<Suspense fallback={<h1>Project detail</h1>}><ProjectDetail/></Suspense>} />
     </Route>
