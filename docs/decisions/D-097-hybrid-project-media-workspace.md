@@ -16,7 +16,7 @@
 
 The [prototype](../../design/phase-3/prototype/app.js) contains project list/detail, local project creation/edit/assignment, library thumbnails/details, favorites, search/type filter, job history/status, editable/reusable presets, studio reuse, sample image download, video-source upscale, and illustrative storage settings. Current video assets are still storyboards; browser-local data is synthetic. Real storage, ownership, persistence, downloads and reference/upload enforcement are unimplemented.
 
-Pending Phase 3 design refinements: per-asset retention/expiry indications, align existing broad free-tier 24h wording to distinguish promotional vs eligible paid-credit retention, and review source-action labels/eligibility and accessible empty/error states. Full interaction, responsive and accessibility checks remain pending.
+D-098 follow-up: implemented mock per-asset expiry on completed image/video samples, accurate promotional vs eligible paid-credit retention copy and direct image upscale from asset detail. Bundled design assets show no real expiry; actual expiry enforcement, source eligibility and full interaction/responsive/accessibility checks remain pending.
 
 ## Alternatives
 
@@ -24,4 +24,4 @@ A — Project First; B — Media Library First; C — Hybrid Workspace (approved
 
 [Live review](https://axora-ui-preview.netlify.app/#/library) already demonstrates the main navigation and local mock flows. This is a documentation lock, static source verification only; no UI changes, new browser test or redeployment. All actual commercial and backend behaviors require later validation. Feature branch only pending consolidated owner approval.
 
-Next: D-098 — Account & Billing Design.
+[D-098 — Account & Billing Design](D-098-modular-account-billing-dashboard.md) subsequently approved; next D-099 — Admin Dashboard Design.
