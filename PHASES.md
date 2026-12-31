@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phases 3–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete on approved branch promotion; Phase 4 — Frontend Development is authorized next. Phases 5–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -39,10 +39,38 @@
 - [x] First API v1.0.0 compatibility baseline frozen; four local regression test methods passed; subsequent changes require approval and compatibility review.
 - [x] Consolidated Phase 2 owner sign-off and branch promotion authorized on 2026-12-30; CI and successful integration required before merger of this closure revision. Application-service tests deferred until implementation.
 
+## Phase 3 — UI/UX Design (COMPLETE on approved integration)
+- [x] [D-091 — Adaptive Futuristic Hybrid](docs/decisions/D-091-adaptive-futuristic-hybrid.md) approved by owner.
+- [x] [Complete navigable UI review prototype](design/phase-3/README.md) implemented on the Phase 3 feature branch: 32 routes; initial desktop and narrow-viewport interaction review completed.
+- [x] Netlify static preview configuration prepared (feature branch only; noindex).
+- [x] [Netlify hosted preview](https://axora-ui-preview.netlify.app/) deployed and key live interactions verified from UI snapshot `cd847a3`; manual deployment, no Git CD.
+- [x] Owner-requested preview/full-quality/source-video-upscale UI refinement implemented and local desktop/narrow-screen browser tested; real inference and commercial values remain deferred.
+- [x] Refined video UI manually redeployed to [same Netlify preview](https://axora-ui-preview.netlify.app/#/studio/video) (`6b3553ed622644f714c9c61d`, source `d7664ac`); preview-to-upscale and quote checked live.
+- [x] Owner consolidated review approved on 2026-12-31, following the D-091–D-100 design decisions and prototype refinements.
+- [x] D-091 visual preview and later D-092–D-100 refinements accepted in consolidated owner approval.
+- [x] [D-092 — Adaptive Cyber Hybrid Color Palette & Theme System](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) approved; current palette matches the deployed prototype.
+- [x] [D-093 — Adaptive Hybrid Typography & Component Styling](docs/decisions/D-093-adaptive-hybrid-typography-components.md) approved; existing CSS verified (font packaging/full accessibility testing pending).
+- [x] [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) approved; existing prototype direction verified (full responsive/accessibility audit pending).
+- [x] [D-095 — Cinematic Product Hybrid Public Website](docs/decisions/D-095-cinematic-product-hybrid-public-website.md) approved; current public routes reviewed in source (verified commercial assets/copy and full UI QA pending).
+- [x] [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) approved; studio direction and three video workflows verified in existing source (actual inference and complete interaction/accessibility QA pending).
+- [x] [D-097 — Hybrid Project & Media Workspace](docs/decisions/D-097-hybrid-project-media-workspace.md) approved; current mock library flows refined with funding-specific expiry, corrected retention copy and source image upscale (real storage/access enforcement pending).
+- [x] [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) approved; modular billing and settings refinements implemented in mock-only prototype (production integration and full UI QA pending).
+- [x] [D-099 — Modular Operations Dashboard](docs/decisions/D-099-modular-operations-dashboard.md) approved; existing admin modules enhanced with access/security, deletion lifecycle and session-local review audit. 34 desktop/mobile routes and focused mock interactions passed; same Netlify preview redeployed.
+- [x] [D-100 — Comprehensive UI Validation, Accessibility & Developer Handoff](docs/decisions/D-100-ui-validation-accessibility-handoff.md) approved; design-level responsive, automated accessibility and keyboard verification plus frozen-contract mapping completed; [developer handoff](design/phase-3/HANDOFF.md). 340 reflow checks, 136 axe scans, six interactive-state scans, 34 desktop/mobile smoke routes, regression/compatibility checks passed; final small copy/shadow focused replay passed. Actual cross-browser/physical device, human assistive-technology and production accessibility verification deferred to implementation QA (not certified).
+- [x] Consolidated design approval granted 2026-12-31; promotion via feature → develop → main authorized. This closure revision is complete upon successful approved integration.
+
+## Phase 4 — Frontend Development (AUTHORIZED / next)
+- [ ] Scaffold approved React 19 / TypeScript / Vite 8 / Tailwind CSS 4 web application under `apps/web`; lock dependencies and validate build/lint/types/tests.
+- [ ] Responsive design-system and public/workspace/admin shells; preserve Phase 3 prototype separately.
+- [ ] Contract-generated browser types, schema-valid fixture adapter and mock-only integration; authenticated scope/CSRF/error states as specified by frozen API v1.0.0.
+- [ ] Public, studio and project/media routes; account, commerce and admin screens against mock contract adapters.
+- [ ] Responsive, accessibility, route/interaction and contract regression checks; review preview and owner approval before promotion.
+- [ ] Real inference, payment, auth and GPU services remain deferred; source video upscale explicitly gated pending approved capability/contract representation.
+
 ## Development phases
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
-- [ ] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
+- [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [ ] **Phase 4 — Frontend:** landing, studios, hybrid workspace, dashboard; mock-integrated.
 - [ ] **Phase 5 — Backend:** API, services, persistence, storage and validation.
 - [ ] **Phase 6 — Auth & RBAC:** sessions, MFA, granular permissions and audit logs tested.
@@ -75,5 +103,33 @@
 | 2026-12-30 | Phase 2 five approved technical corrections | [Final review](docs/database/REVIEW.md), [corrected CI success](https://github.com/joyskr/Axora/actions/runs/52769169332) | Auth/CSRF, per-output retry, downgrade quota, version publication and relational hardening implemented in design; reviewed DDL and spec passed. Consolidated sign-off pending. |
 
 | 2026-12-30 | Phase 2 final approval / v1.0.0 freeze | [Approved baseline](contracts/README.md), [review](docs/database/REVIEW.md), owner sign-off and promotion PRs | 34/34 decisions, 5/5 corrections, 4 local compatibility test methods passed; closure revision requires green CI before approved feature → develop → main merge. Design only; next Phase 3, not started. |
+
+| 2026-12-30 | D-091 design direction | [Approved decision](docs/decisions/D-091-adaptive-futuristic-hybrid.md), [prototype validation](design/phase-3/README.md) | Direction approved; initial mock-only design foundation and desktop smoke checks complete. Visual review and remaining design decisions pending. |
+
+| 2026-12-30 | Phase 3 complete UI review prototype | [Design preview and validation](design/phase-3/README.md) | Owner requested full UI before design decisions are finalized, Netlify review and no main integration. 32 routes with local mock interactions; initial browser checks completed; comprehensive tests and owner approval pending. |
+
+| 2026-12-30 | Phase 3 Netlify preview | [Live UI](https://axora-ui-preview.netlify.app/) · [source snapshot](https://github.com/joyskr/Axora/commit/cd847a35c328ae5cdf0a2c57d8497c12ac3cb0b9) | Dedicated project, published Netlify deploy `6b354c0f40d87e6ab303526f`; verified UI asset hashes before manual upload; live landing, theme, advanced controls, mock completion and admin checked. Git continuous deployment remains unlinked; no approval or phase closure. |
+
+| 2026-12-30 | Phase 3 video preview and upscale refinement | [Live Video Studio](https://axora-ui-preview.netlify.app/#/studio/video) · [UI source](https://github.com/joyskr/Axora/commit/d7664ac774c77cd489b3ace58af1bcc0823c9b04) | Three modes, source lineage, illustrative incremental quotes and Media Library actions. Desktop/narrow-screen browser smoke; live deploy `6b3553ed622644f714c9c61d` confirmed. Frozen API compatibility passed; no real video processing. |
+
+| 2026-12-30 | D-092 palette approval | [D-092](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) · [live preview](https://axora-ui-preview.netlify.app/) | Existing core tokens verified against stylesheet; dark/light/system retained. Documentation-only, no redeploy; complete accessibility audit and remaining design decisions pending. |
+
+| 2026-12-31 | D-093 typography and component approval | [D-093](docs/decisions/D-093-adaptive-hybrid-typography-components.md) · [current UI](https://axora-ui-preview.netlify.app/) | Existing stylesheet static verification; documentation only. Inter is preferred but is not bundled; complete accessibility and packaged font validation remain pending. |
+
+| 2026-12-31 | D-094 navigation and responsive layout approval | [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) · [current UI](https://axora-ui-preview.netlify.app/) | Static source verification of existing responsive layout; docs only, no redeploy. Full responsive and accessibility audit remains pending. |
+
+| 2026-12-31 | D-095 public website design approval | [D-095 — Cinematic Product Hybrid Public Website](docs/decisions/D-095-cinematic-product-hybrid-public-website.md) · [current UI](https://axora-ui-preview.netlify.app/) | Existing landing, tools, pricing, help, auth/policy preview verified in source; documentation only, no redeploy. Real showcase output, commercial details, final legal copy and complete QA pending. |
+
+| 2026-12-31 | D-096 creative studio design approval | [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) · [current Video Studio](https://axora-ui-preview.netlify.app/#/studio/video) | Existing Simple/Advanced, quote, mock job and source-based upscale controls verified in source; docs only. Real inference/model capabilities/temporal quality and full QA pending. |
+
+| 2026-12-31 | D-097 project/media workspace approval | [D-097 — Hybrid Project & Media Workspace](docs/decisions/D-097-hybrid-project-media-workspace.md) · [current library](https://axora-ui-preview.netlify.app/#/library) | Static verification of optional project, library, favorites, filters, history, presets and reuse actions. Existing general 24h copy needs promotional/paid-credit distinction; per-asset expiry UI and actual storage/retention enforcement pending. Docs only; no new deploy. |
+
+| 2026-12-31 | D-098 account/billing design approval and D-097 refinements | [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) · [UI source](https://github.com/joyskr/Axora/commit/6f429a23f6752f9a076bc8651438353a3a813f2c) | D-091–D-097 source-level design audit; mock overview, renewal/credit expiry, usage, sample PDF, retention and image source actions updated. JS syntax, Node mock logic, parsed PDF and 32 desktop / 32 mobile route checks, video and account/workspace tests passed; mobile layout visually corrected and retested. Published Netlify deploy `6b35c6bde66aef38584a1e17`; live source hashes match. Full accessibility/production checks pending. |
+
+| 2026-12-31 | D-099 admin dashboard approval and UI refinements | [D-099](docs/decisions/D-099-modular-operations-dashboard.md) · [UI source](https://github.com/joyskr/Axora/commit/252b88cb7f83cb995f94e3377323db9c4829469b) · [live admin](https://axora-ui-preview.netlify.app/#/admin) | 15 admin / 34 total routes, scoped mock review, deletion, finalization, audit and responsive filter. 34 desktop + 34 mobile route checks, focused admin, account/video regressions and static checks passed; Netlify deploy `6b35cdbae2484a9f3f25c382` current, live JS/CSS hashes match. Full QA and owner consolidated review pending. |
+
+| 2026-12-31 | D-100 validation and handoff | [D-100](docs/decisions/D-100-ui-validation-accessibility-handoff.md) · [handoff](design/phase-3/HANDOFF.md) · [source](https://github.com/joyskr/Axora/commit/b463d23028692eca1897e369022c1967096b1065) | Responsive/keyboard/copy and contract-state corrections; 340 reflow checks, 136 axe scans (0 detected violations), 6 interactive scans, 34 desktop/mobile smoke and regression; 126 browser operation IDs mapped; frozen baseline and 4 compatibility tests unchanged/passed. Netlify `6b362851fa2d005b0574a6f8` current, live hashes verified. Video upscale remains design-only pending model/contract approval. Consolidated owner sign-off pending. |
+
+| 2026-12-31 | Phase 3 consolidated approval / closure | [Handoff](design/phase-3/HANDOFF.md), [D-100 review](docs/decisions/D-100-ui-validation-accessibility-handoff.md), [approved preview](https://axora-ui-preview.netlify.app/); owner approval in planning conversation | 10/10 decisions, D-100 responsive/accessibility and mock interaction evidence; static and frozen contract recheck. Approved design-only closure upon PR integration; actual browser/device, live service and video-upscale gate deferred. Phase 4 authorized. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
