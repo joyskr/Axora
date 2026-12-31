@@ -16,7 +16,7 @@
 
 Reviewed prior D-091–D-097 against current prototype. D-091–D-096 already match approved design direction; no unnecessary redesign. Refined D-097 funding-specific media retention text (Free promotional 24h; eligible Free paid-credit initially configurable 7 days), asset-level demo expiry, session-local completed image sample records and image-source upscale. Refined D-098 overview, renewal/plan management, cancellation mock, credit lots with sample expiries, job-linked usage/restoration, payment example PDF and security/session previews. No backend or payable transaction.
 
-[Source snapshot](https://github.com/joyskr/Axora/commit/4c3128ada01dccdf606e54886852fd8eb1bdb4f6); local JS syntax, browser-independent mock logic and PDF parse passed. Playwright initially blocked by missing Chromium; complete browser and accessibility validation and real commercial/API integration remain pending. Current deployment state and further test evidence tracked in Phase 3 README and PHASES.md.
+[Final source snapshot](https://github.com/joyskr/Axora/commit/6f429a23f6752f9a076bc8651438353a3a813f2c). Final source `6f429a23f6752f9a076bc8651438353a3a813f2c`, published Netlify deploy `6b35c6bde66aef38584a1e17`; live JS/CSS blob hashes match GitHub. Browser tests rerun on identical local UI snapshot using alternate Chromium: 32 desktop + 32 mobile routes, video workflow and account/workspace tests all passed; focused 390px visual inspection fixed cramped billing cards and rechecked stacked panels. Full cross-browser/accessibility and real backend validation remain pending. JS syntax, Node mock logic and PDF parse also passed; deployment and test evidence in Phase 3 README and PHASES.md.
 
 ## Alternatives
 
