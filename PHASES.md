@@ -70,20 +70,23 @@
 - [x] Admin Dashboard: 15 isolated synthetic operation screens, scoped preview reads and staged fictional actions, audit and protected boundaries.
 - [x] Public website: seven D-095 routes, truthful pricing/help/policy and synthetic sign-in/registration previews.
 - [x] Media transfer/cleanup UI: four frozen mock operations, metadata-only transfer, retention, shared quota and dependency-protected asynchronous cleanup.
-- [ ] Responsive, accessibility, route/interaction and contract regression checks; review preview and owner approval before promotion.
+- [x] Performance optimization: nine lazy validator modules, lazy public/workspace routes, bundle budgets, and reduced background refresh. All 144 validation roots retained; 62 unit tests, cold-route payload checks and full local Chromium workflow regressions passed.
+- [ ] Final accessibility, QA and consolidated review preview; owner approval before promotion.
 - [ ] Real inference, payment, auth and GPU services remain deferred; source video upscale explicitly gated pending approved capability/contract representation.
 
 ## Development phases
+
+**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real GPU/model and paid provider deployment remain separately gated.
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [ ] **Phase 4 — Frontend:** landing, studios, hybrid workspace, dashboard; mock-integrated.
-- [ ] **Phase 5 — Backend:** API, services, persistence, storage and validation.
-- [ ] **Phase 6 — Auth & RBAC:** sessions, MFA, granular permissions and audit logs tested.
-- [ ] **Phase 7 — Billing & credits:** subscriptions, payment sandbox/webhooks, atomic credit ledger and idempotency tested.
-- [ ] **Phase 8 — GPU scheduler & queue:** provider adapters, budgets, cold-start, recovery and simulated scaling tested.
-- [ ] **Phase 9 — Mock inference:** end-to-end image/video jobs, progress, cancellation, refunds, test media.
-- [ ] **Phase 10 — Admin & analytics:** moderation, users, model flags, workers, usage and financial reporting.
+- [ ] **Phase 5 — Backend:** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
+- [ ] **Phase 6 — Auth & RBAC:** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
+- [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
+- [ ] **Phase 8 — GPU scheduler & queue:** Actual scheduling, queue and provider adapters; budgets, cold-start, recovery and simulated external scaling tested.
+- [ ] **Phase 9 — Mock inference:** Actual backend end-to-end image/video job lifecycle, progress, cancellation and credit restoration; simulated inference worker and test media, frontend integration.
+- [ ] **Phase 10 — Admin & analytics:** Actual admin services and frontend integration: moderation, users, model flags, workers, usage and financial reporting.
 - [ ] **Phase 11 — Security & integrated testing:** auth, storage, abuse limits, concurrency, recovery and CI.
 - [ ] **Phase 12 — Model benchmarking:** quality, licenses, VRAM, speed and unit economics verified.
 - [ ] **Phase 13 — Real GPU integration:** approved cloud provisioning, ComfyUI/engine adapters, production job trials.
@@ -158,3 +161,5 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2026-12-31 | Phase 4 public website milestone | [Public pages](apps/web/src/features/public/PublicPages.tsx), [content](apps/web/src/features/public/content.ts), [browser scenario](apps/web/tests/public.py) | Seven D-095 routes, cinematic landing, qualitative access comparison without unapproved rates, searchable help, policy summary, fixed synthetic sign-in through shared mock, non-registering signup preview, noindex. No new operation handler or public catalog endpoint. Lint/types/build, 53 Vitest tests, frozen structural/semantic and four compatibility tests passed; 42 public responsive/theme checks and focused workflows, 102 overall Chromium route/reflow checks under strict local CSP passed. Desktop/mobile screenshots reviewed. No real credentials, account creation, payment, terms acceptance or deployment. Validator chunk warning and full QA remain pending. |
 
 | 2026-12-31 | Phase 4 media transfer & cleanup mock milestone | [Media registry](apps/web/src/api/media-mock.ts), [UI](apps/web/src/features/workspace/MediaTransfer.tsx), [unit tests](apps/web/src/api/media.test.ts), [browser scenario](apps/web/tests/media.py) | 59 customer fixture operations; synthetic grant/metadata transfer/quarantine/active, reservation and used-byte accounting, temporary references, one-time illustrative saved policy, 24h post-terminal dependency retention, scoped sample download, idempotent deletion and async cleanup with protected active references. Lint/types/build, 60 Vitest tests, frozen structural/semantic and four compatibility tests passed; focused media workflow, workspace/image/video/billing regressions and 102 overall Chromium route/reflow checks passed under strict local CSP; final media/smoke rerun passed. Desktop/mobile screenshots reviewed. No actual bytes, signed URLs, scan, cloud storage, scheduler or durable cleanup. Existing validator chunk warning and full QA remain pending. |
+
+| 2027-01-01 | Phase 4 performance optimization and backend-first implementation sequence | [Web performance checks](apps/web/README.md), [cold-route tests](apps/web/tests/performance.py) | 62 Vitest tests, frozen contract checks and four compatibility tests; 102 route/viewport smoke checks, public/admin and all studio/workspace/billing/media workflows passed under strict local CSP. Cold raw JS loaded: landing 295→276 kB, workspace 1304→709 kB, Image Studio 1321→721 kB, billing 1319→764 kB, admin 1302→719 kB. Image Studio estimated gzip 175→140 kB. All JS chunks below 500 kB; 3,312 representative validator comparisons equivalent. Real network/device timing and final accessibility QA pending. Owner-approved actual backend integration sequence recorded; no contract changes or paid resources. |

@@ -61,11 +61,11 @@ describe('frozen browser allowlist and contract', () => {
     const logout = new ApiClient(transport(async () => ({ status: 204, body: {} })), () => 'demo-token')
     await expect(logout.call('logout')).rejects.toBeInstanceOf(ContractViolation)
   })
-  it('validates SSE JobProgress payloads without claiming a streaming transport', () => {
+  it('validates SSE JobProgress payloads without claiming a streaming transport', async () => {
     const valid: Schemas['JobProgress'] = { job_id: fixtureId(12), revision: 2, status: 'WAITING_FOR_GPU', stage: null, progress_percent: null, occurred_at: '2026-12-31T12:00:00Z' }
-    expect(validateJobProgress(valid)).toEqual(valid)
-    expect(() => validateJobProgress({ ...valid, progress_percent: 101 })).toThrow(ContractViolation)
-    expect(() => validateJobProgress({ ...valid, status: 'RUNNING' })).toThrow(ContractViolation)
+    expect(await validateJobProgress(valid)).toEqual(valid)
+    await expect(validateJobProgress({ ...valid, progress_percent: 101 })).rejects.toBeInstanceOf(ContractViolation)
+    await expect(validateJobProgress({ ...valid, status: 'RUNNING' })).rejects.toBeInstanceOf(ContractViolation)
   })
   it('rejects invalid structured error bodies instead of presenting malformed diagnostic data', async () => {
     const client = new ApiClient(transport(async () => ({ status: 401, body: { error: 'invalid' } })))

@@ -13,8 +13,9 @@
     "typecheck": "npm run generate:contract && tsc --noEmit",
     "lint": "npm run generate:contract && eslint src vite.config.ts eslint.config.js",
     "test": "npm run generate:contract && vitest run",
-    "check": "npm run generate:contract && eslint src vite.config.ts eslint.config.js && tsc --noEmit && vitest run && vite build",
-    "generate:contract": "node scripts/generate-contract.mjs"
+    "check": "npm run generate:contract && eslint src vite.config.ts eslint.config.js && tsc --noEmit && vitest run && vite build && npm run check:bundle",
+    "generate:contract": "node scripts/generate-contract.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
     "ajv": "8.21.0",

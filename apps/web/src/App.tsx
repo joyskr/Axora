@@ -1,10 +1,16 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { PublicLayout, WorkspaceLayout } from './components/Layout'
-import { FoundationPage, Landing, WorkspaceOverview } from './features/pages'
-import { AuthPage, HelpPage, LegalPage, NotFoundPage, PricingPage, ToolsPage } from './features/public/PublicPages'
-import { adminNavigation, workspaceNavigation } from './lib/navigation'
+import { Landing } from './features/pages'
+import { adminNavigation } from './lib/navigation'
 
+const WorkspaceOverview = lazy(() => import('./features/workspace/WorkspaceOverview'))
+const ToolsPage = lazy(() => import('./features/public/PublicPages').then(m=>({default:m.ToolsPage})))
+const PricingPage = lazy(() => import('./features/public/PublicPages').then(m=>({default:m.PricingPage})))
+const HelpPage = lazy(() => import('./features/public/PublicPages').then(m=>({default:m.HelpPage})))
+const LegalPage = lazy(() => import('./features/public/PublicPages').then(m=>({default:m.LegalPage})))
+const AuthPage = lazy(() => import('./features/public/PublicPages').then(m=>({default:m.AuthPage})))
+const NotFoundPage = lazy(() => import('./features/public/PublicPages').then(m=>({default:m.NotFoundPage})))
 const Projects = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Projects})))
 const ProjectDetail = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.ProjectDetail})))
 const Library = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Library})))
@@ -19,16 +25,16 @@ export function App() {
   return <Routes>
     <Route element={<PublicLayout />}>
       <Route index element={<Landing />} />
-      <Route path="/features" element={<ToolsPage />} />
-      <Route path="/pricing" element={<PricingPage />} />
-      <Route path="/help" element={<HelpPage />} />
-      <Route path="/legal" element={<LegalPage />} />
-      <Route path="/login" element={<AuthPage key="login" />} />
-      <Route path="/signup" element={<AuthPage key="signup" signup />} />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="/features" element={<Suspense fallback={<h1>Creative tools</h1>}><ToolsPage /></Suspense>} />
+      <Route path="/pricing" element={<Suspense fallback={<h1>Plans &amp; credits</h1>}><PricingPage /></Suspense>} />
+      <Route path="/help" element={<Suspense fallback={<h1>Help</h1>}><HelpPage /></Suspense>} />
+      <Route path="/legal" element={<Suspense fallback={<h1>Privacy &amp; terms</h1>}><LegalPage /></Suspense>} />
+      <Route path="/login" element={<Suspense fallback={<h1>Sign in</h1>}><AuthPage key="login" /></Suspense>} />
+      <Route path="/signup" element={<Suspense fallback={<h1>Create account</h1>}><AuthPage key="signup" signup /></Suspense>} />
+      <Route path="*" element={<Suspense fallback={<h1>Page not found</h1>}><NotFoundPage /></Suspense>} />
     </Route>
     <Route element={<WorkspaceLayout />}>
-      <Route path="/app" element={<WorkspaceOverview />} />
+      <Route path="/app" element={<Suspense fallback={<h1>Creative workspace</h1>}><WorkspaceOverview /></Suspense>} />
       <Route path="/studio/image" element={<Suspense fallback={<h1>Image studio</h1>}><ImageStudio key="image" /></Suspense>} />
       <Route path="/studio/video" element={<Suspense fallback={<h1>Video studio</h1>}><ImageStudio key="video" initialType="TEXT_TO_VIDEO" /></Suspense>} />
       <Route path="/upscale" element={<Suspense fallback={<h1>Image upscale</h1>}><ImageStudio key="upscale" initialType="IMAGE_UPSCALE" /></Suspense>} />
@@ -39,8 +45,6 @@ export function App() {
       <Route path="/presets" element={<Suspense fallback={<h1>Prompt presets</h1>}><Presets/></Suspense>}/>
       <Route path="/billing" element={<Suspense fallback={<h1>Billing &amp; credits</h1>}><BillingPage/></Suspense>}/>
       <Route path="/settings" element={<Suspense fallback={<h1>Settings</h1>}><AccountPage/></Suspense>}/>
-      {workspaceNavigation.filter(item => !['/app','/studio/image','/studio/video','/upscale','/projects','/library','/favorites','/history','/presets','/billing','/settings'].includes(item.to)).map(item =>
-        <Route key={item.to} path={item.to} element={<FoundationPage title={item.label} description={item.to === '/studio/video' ? 'Video preview and full-quality generation remain mock-only until validation; source video upscale also requires approved capability and contract representation.' : 'Design direction approved; this feature is in development.'} back="/app" />} />)}
       <Route path="/project/:projectId" element={<Suspense fallback={<h1>Project detail</h1>}><ProjectDetail/></Suspense>} />
     </Route>
     <Route element={<WorkspaceLayout admin />}>

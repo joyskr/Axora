@@ -1,6 +1,6 @@
 import { operations } from './generated/contract'
 import type { BrowserOperation, OperationRequests, OperationResponses, Schemas } from './generated/contract'
-import { validators } from './generated/validators.mjs'
+import { loadValidator } from './generated/validators.mjs'
 
 export type { BrowserOperation, OperationRequests, OperationResponses, Schemas }
 export type Input<K extends BrowserOperation> = OperationRequests[K]
@@ -72,13 +72,15 @@ export function operationMetadata(operation: BrowserOperation): Metadata {
   if (!Object.hasOwn(operations, operation)) throw new ContractViolation('unknown operation', 'request')
   return operations[operation]
 }
-function matches(validator: string, value: unknown): boolean {
-  return jsonSafe(value) && validators[validator]?.(value) === true
+async function matches(validator: string, value: unknown): Promise<boolean> {
+  if (!jsonSafe(value)) return false
+  const validate = await loadValidator(validator).catch(() => { throw new MockUnavailable() })
+  return validate?.(value) === true
 }
-export function validateMockRequest(request: MockRequest): void {
+export async function validateMockRequest(request: MockRequest): Promise<void> {
   const meta = operationMetadata(request.operation)
   if (request.method !== meta.method || request.credentials !== 'include' ||
-    !matches(meta.request, request.input) || request.path !== buildPath(meta.path, request.input)) {
+    !(await matches(meta.request, request.input)) || request.path !== buildPath(meta.path, request.input)) {
     throw new ContractViolation(request.operation, 'request')
   }
 }
@@ -89,8 +91,8 @@ function buildPath(template: string, input: WireInput): string {
   return query.size ? path + '?' + query.toString() : path
 }
 
-export function validateJobProgress(value: unknown): Schemas['JobProgress'] {
-  if (!matches('schema_JobProgress', value)) throw new ContractViolation('streamGeneration', 'event')
+export async function validateJobProgress(value: unknown): Promise<Schemas['JobProgress']> {
+  if (!(await matches('schema_JobProgress', value))) throw new ContractViolation('streamGeneration', 'event')
   return value as Schemas['JobProgress']
 }
 
@@ -110,12 +112,12 @@ export class ApiClient {
       if (!csrf) throw new SessionRequired()
       input.headers = { ...input.headers, 'X-CSRF-Token': csrf }
     }
-    if (!matches(meta.request, input)) throw new ContractViolation(operation, 'request')
+    if (!(await matches(meta.request, input))) throw new ContractViolation(operation, 'request')
     const request: MockRequest = { operation, method: meta.method, path: buildPath(meta.path, input), input, credentials: 'include' }
     const response = await this.transport.send(request)
     if (!response || !Object.hasOwn(meta.responses, String(response.status))) throw new ContractViolation(operation, 'response')
     const validator = meta.responses[String(response.status)]
-    if (validator === null ? response.body !== undefined : !validator || !matches(validator, response.body)) {
+    if (validator === null ? response.body !== undefined : !validator || !(await matches(validator, response.body))) {
       throw new ContractViolation(operation, 'response')
     }
     if (response.status !== meta.success) throw new ApiError(response.status, response.body as Schemas['Error'])

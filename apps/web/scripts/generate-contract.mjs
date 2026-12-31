@@ -173,32 +173,88 @@ const types = '// Generated from frozen v1.0.0. Do not edit. SHA256: ' + digest 
   typeInterface('OperationResponses', responseTypes) + 'export type BrowserOperation = keyof OperationRequests\n' +
   'export const operations = ' + JSON.stringify(metadata, null, 2) + ' as const\n'
 
-const ajv = new Ajv2020({ code: { source: true, esm: true }, strict: false, validateFormats: true })
+// Reuse referenced JSON Schema validators rather than inlining the same shape at every
+// call site. Split exported roots by the frozen operation domain; roots shared across
+// domains live in one common module. All validation stays standalone and CSP-safe.
+const ajv = new Ajv2020({ code: { source: true, esm: true }, inlineRefs: false, strict: false, validateFormats: true })
 addFormats(ajv)
 for (const [name, schema] of schemas) ajv.addSchema({ $id: id(name), ...schema })
-let validators = standalone(ajv, exported)
-// Ajv's standalone output uses a few CommonJS runtime imports even in ESM mode.
-// Replace only the static, approved library imports so the result works in Vite and strict CSP.
-const imports = new Map()
-validators = validators.replace(/require\("([^"]+)"\)(\.default)?/g, (_, module, suffix) => {
-  if (!/^ajv(?:-formats)?\/dist\/(?:formats|runtime\/[a-zA-Z0-9_-]+)$/.test(module)) throw new Error('Unexpected standalone import ' + module)
-  const runtimeHelper = module.startsWith('ajv/dist/runtime/')
-  if (runtimeHelper !== Boolean(suffix)) throw new Error('Unexpected standalone import shape ' + module)
-  if (!imports.has(module)) imports.set(module, 'runtime' + imports.size)
-  return imports.get(module)
-})
-if (/\brequire\s*\(|\beval\s*\(|new Function\s*\(/.test(validators)) throw new Error('Non-CSP standalone output')
-const exportsList = Object.keys(exported)
-validators = [...imports].map(([module, alias]) => {
-  const imported = alias + 'Module'
-  const expression = module.startsWith('ajv/dist/runtime/')
-    ? 'typeof ' + imported + '.default === "function" ? ' + imported + '.default : ' + imported + '.default.default'
-    : imported + '.fullFormats ? ' + imported + ' : ' + imported + '.default'
-  return 'import * as ' + imported + ' from ' + q(module + '.js') + ';\nconst ' + alias + ' = ' + expression + ';\n'
-}).join('') +
-  validators + '\nexport const validators = { ' + exportsList.join(', ') + ' };\n'
+
+function domain(path) {
+  const parts = path.slice('/api/v1/'.length).split('/')
+  if (parts[0] === 'admin') {
+    const section = parts[1]
+    if (['credit-packs','credits','plans','pricing','promotions','reconciliation','refunds','chargebacks','tax-rules'].includes(section)) return 'admin-finance'
+    if (['gpu-budgets','gpu-providers','jobs','models','workers','analytics'].includes(section)) return 'admin-operations'
+    return 'admin-policy'
+  }
+  if (parts[0] !== 'organizations' || parts.length <= 2) return 'identity'
+  const section = parts[2]
+  // Balance is read across studios, overview, and billing; do not load the full
+  // commercial catalog/checkout schema group just to show available credits.
+  if (section === 'credits' && parts[3] === 'balance') return 'shared'
+  if (['models','generations'].includes(section)) return 'generation'
+  if (['credit-packs','credits','invoices','payments','plans','subscriptions'].includes(section)) return 'billing'
+  if (['appeals','enforcement'].includes(section)) return 'moderation'
+  return 'workspace'
+}
+const uses = new Map()
+function mark(key, group) {
+  if (!key) return
+  if (!uses.has(key)) uses.set(key, new Set())
+  uses.get(key).add(group)
+}
+for (const meta of Object.values(metadata)) {
+  const group = domain(meta.path)
+  mark(meta.request, group)
+  for (const key of Object.values(meta.responses)) mark(key, group)
+}
+mark('schema_JobProgress', 'generation')
+const groups = new Map()
+const keyGroup = {}
+for (const [name, uri] of Object.entries(exported)) {
+  const selected = uses.get(name)
+  if (!selected?.size) throw new Error('Unassigned validator: ' + name)
+  const group = selected.size === 1 ? [...selected][0] : 'shared'
+  if (!groups.has(group)) groups.set(group, {})
+  groups.get(group)[name] = uri
+  keyGroup[name] = group
+}
+const renderStandalone = roots => {
+  let validators = standalone(ajv, roots)
+  // Ajv standalone emits static CommonJS imports for approved runtime helpers.
+  const imports = new Map()
+  validators = validators.replace(/require\("([^"]+)"\)(\.default)?/g, (_, module, suffix) => {
+    if (!/^ajv(?:-formats)?\/dist\/(?:formats|runtime\/[a-zA-Z0-9_-]+)$/.test(module)) throw new Error('Unexpected standalone import ' + module)
+    const runtimeHelper = module.startsWith('ajv/dist/runtime/')
+    if (runtimeHelper !== Boolean(suffix)) throw new Error('Unexpected standalone import shape ' + module)
+    if (!imports.has(module)) imports.set(module, 'runtime' + imports.size)
+    return imports.get(module)
+  })
+  if (/\brequire\s*\(|\beval\s*\(|new Function\s*\(/.test(validators)) throw new Error('Non-CSP standalone output')
+  return [...imports].map(([module, alias]) => {
+    const imported = alias + 'Module'
+    const expression = module.startsWith('ajv/dist/runtime/')
+      ? 'typeof ' + imported + '.default === "function" ? ' + imported + '.default : ' + imported + '.default.default'
+      : imported + '.fullFormats ? ' + imported + ' : ' + imported + '.default'
+    return 'import * as ' + imported + ' from ' + q(module + '.js') + ';\nconst ' + alias + ' = ' + expression + ';\n'
+  }).join('') + validators + '\n'
+}
 mkdirSync(fileURLToPath(output), { recursive: true })
 writeFileSync(new URL('contract.ts', output), types)
-writeFileSync(new URL('validators.mjs', output), validators)
-writeFileSync(new URL('validators.d.mts', output), 'export const validators: Readonly<Record<string, (input: unknown) => boolean | undefined>>\n')
-console.log('Generated ' + identifiers.size + ' browser operations, ' + Object.keys(namedTypes).length + ' reachable schemas, ' + exportsList.length + ' standalone validators from ' + digest)
+for (const [group, roots] of groups) {
+  writeFileSync(new URL('validators-' + group + '.mjs', output), renderStandalone(roots))
+}
+const loaders = Object.fromEntries([...groups.keys()].map(group => [group, './validators-' + group + '.mjs']))
+const loaderSource =
+  '// Generated lazy validation registry from frozen v1.0.0. Do not edit.\n' +
+  'const keyGroup = ' + JSON.stringify(keyGroup, null, 2) + ';\n' +
+  'const loaders = {\n' + Object.entries(loaders).map(([group, file]) => '  ' + q(group) + ': () => import(' + q(file) + '),').join('\n') + '\n};\n' +
+  'export const validatorNames = Object.freeze(Object.keys(keyGroup));\n' +
+  'export async function loadValidator(name) {\n' +
+  '  if (!Object.hasOwn(keyGroup, name)) return undefined;\n' +
+  '  const module = await loaders[keyGroup[name]]();\n' +
+  '  return typeof module[name] === "function" ? module[name] : undefined;\n}\n'
+writeFileSync(new URL('validators.mjs', output), loaderSource)
+writeFileSync(new URL('validators.d.mts', output), 'export const validatorNames: readonly string[]\nexport function loadValidator(name: string): Promise<((input: unknown) => boolean) | undefined>\n')
+console.log('Generated ' + identifiers.size + ' browser operations, ' + Object.keys(namedTypes).length + ' reachable schemas, ' + Object.keys(exported).length + ' standalone validators in ' + groups.size + ' lazy modules from ' + digest)

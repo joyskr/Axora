@@ -12,7 +12,18 @@ const bytes=(n:number)=>n.toLocaleString('en-IN')+' B'
 const delay=(ms:number)=>new Promise<void>(resolve=>window.setTimeout(resolve,ms))
 export function RetentionCountdown({expiresAt}:{expiresAt:string|null}){
   const [now,setNow]=useState(Date.now)
-  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer)},[])
+  useEffect(()=>{
+    if(!expiresAt)return
+    const deadline=Date.parse(expiresAt)
+    let timer:number|undefined
+    function tick(){
+      const current=Date.now(),remaining=deadline-current
+      setNow(current)
+      if(remaining>0)timer=window.setTimeout(tick,Math.min(remaining,remaining<=60_000?1000:30_000))
+    }
+    tick()
+    return()=>window.clearTimeout(timer)
+  },[expiresAt])
   return <small className="media-retention">{expiresAt?retentionLabel(expiresAt,now):'No scheduled expiry · bundled sample'}</small>
 }
 

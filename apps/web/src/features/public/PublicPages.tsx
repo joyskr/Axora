@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { accessOptions, filterHelp, helpTopics } from './content'
+import { filterHelp, helpTopics } from './content'
+import { AccessCards } from './AccessCards'
 import hero from '../../../../../design/phase-3/prototype/assets/blue-horizon.webp'
 import product from '../../../../../design/phase-3/prototype/assets/cobalt-product.webp'
 import drive from '../../../../../design/phase-3/prototype/assets/night-drive.webp'
@@ -9,13 +10,6 @@ import gallery from '../../../../../design/phase-3/prototype/assets/alpine-galle
 function PublicHeading({title,description}:{title:string;description:string}) {
   return <div className="public-heading"><h1>{title}</h1><p>{description}</p></div>
 }
-export function AccessCards() {
-  return <div className="public-card-grid access-grid">{accessOptions.map(option=><article className="panel access-card" key={option.name}>
-    <p className="public-kicker">{option.type}</p><h3>{option.name}</h3><p>{option.description}</p>
-    <ul className="public-features">{option.features.map(feature=><li key={feature}>{feature}</li>)}</ul>
-  </article>)}</div>
-}
-
 const tools=[
   {title:'Image studio',image:product,alt:'Illustrative cobalt product concept',text:'Create from a prompt or reference image. Explore negative prompts, aspect ratio, resolution and eligible paid batch settings.',to:'/studio/image',label:'Explore Image Studio'},
   {title:'Video studio',image:drive,alt:'Illustrative still image of a car at night',text:'Explore text, image and video source workflows, camera controls, first and last frames and preview-first generation. Real video is launch-gated.',to:'/studio/video',label:'Explore Video Studio'},
@@ -25,7 +19,7 @@ const tools=[
 export function ToolsPage(){
   return <section className="public-page">
     <PublicHeading title="Creative tools" description="From a first idea to an organized creative project. Explore the approved workflows in a mock workspace."/>
-    <div className="public-tool-grid">{tools.map(tool=><article className="feature-card" key={tool.title}><figure><img src={tool.image} alt={tool.alt} loading="lazy"/><figcaption>Illustrative asset · not live output</figcaption></figure><div><h2>{tool.title}</h2><p>{tool.text}</p><Link to={tool.to}>{tool.label} →</Link></div></article>)}</div>
+    <div className="public-tool-grid">{tools.map(tool=><article className="feature-card" key={tool.title}><figure><img src={tool.image} alt={tool.alt} loading="lazy" decoding="async"/><figcaption>Illustrative asset · not live output</figcaption></figure><div><h2>{tool.title}</h2><p>{tool.text}</p><Link to={tool.to}>{tool.label} →</Link></div></article>)}</div>
     <section className="public-section"><h2>Two ways to create</h2><div className="public-card-grid dual-grid"><article className="panel"><h3>Simple</h3><p>Start with a prompt and guided model-supported controls.</p></article><article className="panel"><h3>Advanced</h3><p>Refine supported parameters, references and composition settings.</p></article></div></section>
     <p className="public-note">Available models, supported resolutions and real generation quality require benchmarking. Mock images are not produced by the entered prompts.</p>
   </section>

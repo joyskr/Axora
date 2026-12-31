@@ -19,7 +19,7 @@ async function read(client:Client,projectId?:string):Promise<Data>{
   const projectAssets=projectId?(await api.call('listProjectAssets',{path:{...path,project_id:projectId},query})).items:[]
   return {projects:projects.items,media:media.items,library:library.items,favorites:favorites.items,jobs:jobs.items,presets:presets.items,storage,project,projectAssets}
 }
-function useWorkspace(projectId?:string){
+function useWorkspace(projectId?:string,refreshMedia=false){
   const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0)
   const [cleanup,setCleanup]=useState<{id:string;status:string}|null>(null),mutation=useRef(false)
   useEffect(()=>{
@@ -54,7 +54,7 @@ function useWorkspace(projectId?:string){
     return()=>{live=false;window.clearTimeout(timer)}
   },[cleanupId])
   // Reconcile recently expired assets and abandoned grants while the library is open.
-  useEffect(()=>{const timer=window.setInterval(()=>{if(!mutation.current)setRevision(v=>v+1)},15000);return()=>window.clearInterval(timer)},[])
+  useEffect(()=>{if(!refreshMedia)return;const timer=window.setInterval(()=>{if(!mutation.current)setRevision(v=>v+1)},15000);return()=>window.clearInterval(timer)},[refreshMedia])
   return {data,error,busy,mutate,deleteAsset,cleanup,refresh:()=>setRevision(v=>v+1)}
 }
 type Workspace=ReturnType<typeof useWorkspace>
@@ -69,7 +69,7 @@ function MediaCard({asset,state,projectId}:{asset:Schemas['Media'];state:Workspa
   const id=asset.id
   const source=encodeURIComponent(id)
   return <article className="panel media-card">
-    <img src={asset.kind==='VIDEO'?video:image} alt={asset.kind==='VIDEO'?'Illustrative video storyboard':'Illustrative image sample'}/>
+    <img loading="lazy" decoding="async" src={asset.kind==='VIDEO'?video:image} alt={asset.kind==='VIDEO'?'Illustrative video storyboard':'Illustrative image sample'}/>
     <h3>{asset.kind==='VIDEO'?'Video':'Image'} · {asset.origin==='GENERATED'?'Demo output':asset.expires_at?'Uploaded reference preview':'Sample source'}</h3>
     <p className="media-id">{id}</p>
     <p>{asset.size_bytes.toLocaleString('en-IN')} B · {asset.expires_at?'Expires '+date(asset.expires_at):'Sample (no expiry)'}</p><RetentionCountdown expiresAt={asset.expires_at}/>
@@ -99,7 +99,7 @@ export function Projects(){
   </section>
 }
 export function ProjectDetail(){
-  const {projectId}=useParams(),state=useWorkspace(projectId),[name,setName]=useState(''),[confirm,setConfirm]=useState(false),[assign,setAssign]=useState(''),navigate=useNavigate()
+  const {projectId}=useParams(),state=useWorkspace(projectId,true),[name,setName]=useState(''),[confirm,setConfirm]=useState(false),[assign,setAssign]=useState(''),navigate=useNavigate()
   const p=state.data?.project
   return <section className="foundation-page"><Heading title="Project detail">Project associations do not copy or delete media.</Heading><Link to="/projects">← All projects</Link><Status state={state}/>{p&&<>
     <div className="panel"><h2>{p.name}</h2><div className="actions"><Link className="primary" to={'/studio/image?project='+p.id}>Create image in project</Link><Link className="secondary" to={'/studio/video?project='+p.id}>Create video in project</Link></div>
@@ -110,7 +110,7 @@ export function ProjectDetail(){
   </>}</section>
 }
 export function Library({favorites=false}:{favorites?:boolean}){
-  const state=useWorkspace(),[kind,setKind]=useState('ALL'),[search,setSearch]=useState(''),[scope,setScope]=useState('SAVED')
+  const state=useWorkspace(undefined,true),[kind,setKind]=useState('ALL'),[search,setSearch]=useState(''),[scope,setScope]=useState('SAVED')
   const assets=(favorites?state.data?.favorites:scope==='ALL'?state.data?.media:state.data?.library)??[]
   const selected=assets.filter(a=>(kind==='ALL'||a.kind===kind)&&[a.id,a.kind,a.origin].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())))
   return <section className="foundation-page"><Heading title={favorites?'Favorites':'Media library'}>Private demo workspace. Generated outputs appear automatically; uploaded references have temporary or saved lifecycles.</Heading><Status state={state}/>
@@ -122,7 +122,7 @@ export function Library({favorites=false}:{favorites?:boolean}){
   </section>
 }
 export function History(){
-  const state=useWorkspace(),[status,setStatus]=useState('ALL')
+  const state=useWorkspace(undefined,true),[status,setStatus]=useState('ALL')
   return <section className="foundation-page"><Heading title="History">Demo jobs remain in history even when their output is no longer available.</Heading><Status state={state}/><div className="panel workspace-form"><label>Job status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="ALL">All jobs</option><option value="COMPLETED">Completed</option><option value="FAILED">Failed</option><option value="CANCELLED">Cancelled</option><option value="ACTIVE">Active</option></select></label><button className="secondary" onClick={state.refresh}>Refresh status</button></div>
     {state.data?.jobs.filter(j=>status==='ALL'||(status==='ACTIVE'?!terminalJob(j):j.status===status)).map(j=><article key={j.id} className="panel history-card"><h3>{j.status.replaceAll('_',' ')}</h3><p>{date(j.accepted_at)} · {j.progress_percent===null?'Progress unavailable':j.progress_percent+'%'} · {j.charged_credit_units===null?'Awaiting settlement':j.charged_credit_units/1000+' demo credits charged'}</p><p className="media-id">{j.id}</p>{j.can_cancel&&<button className="secondary" disabled={state.busy} onClick={()=>void state.mutate(({api,org})=>api.call('cancelGeneration',{path:{org_id:org,job_id:j.id},headers:key()}))}>Cancel demo job</button>}<div className="media-actions">{j.outputs.map(o=>o.asset_id&&state.data?.media.some(a=>a.id===o.asset_id)?<Link key={o.output_no} to="/library">Output {o.output_no+1} in library</Link>:<span key={o.output_no}>Output {o.output_no+1}: {o.asset_id?'Unavailable':o.status}</span>)}</div></article>)}{state.data?.jobs.length===0&&<p>No demo jobs yet.</p>}</section>
 }

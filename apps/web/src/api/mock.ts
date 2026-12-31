@@ -75,7 +75,7 @@ export class FixtureTransport implements MockTransport {
     this.#generation.mediaRegistry.transfer(grant,metadata)
   }
   async send(request: MockRequest): Promise<MockResponse> {
-    validateMockRequest(request)
+    await validateMockRequest(request)
     const { operation, input } = request
     if (!implementedMockOperations.includes(operation) && !operation.startsWith('admin')) throw new MockNotImplemented(operation)
     if (this.#unavailable) return this.#error(503, 'TEMPORARILY_UNAVAILABLE', 'Synthetic service unavailable')

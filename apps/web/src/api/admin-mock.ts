@@ -33,7 +33,7 @@ export class AdminPreviewTransport implements MockTransport{
   }
   #audit(action:string,target_id:string,reason:string){this.#data.audit.unshift({id:this.#id(),action,actor_id:actor,target_id,reason,occurred_at:new Date(this.now()).toISOString()})}
   async send(request:MockRequest):Promise<MockResponse>{
-    validateMockRequest(request)
+    await validateMockRequest(request)
     const {operation,input}=request,meta=operationMetadata(operation)
     const success=(body?:unknown):MockResponse=>({status:meta.success,...(body===undefined?{}:{body:structuredClone(body)})})
     const error=(status:number,code:Schemas['ErrorCode'],message:string)=>this.#error(status,code,message)
