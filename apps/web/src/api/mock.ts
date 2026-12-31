@@ -2,6 +2,7 @@ import { ApiClient, MockNotImplemented, operationMetadata, validateMockRequest }
 import type { BrowserOperation, MockRequest, MockResponse, MockTransport, Schemas } from './client'
 import { fixtureId, fixtureModels, fixtureOrg, fixturePreferences, fixtureUser } from './fixtures'
 import { BillingMock,billingOperations } from './billing-mock'
+import { mediaOperations } from './media-mock'
 import { GenerationMock } from './generation-mock'
 import { SessionController } from './session'
 
@@ -12,7 +13,7 @@ const mockOperations = [
   'quoteGeneration', 'submitGeneration', 'getGeneration', 'cancelGeneration', 'getMedia',
   'createProject','getProject','renameProject','deleteProject','listProjectAssets','linkProjectAsset','unlinkProjectAsset',
   'favoriteMedia','unfavoriteMedia','saveLibrary','unsaveLibrary','createPreset','updatePreset','deletePreset',
-  ...billingOperations,'updateAccount','listSessions','previewDeletion',
+  ...billingOperations,...mediaOperations,'updateAccount','listSessions','previewDeletion',
 ] as const satisfies readonly BrowserOperation[]
 export const implementedMockOperations: readonly BrowserOperation[] = Object.freeze(mockOperations)
 
@@ -68,6 +69,11 @@ export class FixtureTransport implements MockTransport {
     return { items: items.slice(offset, offset + limit), next_cursor: offset + limit < items.length ? 'fixture:' + (offset + limit) : null }
   }
 
+  simulateUploadTransfer(grant:Schemas['UploadGrant'],metadata:Schemas['UploadInit']){
+    if(!this.#session||Date.parse(this.#session.expires_at)<=this.#now())throw Error('Demo session unavailable')
+    this.#generation.advance()
+    this.#generation.mediaRegistry.transfer(grant,metadata)
+  }
   async send(request: MockRequest): Promise<MockResponse> {
     validateMockRequest(request)
     const { operation, input } = request
@@ -87,6 +93,7 @@ export class FixtureTransport implements MockTransport {
       return 'status' in result ? result : success(result)
     }
 
+    if((mediaOperations as readonly BrowserOperation[]).includes(operation))return this.#generation.mediaRegistry.handle(request,success,(status,code,message)=>this.#error(status,code,message),this.#generation.storage(),id=>[...this.#generation.projectAssets.values()].some(ids=>ids.has(id)))
     if((billingOperations as readonly BrowserOperation[]).includes(operation))return this.#billing.handle(request,success,(status,code,message)=>this.#error(status,code,message),page)
     switch (operation) {
       case 'login': {
@@ -150,7 +157,9 @@ export class FixtureTransport implements MockTransport {
           result=success(project)
         }else{
           const assets=this.#generation.projectAssets.get(input.path?.project_id??''),id=(input.body as Schemas['AssetLink']).asset_id
-          if(!assets||!this.#generation.getMedia(id))return this.#error(404,'NOT_FOUND','Project or active media unavailable')
+          if(!assets||!this.#generation.activeMedia(id))return this.#error(404,'NOT_FOUND','Project or active media unavailable')
+          if(this.#generation.associationError(id))return this.#error(409,'STORAGE_QUOTA_EXCEEDED','Demo storage quota exceeded')
+          if(!assets.has(id))this.#generation.linkMedia(id)
           assets.add(id);result=success()
         }
         this.#workspaceReplays.set(key,{fingerprint,response:structuredClone(result)})
@@ -174,6 +183,7 @@ export class FixtureTransport implements MockTransport {
       }
       case 'favoriteMedia': case 'unfavoriteMedia': case 'saveLibrary': case 'unsaveLibrary': {
         const flag=operation==='favoriteMedia'||operation==='unfavoriteMedia'?'favorite':'saved'
+        if(operation==='saveLibrary'&&this.#generation.associationError(input.path?.asset_id??'')==='STORAGE_QUOTA_EXCEEDED')return this.#error(409,'STORAGE_QUOTA_EXCEEDED','Demo storage quota exceeded')
         return this.#generation.setMediaFlag(input.path?.asset_id??'',flag,operation==='favoriteMedia'||operation==='saveLibrary')?success():this.#error(404,'NOT_FOUND','Active demo media unavailable')
       }
       case 'createPreset': case 'updatePreset': case 'deletePreset': {
@@ -194,5 +204,5 @@ export function createMockApi(options: MockOptions = {}) {
   const transport = new FixtureTransport(options)
   const api: ApiClient = new ApiClient(transport, () => session.csrfToken())
   const session: SessionController = new SessionController(api)
-  return { api, session }
+  return { api, session, simulateUploadTransfer:(grant:Schemas['UploadGrant'],metadata:Schemas['UploadInit'])=>transport.simulateUploadTransfer(grant,metadata) }
 }

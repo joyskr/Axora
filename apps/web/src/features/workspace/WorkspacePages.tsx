@@ -1,8 +1,9 @@
-import { useEffect,useState } from 'react'
+import { useEffect,useRef,useState } from 'react'
 import { Link,useNavigate,useParams } from 'react-router-dom'
-import { failureNotice } from '../../api/client'
+import { ApiError,failureNotice } from '../../api/client'
 import type { Schemas } from '../../api/client'
 import { getDemoWorkspace } from '../../api/workspace-session'
+import { MediaTransfer,RetentionCountdown,StorageMeter,downloadIllustration } from './MediaTransfer'
 import { terminalJob } from '../../api/generation-mock'
 import image from '../../../../../design/phase-3/prototype/assets/cobalt-product.webp'
 import video from '../../../../../design/phase-3/prototype/assets/night-drive.webp'
@@ -20,44 +21,71 @@ async function read(client:Client,projectId?:string):Promise<Data>{
 }
 function useWorkspace(projectId?:string){
   const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0)
+  const [cleanup,setCleanup]=useState<{id:string;status:string}|null>(null),mutation=useRef(false)
   useEffect(()=>{
     let live=true
-    setData(null);setError('')
+    setError('')
     getDemoWorkspace().then(c=>read(c,projectId)).then(d=>{if(live)setData(d)}).catch(e=>{if(live)setError(failureNotice(e).message)})
     return()=>{live=false}
   },[projectId,revision])
   async function mutate(work:(client:Client)=>Promise<unknown>){
-    if(busy)return
-    setBusy(true);setError('')
-    try {const c=await getDemoWorkspace();await work(c);setData(await read(c,projectId))}
-    catch(e){setError(failureNotice(e).message)}
-    finally{setBusy(false)}
+    if(mutation.current)return false
+    mutation.current=true;setBusy(true);setError('')
+    try {const c=await getDemoWorkspace();await work(c);setData(await read(c,projectId));return true}
+    catch(e){setError(e instanceof ApiError&&e.problem.code==='STATE_CONFLICT'&&e.problem.message==='Demo media is used by an active job.'?'This reference is protected by an active job. Wait for it to finish before deleting.':failureNotice(e).message);return false}
+    finally{mutation.current=false;setBusy(false)}
   }
-  return {data,error,busy,mutate,refresh:()=>setRevision(v=>v+1)}
+  async function deleteAsset(id:string){
+    return mutate(async c=>{
+      try{const accepted=await c.api.call('deleteMedia',{path:{org_id:c.org,asset_id:id},headers:key()});setCleanup({id,status:accepted.status})}
+      catch(e){if(e instanceof ApiError&&e.problem.code==='STATE_CONFLICT')throw new ApiError(e.status,{...e.problem,message:'Demo media is used by an active job.'});throw e}
+    })
+  }
+  const cleanupId=cleanup?.status!=='DELETED'?cleanup?.id:undefined
+  useEffect(()=>{
+    if(!cleanupId)return
+    let live=true,timer:number|undefined
+    async function poll(){
+      try{const c=await getDemoWorkspace(),a=await c.api.call('getMedia',{path:{org_id:c.org,asset_id:cleanupId!}})
+        if(live){setCleanup({id:cleanupId!,status:a.status});timer=window.setTimeout(()=>void poll(),500)}
+      }catch(e){if(live){if(e instanceof ApiError&&e.status===404){setCleanup({id:cleanupId!,status:'DELETED'});setRevision(v=>v+1)}else setError(failureNotice(e).message)}}
+    }
+    timer=window.setTimeout(()=>void poll(),500)
+    return()=>{live=false;window.clearTimeout(timer)}
+  },[cleanupId])
+  // Reconcile recently expired assets and abandoned grants while the library is open.
+  useEffect(()=>{const timer=window.setInterval(()=>{if(!mutation.current)setRevision(v=>v+1)},15000);return()=>window.clearInterval(timer)},[])
+  return {data,error,busy,mutate,deleteAsset,cleanup,refresh:()=>setRevision(v=>v+1)}
 }
 type Workspace=ReturnType<typeof useWorkspace>
 function Status({state}:{state:Workspace}){
-  return <>{state.error&&<p className="studio-error" role="alert">{state.error} <button className="secondary" onClick={state.refresh}>Retry</button></p>}{!state.data&&!state.error&&<p role="status">Loading demo workspace…</p>}</>
+  return <>{state.cleanup&&<p role="status" className="public-note">{state.cleanup.status==='DELETED'?'Demo cleanup complete. Storage refreshed; generation history remains.':'Deletion requested · '+state.cleanup.status.replaceAll('_',' ').toLowerCase()+'. Storage is released after cleanup.'}</p>}{state.error&&<p className="studio-error" role="alert">{state.error} <button className="secondary" onClick={state.refresh}>Retry</button></p>}{!state.data&&!state.error&&<p role="status">Loading demo workspace…</p>}</>
 }
 function Heading({title,children}:{title:string;children:string}){return <div className="page-heading"><h1>{title}</h1><p>{children}</p></div>}
 const key=()=>({'Idempotency-Key':crypto.randomUUID()})
 const date=(v:string)=>new Date(v).toLocaleString('en-IN')
 function MediaCard({asset,state,projectId}:{asset:Schemas['Media'];state:Workspace;projectId?:string}){
-  const [project,setProject]=useState('')
+  const [project,setProject]=useState(''),[confirm,setConfirm]=useState(false),[downloadStatus,setDownloadStatus]=useState(''),[downloading,setDownloading]=useState(false)
   const id=asset.id
   const source=encodeURIComponent(id)
   return <article className="panel media-card">
     <img src={asset.kind==='VIDEO'?video:image} alt={asset.kind==='VIDEO'?'Illustrative video storyboard':'Illustrative image sample'}/>
-    <h3>{asset.kind==='VIDEO'?'Video':'Image'} · {asset.origin==='GENERATED'?'Demo output':'Sample source'}</h3>
+    <h3>{asset.kind==='VIDEO'?'Video':'Image'} · {asset.origin==='GENERATED'?'Demo output':asset.expires_at?'Uploaded reference preview':'Sample source'}</h3>
     <p className="media-id">{id}</p>
-    <p>{asset.size_bytes.toLocaleString('en-IN')} B · {asset.expires_at?'Expires '+date(asset.expires_at):'Sample (no expiry)'}</p>
+    <p>{asset.size_bytes.toLocaleString('en-IN')} B · {asset.expires_at?'Expires '+date(asset.expires_at):'Sample (no expiry)'}</p><RetentionCountdown expiresAt={asset.expires_at}/>
     <div className="media-actions">
       <button className="secondary" disabled={state.busy} aria-pressed={asset.favorite} onClick={()=>void state.mutate(({api,org})=>api.call(asset.favorite?'unfavoriteMedia':'favoriteMedia',{path:{org_id:org,asset_id:id}}))}>{asset.favorite?'Remove favorite':'Favorite'}</button>
       <button className="secondary" disabled={state.busy} aria-pressed={asset.saved} onClick={()=>void state.mutate(({api,org})=>api.call(asset.saved?'unsaveLibrary':'saveLibrary',{path:{org_id:org,asset_id:id}}))}>{asset.saved?'Remove from library':'Save to library'}</button>
       {asset.kind==='IMAGE'?<><Link className="secondary" to={'/studio/image?source='+source}>Image variation</Link><Link className="secondary" to={'/studio/video?source='+source}>Image to video</Link><Link className="secondary" to={'/upscale?source='+source}>Upscale image</Link></>:<><Link className="secondary" to={'/studio/video?source='+source+'&workflow=video'}>Video variation</Link><Link className="secondary" to={'/studio/video?source='+source+'&workflow=upscale'}>Review video upscale</Link></>}
     </div>
     {projectId?<button className="secondary" disabled={state.busy} onClick={()=>void state.mutate(({api,org})=>api.call('unlinkProjectAsset',{path:{org_id:org,project_id:projectId,asset_id:id}}))}>Remove from project</button>:<div className="media-assignment"><label>Add to project<select value={project} onChange={e=>setProject(e.target.value)}><option value="">Select project</option>{state.data?.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="secondary" disabled={!project||state.busy} onClick={()=>void state.mutate(({api,org})=>api.call('linkProjectAsset',{path:{org_id:org,project_id:project},headers:key(),body:{asset_id:id}}))}>Add</button></div>}
-    <small>Illustrative asset only; real file download and upload unavailable.</small>
+    <div className="media-actions">
+      <button className="secondary" disabled={downloading||state.busy} onClick={async()=>{setDownloading(true);setDownloadStatus('');try{await downloadIllustration(await getDemoWorkspace(),asset);setDownloadStatus('Illustration download requested. No original or generated file exists in this preview.')}catch(e){setDownloadStatus(failureNotice(e).message)}finally{setDownloading(false)}}}>{asset.kind==='VIDEO'?'Download sample storyboard':'Download sample image'}</button>
+      {!confirm&&<button className="secondary" disabled={state.busy||!!(state.cleanup&&state.cleanup.status!=='DELETED')} onClick={()=>setConfirm(true)}>Delete media</button>}
+    </div>
+    {downloadStatus&&<p role="status">{downloadStatus}</p>}
+    {confirm&&<div className="media-delete-confirm"><h4>Delete this demo asset?</h4><p>Removes it from the library, favorites and projects after cleanup. History and settled credits remain. Active job dependencies block deletion.</p><div className="actions"><button className="secondary" onClick={()=>setConfirm(false)}>Keep media</button><button className="primary" disabled={state.busy||!!(state.cleanup&&state.cleanup.status!=='DELETED')} onClick={()=>void state.deleteAsset(id).then(ok=>{if(ok)setConfirm(false)})}>Confirm delete media</button></div></div>}
+    <small>Illustrative preview only. Downloads contain a bundled sample, never uploaded bytes or actual generated output.</small>
   </article>
 }
 export function Projects(){
@@ -85,8 +113,10 @@ export function Library({favorites=false}:{favorites?:boolean}){
   const state=useWorkspace(),[kind,setKind]=useState('ALL'),[search,setSearch]=useState(''),[scope,setScope]=useState('SAVED')
   const assets=(favorites?state.data?.favorites:scope==='ALL'?state.data?.media:state.data?.library)??[]
   const selected=assets.filter(a=>(kind==='ALL'||a.kind===kind)&&[a.id,a.kind,a.origin].some(v=>v.toLowerCase().includes(search.trim().toLowerCase())))
-  return <section className="foundation-page"><Heading title={favorites?'Favorites':'Media library'}>Private demo workspace. Generated outputs appear automatically; source references retain their original expiry.</Heading><Status state={state}/>
-    {state.data&&<><div className="panel"><h2>Demo storage</h2><p>{state.data.storage.used_bytes.toLocaleString('en-IN')} B used · {state.data.storage.reserved_bytes.toLocaleString('en-IN')} B reserved · {state.data.storage.quota_bytes.toLocaleString('en-IN')} B quota</p><p>Promotional output: 24 hours. Eligible paid-credit demo output: 7 days. Saving or favoriting does not extend retention.</p></div>
+  return <section className="foundation-page"><Heading title={favorites?'Favorites':'Media library'}>Private demo workspace. Generated outputs appear automatically; uploaded references have temporary or saved lifecycles.</Heading><Status state={state}/>
+    {state.data&&<StorageMeter storage={state.data.storage}/>}
+    {!favorites&&<MediaTransfer storage={state.data?.storage} onChange={asset=>{if(asset)setScope(asset.saved?'SAVED':'ALL');state.refresh()}}/>}
+    {state.data&&<>
     <div className="panel workspace-form"><label>Search media<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Type, origin or asset ID"/></label><label>Media type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="ALL">All media</option><option value="IMAGE">Images</option><option value="VIDEO">Videos</option></select></label>{!favorites&&<label>Collection<select value={scope} onChange={e=>setScope(e.target.value)}><option value="SAVED">Saved library</option><option value="ALL">All active media</option></select></label>}<button className="secondary" onClick={state.refresh}>Refresh</button></div>
     <div className="workspace-cards">{selected.map(a=><MediaCard key={a.id} asset={a} state={state}/>)}</div>{!selected.length&&<p>No matching media. {favorites?'Favorite an asset in the library.':'Generate a demo output or select All active media.'}</p>}</>}
   </section>

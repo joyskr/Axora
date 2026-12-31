@@ -199,3 +199,26 @@ p{color:var(--muted);margin-top:.6rem}img{max-width:100%;display:block}
 @media(max-width:900px){.public-bar .public-nav{order:3;flex-basis:100%;justify-content:center}.public-bar .public-account-actions{margin-left:auto}}
 @media(max-width:700px){.public-page{padding:1.8rem 1rem}.public-heading{margin-bottom:1.3rem}.public-card-grid,.public-tool-grid,.auth-layout,.public-help-filter{grid-template-columns:minmax(0,1fr)}.auth-art img{height:170px;flex:none}.public-cta>*{max-width:100%}.public-bar .public-nav{justify-content:flex-start}.public-account-actions{margin-left:0!important}.public-footer div{flex-wrap:wrap}.public-bar .public-account-actions{flex-basis:100%;justify-content:flex-start}}
 @media(max-width:400px){.public-bar .public-account-actions>*{flex:1}.public-cta .primary,.public-cta .secondary{width:100%}}
+
+/* Phase 4 media transfer and cleanup preview */
+.media-storage,.media-transfer{margin-block:1rem}
+.media-storage progress,.media-transfer progress{width:100%;height:12px;accent-color:var(--primary);margin-top:.75rem}
+.storage-summary{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin-top:.65rem}
+.storage-summary strong{font-size:1.2rem;color:var(--accent)}
+.storage-summary span{color:var(--muted);font-size:.85rem}
+.media-transfer .actions{margin-block:.65rem}.media-transfer .secondary{margin:0}
+.media-transfer .file-select{display:grid;gap:.35rem;margin:.85rem 0 .4rem;font-weight:650;font-size:.9rem}
+.file-select input{max-width:100%;width:100%;min-width:0;padding:.6rem;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.file-select input::file-selector-button{padding:.5rem;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;margin-right:.6rem;cursor:pointer}
+.media-transfer-selection,.media-delete-confirm{background:var(--panel);padding:.85rem;border:1px solid var(--line);border-radius:8px;margin-top:.75rem;overflow-wrap:anywhere}
+.media-transfer .transfer-check{display:flex;align-items:center;gap:.6rem;margin-top:1rem;font-weight:650}
+.transfer-check input{width:1.1rem;height:1.1rem;accent-color:var(--primary);flex-shrink:0}
+.media-transfer button:disabled{opacity:.55;cursor:not-allowed}
+.media-retention{color:var(--accent);font-weight:650;overflow-wrap:anywhere}
+.media-delete-confirm .actions{margin-top:.75rem}
+@media(max-width:480px){.media-transfer .actions>*{max-width:100%;flex:1 1 140px}.media-delete-confirm .actions>*{width:100%}}
+.media-storage progress,.media-transfer progress{appearance:none;background:var(--line);border:0;border-radius:6px;overflow:hidden}
+.media-storage progress::-webkit-progress-bar,.media-transfer progress::-webkit-progress-bar{background:var(--line);border-radius:6px}
+.media-storage progress::-webkit-progress-value,.media-transfer progress::-webkit-progress-value{background:var(--primary);border-radius:6px}
+.media-storage progress::-moz-progress-bar,.media-transfer progress::-moz-progress-bar{background:var(--primary);border-radius:6px}
+.skip:not(:focus){clip-path:inset(50%)}

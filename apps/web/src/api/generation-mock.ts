@@ -1,9 +1,11 @@
 import type { MockRequest, MockResponse, Schemas } from './client'
 import { fixtureId, fixtureModels, fixtureStorage } from './fixtures'
-import { imageSizes, sourceMedia } from './image-fixtures'
+import { imageSizes } from './image-fixtures'
 import { CreditMock } from './credit-mock'
 import type { Reservation } from './credit-mock'
-import { isVideoType, videoSizes, videoDurations, videoSourceMedia } from './video-fixtures'
+import { isVideoType, videoSizes, videoDurations } from './video-fixtures'
+
+import { MediaMock } from './media-mock'
 
 type Job = Schemas['Job']
 type Quote = Schemas['Quote']
@@ -21,28 +23,37 @@ export class GenerationMock {
   readonly projectAssets = new Map<string, Set<string>>()
   #used = new Set<string>()
   #runs = new Map<string, Run>()
-  #media = new Map<string, Schemas['Media']>([[sourceMedia.id, structuredClone(sourceMedia)],[videoSourceMedia.id, structuredClone(videoSourceMedia)]])
+  readonly mediaRegistry: MediaMock
   #replays = new Map<string, { fingerprint: string; response: MockResponse }>()
-  constructor(private now: () => number, private nextId: () => string, private failJobs = false) {this.credits=new CreditMock(now,nextId)}
+  constructor(private now: () => number, private nextId: () => string, private failJobs = false) {this.credits=new CreditMock(now,nextId);this.mediaRegistry=new MediaMock(now,nextId)}
 
-  #availableMedia(id: string) {
-    const media = this.#media.get(id)
-    return media && media.status === 'ACTIVE' && (media.expires_at === null || Date.parse(media.expires_at) > this.now()) ? media : undefined
+  #availableMedia(id: string) {return this.mediaRegistry.active(id)}
+  #linked=(id:string)=>[...this.projectAssets.values()].some(ids=>ids.has(id))
+  #references(input:Schemas['GenerationInput']) {return [input.source_asset_id,input.first_frame_asset_id,input.last_frame_asset_id,...(input.reference_asset_ids??[])].filter((id):id is string=>!!id)}
+  media() { this.advance();return this.mediaRegistry.list() }
+  getMedia(id:string){this.advance();return this.mediaRegistry.get(id)}
+  activeMedia(id:string){this.advance();return this.#availableMedia(id)}
+  associationError(id:string){
+    this.advance()
+    const a=this.#availableMedia(id)
+    if(!a)return 'NOT_FOUND' as const
+    const s=this.storage()
+    return !this.mediaRegistry.counted(a,this.#linked)&&s.used_bytes+s.reserved_bytes+a.size_bytes>s.quota_bytes?'STORAGE_QUOTA_EXCEEDED' as const:null
   }
-  media() { this.advance(); return [...this.#media.values()].filter(m => this.#availableMedia(m.id)) }
-  getMedia(id: string) { this.advance(); return this.#availableMedia(id) }
   setMediaFlag(id:string,flag:'favorite'|'saved',value:boolean) {
     this.advance()
     const media=this.#availableMedia(id)
     if(!media)return false
+    if(flag==='saved'&&value&&!media.saved)this.mediaRegistry.savePolicy(id)
     media[flag]=value
     return true
   }
+  linkMedia(id:string){this.mediaRegistry.savePolicy(id)}
   isProjectBusy(id:string) { this.advance();return [...this.#runs.values()].some(r=>!terminalJob(r.job)&&r.quote.input.project_id===id) }
   storage(): Schemas['StorageUsage'] {
     this.advance()
-    const used = [...this.#media.values()].filter(m => (m.origin === 'GENERATED' || m.saved || [...this.projectAssets.values()].some(ids=>ids.has(m.id))) && this.#availableMedia(m.id)).reduce((n,m)=>n+m.size_bytes,0)
-    const reserved = [...this.#runs.values()].filter(r=>!terminalJob(r.job)).reduce((n,r)=>n+r.quote.estimated_storage_bytes,0)
+    const used=this.mediaRegistry.used(this.#linked)
+    const reserved=this.mediaRegistry.reserved()+[...this.#runs.values()].filter(r=>!terminalJob(r.job)).reduce((n,r)=>n+r.quote.estimated_storage_bytes,0)
     return {...fixtureStorage,used_bytes:used,reserved_bytes:reserved,over_quota:used+reserved>fixtureStorage.quota_bytes}
   }
   balance() { this.advance(); return this.credits.balance() }
@@ -110,7 +121,7 @@ export class GenerationMock {
       reserved_credit_units: quote.max_credit_units, charged_credit_units: null, can_cancel: true,
       outputs: quote.items.map(i => ({ output_no: i.output_no, status: 'PENDING', asset_id: null, charged_units: 0 })),
       revision: 1, accepted_at: new Date(this.now()).toISOString(), terminal_at: null, error_code: null }
-    this.#used.add(quote.id); this.#runs.set(job.id, { job, quote, units, started: this.now() })
+    this.#used.add(quote.id); this.#runs.set(job.id, { job, quote, units, started: this.now() });this.mediaRegistry.pin(this.#references(quote.input),job.id)
     return job
   }
   #cancel(id: string): Job | Failure {
@@ -145,17 +156,19 @@ export class GenerationMock {
         else if (elapsed >= 250) this.#transition(job,'WAITING_FOR_GPU','PROVISIONING',null,true)
       }
     }
+    this.mediaRegistry.advance(this.#linked,id=>{for(const ids of this.projectAssets.values())ids.delete(id)})
   }
   #finish(run: Run, status: 'CANCELLED' | 'FAILED' | 'COMPLETED') {
     const { job, quote } = run, done = status === 'COMPLETED'
     job.outputs = quote.items.map(item => {
       const assetId = done ? this.nextId() : null
-      if (assetId) this.#media.set(assetId,{ id: assetId, kind:isVideoType(quote.input.generation_type)?'VIDEO':'IMAGE', origin:'GENERATED',status:'ACTIVE', size_bytes:quote.estimated_storage_bytes/quote.input.output_count,
+      if (assetId) this.mediaRegistry.add({ id: assetId, kind:isVideoType(quote.input.generation_type)?'VIDEO':'IMAGE', origin:'GENERATED',status:'ACTIVE', size_bytes:quote.estimated_storage_bytes/quote.input.output_count,
         expires_at: quote.retention_seconds === null ? null : new Date(this.now()+quote.retention_seconds*1000).toISOString(),
         created_at:new Date(this.now()).toISOString(), favorite:false,saved:true })
       if(assetId&&quote.input.project_id)this.projectAssets.get(quote.input.project_id)?.add(assetId)
       return { output_no:item.output_no, status:done?'SUCCEEDED':status === 'FAILED'?'FAILED':'CANCELLED',asset_id:assetId,charged_units:done?item.credit_units:0 }
     })
+    this.mediaRegistry.unpin(this.#references(quote.input),job.id,this.#linked)
     this.credits.settle(run.units,job.id,status)
     job.reserved_credit_units=0;job.charged_credit_units=done?quote.max_credit_units:0
     job.terminal_at=new Date(this.now()).toISOString();job.error_code=status === 'FAILED'?'INTERNAL_ERROR':null

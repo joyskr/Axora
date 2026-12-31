@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link,useSearchParams } from 'react-router-dom'
 import { getDemoWorkspace } from '../../api/workspace-session'
 import { failureNotice } from '../../api/client'
 import type { FailureNotice, Schemas } from '../../api/client'
@@ -150,7 +150,7 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
     if(t!=='upscale')setSize(t==='preview'?0:2)
   }
   function selectOutputForUpscale(id:string){setUpscaleSource(id);changeTier('upscale')}
-  function mediaLabel(m:Schemas['Media'],i:number){return m.origin==='UPLOAD'?'Sample '+(m.kind==='VIDEO'?'video':'reference image'):'Demo '+m.kind.toLowerCase()+' output '+i}
+  function mediaLabel(m:Schemas['Media'],i:number){return m.origin==='UPLOAD'?(m.expires_at?'Uploaded '+m.kind.toLowerCase()+' preview · '+m.id.slice(-6):'Sample '+(m.kind==='VIDEO'?'video':'reference image')):'Demo '+m.kind.toLowerCase()+' output '+i}
   async function requestQuote(e:FormEvent){
     e.preventDefault()
     if(!ctx||!canQuote||active)return
@@ -199,7 +199,7 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
         <div className="studio-tabs" aria-label="Studio mode">{(['simple','advanced'] as const).map(m=><button key={m} type="button" aria-pressed={mode===m} disabled={busy||active} onClick={()=>setMode(m)}>{statusLabel(m)}</button>)}</div>
         <form onSubmit={e=>void requestQuote(e)}>
           <fieldset disabled={busy||active}>
-            <legend className="studio-label">Workflow</legend>
+            <legend className="studio-label">Workflow</legend><Link className="public-inline-link" to="/library">Add or manage reference previews</Link>
             <label>Project (optional)<select value={project} onChange={e=>setProject(e.target.value)}><option value="">Personal library only</option>{ctx.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <div className="studio-tabs">{types.map(t=><button type="button" key={t} aria-pressed={type===t} onClick={()=>changeType(t)}>{labels[t]}</button>)}</div>
             {!textOnly&&<label>{type==='VIDEO_TO_VIDEO'?'Source video':'Source image'}<select value={source} required onChange={e=>setSource(e.target.value)}><option value="">Select a sample source</option>{sourceItems.map((m,i)=><option key={m.id} value={m.id}>{mediaLabel(m,i)}</option>)}</select></label>}
