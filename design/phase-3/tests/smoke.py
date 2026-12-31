@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 Path("/tmp/axora-preview-shots").mkdir(parents=True,exist_ok=True)
 BASE=os.getenv("AXORA_PREVIEW_URL","http://127.0.0.1:8765")
-ROUTES=["","features","pricing","help","login","signup","legal","app","studio/image","studio/video","upscale","projects","project/p1","library","favorites","history","presets","billing","settings","admin","admin/jobs","admin/workers","admin/users","admin/models","admin/pricing","admin/subscriptions","admin/payments","admin/storage","admin/moderation","admin/flags","admin/analytics","admin/audit"]
+ROUTES=["","features","pricing","help","login","signup","legal","app","studio/image","studio/video","upscale","projects","project/p1","library","favorites","history","presets","billing","settings","admin","admin/jobs","admin/workers","admin/users","admin/access","admin/models","admin/pricing","admin/subscriptions","admin/payments","admin/storage","admin/deletions","admin/moderation","admin/flags","admin/analytics","admin/audit"]
 def visit(page,r):
     page.goto(BASE+"/#/"+r)
     page.wait_for_function("r => location.hash === '#/'+r",arg=r)
