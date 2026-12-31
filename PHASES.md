@@ -50,7 +50,7 @@
 - [ ] D-091 visual preview reviewed by owner; refinements if needed.
 - [x] [D-092 — Adaptive Cyber Hybrid Color Palette & Theme System](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) approved; current palette matches the deployed prototype.
 - [x] [D-093 — Adaptive Hybrid Typography & Component Styling](docs/decisions/D-093-adaptive-hybrid-typography-components.md) approved; existing CSS verified (font packaging/full accessibility testing pending).
-- [ ] Navigation and responsive page layouts approved.
+- [x] [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) approved; existing prototype direction verified (full responsive/accessibility audit pending).
 - [ ] Public site, studio, project/media workspace, account/billing and admin designs approved.
 - [ ] Full responsive and accessibility verification.
 - [ ] Consolidated design approval and integration.
@@ -103,5 +103,7 @@
 | 2026-12-30 | D-092 palette approval | [D-092](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) · [live preview](https://axora-ui-preview.netlify.app/) | Existing core tokens verified against stylesheet; dark/light/system retained. Documentation-only, no redeploy; complete accessibility audit and remaining design decisions pending. |
 
 | 2026-12-31 | D-093 typography and component approval | [D-093](docs/decisions/D-093-adaptive-hybrid-typography-components.md) · [current UI](https://axora-ui-preview.netlify.app/) | Existing stylesheet static verification; documentation only. Inter is preferred but is not bundled; complete accessibility and packaged font validation remain pending. |
+
+| 2026-12-31 | D-094 navigation and responsive layout approval | [D-094 — Adaptive Hybrid Navigation & Responsive Layout](docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md) · [current UI](https://axora-ui-preview.netlify.app/) | Static source verification of existing responsive layout; docs only, no redeploy. Full responsive and accessibility audit remains pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
