@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import type { FailureNotice, Schemas } from '../../api/client'
-import type { createMockApi } from '../../api/mock'
 
 type Snapshot = {
   organization: Schemas['Organization']
@@ -22,7 +21,6 @@ function displayCredits(units: number): string {
 
 export function MockWorkspacePanel() {
   const [view, setView] = useState<View>({ status: 'idle' })
-  const mock = useRef<ReturnType<typeof createMockApi> | null>(null)
   const busy = useRef(false)
   async function load() {
     if (busy.current) return
@@ -30,12 +28,9 @@ export function MockWorkspacePanel() {
     setView({ status: 'loading' })
     try {
       // Load validators only when the user requests the development fixture.
-      const { createMockApi, demoLogin } = await import('../../api/mock')
-      mock.current = createMockApi()
-      const { api, session } = mock.current
-      const auth = await session.login(demoLogin)
-      if (auth.status !== 'authenticated') throw new Error('Demo workspace session unavailable')
-      const path = { org_id: auth.session.organization.id }
+      const { getDemoWorkspace } = await import('../../api/workspace-session')
+      const { api, org } = await getDemoWorkspace()
+      const path = { org_id: org }
       const [organization, balance, storage, models, jobs, projects, library] = await Promise.all([
         api.call('getOrganization', { path }), api.call('getCreditBalance', { path }),
         api.call('getStorageUsage', { path }), api.call('listModels', { path }),
@@ -43,7 +38,6 @@ export function MockWorkspacePanel() {
       ])
       setView({ status: 'ready', data: { organization, balance, storage, models: models.items, jobCount: jobs.items.length, projectCount: projects.items.length, libraryCount: library.items.length } })
     } catch (error) {
-      mock.current = null
       try {
         const { failureNotice } = await import('../../api/client')
         setView({ status: 'error', notice: failureNotice(error) })
@@ -57,11 +51,10 @@ export function MockWorkspacePanel() {
     busy.current = true
     setView({ status: 'loading' })
     try {
-      await mock.current?.session.logout()
-      mock.current = null
+      const { clearDemoWorkspace }=await import('../../api/workspace-session')
+      await clearDemoWorkspace()
       setView({ status: 'idle' })
     } catch (error) {
-      mock.current = null
       const { failureNotice } = await import('../../api/client')
       setView({ status: 'error', notice: failureNotice(error) })
     } finally { busy.current = false }
@@ -69,7 +62,7 @@ export function MockWorkspacePanel() {
 
   return <section className="panel mock-workspace" aria-labelledby="demo-workspace-title" aria-busy={view.status === 'loading'}>
     <h2 id="demo-workspace-title">Demo workspace data</h2>
-    <p>Test the approved API contract with synthetic data. No real account, credits, files or GPU activity.</p>
+    <p>Test the approved API contract with synthetic data. No real account, credits, files or GPU activity. Clearing this session removes all demo projects, jobs and media.</p>
     {view.status === 'ready' ? <>
       <div role="status" className="mock-status">Loaded {view.data.organization.name} from the mock adapter.</div>
       <dl className="mock-metrics">

@@ -9,6 +9,8 @@ const mockOperations = [
   'listOrganizations', 'getOrganization', 'listModels', 'getModel', 'getCreditBalance', 'getStorageUsage',
   'listGenerations', 'listProjects', 'listLibrary', 'listMedia', 'listFavorites', 'listPresets',
   'quoteGeneration', 'submitGeneration', 'getGeneration', 'cancelGeneration', 'getMedia',
+  'createProject','getProject','renameProject','deleteProject','listProjectAssets','linkProjectAsset','unlinkProjectAsset',
+  'favoriteMedia','unfavoriteMedia','saveLibrary','unsaveLibrary','createPreset','updatePreset','deletePreset',
 ] as const satisfies readonly BrowserOperation[]
 export const implementedMockOperations: readonly BrowserOperation[] = Object.freeze(mockOperations)
 
@@ -27,6 +29,8 @@ export class FixtureTransport implements MockTransport {
   #requireMfa: boolean
   #unavailable: boolean
   #generation: GenerationMock
+  #presets = new Map<string,Schemas['Preset']>()
+  #workspaceReplays = new Map<string,{fingerprint:string;response:MockResponse}>()
   constructor(options: MockOptions = {}) {
     this.#now = options.now ?? Date.now
     this.#requireMfa = options.requireMfa ?? false
@@ -118,8 +122,57 @@ export class FixtureTransport implements MockTransport {
         const media = this.#generation.getMedia(input.path?.asset_id ?? '')
         return media ? success(media) : this.#error(404,'NOT_FOUND','Demo asset not found')
       }
-      case 'listProjects': case 'listLibrary': case 'listFavorites': case 'listPresets':
-        return page([])
+      case 'listProjects': return page([...this.#generation.projects.values()])
+      case 'listLibrary': return page(this.#generation.media().filter(m=>m.saved))
+      case 'listFavorites': return page(this.#generation.media().filter(m=>m.favorite))
+      case 'listPresets': return page([...this.#presets.values()])
+      case 'createProject': case 'linkProjectAsset': {
+        const key=operation+':'+input.headers?.['Idempotency-Key'],fingerprint=JSON.stringify([input.path,input.body]),prior=this.#workspaceReplays.get(key)
+        if(prior)return prior.fingerprint===fingerprint?structuredClone(prior.response):this.#error(409,'IDEMPOTENCY_CONFLICT','Demo key already used')
+        let result:MockResponse
+        if(operation==='createProject'){
+          const name=(input.body as Schemas['ProjectWrite']).name.trim()
+          if(!name)return this.#error(422,'VALIDATION_FAILED','Project name required')
+          const project={id:fixtureId(this.#requestCount++),name,created_at:new Date(this.#now()).toISOString()}
+          this.#generation.projects.set(project.id,project);this.#generation.projectAssets.set(project.id,new Set())
+          result=success(project)
+        }else{
+          const assets=this.#generation.projectAssets.get(input.path?.project_id??''),id=(input.body as Schemas['AssetLink']).asset_id
+          if(!assets||!this.#generation.getMedia(id))return this.#error(404,'NOT_FOUND','Project or active media unavailable')
+          assets.add(id);result=success()
+        }
+        this.#workspaceReplays.set(key,{fingerprint,response:structuredClone(result)})
+        return result
+      }
+      case 'getProject': case 'renameProject': case 'deleteProject': case 'listProjectAssets': case 'unlinkProjectAsset': {
+        const id=input.path?.project_id??'',project=this.#generation.projects.get(id),assets=this.#generation.projectAssets.get(id)
+        if(!project||!assets)return this.#error(404,'NOT_FOUND','Demo project not found')
+        if(operation==='getProject')return success(project)
+        if(operation==='renameProject'){
+          const name=(input.body as Schemas['ProjectWrite']).name.trim()
+          if(!name)return this.#error(422,'VALIDATION_FAILED','Project name required')
+          project.name=name;return success(project)
+        }
+        if(operation==='deleteProject'){
+          if(this.#generation.isProjectBusy(id))return this.#error(409,'STATE_CONFLICT','Wait for the active demo project job')
+          this.#generation.projects.delete(id);this.#generation.projectAssets.delete(id);return success()
+        }
+        if(operation==='listProjectAssets')return page(this.#generation.media().filter(m=>assets.has(m.id)))
+        assets.delete(input.path?.asset_id??'');return success()
+      }
+      case 'favoriteMedia': case 'unfavoriteMedia': case 'saveLibrary': case 'unsaveLibrary': {
+        const flag=operation==='favoriteMedia'||operation==='unfavoriteMedia'?'favorite':'saved'
+        return this.#generation.setMediaFlag(input.path?.asset_id??'',flag,operation==='favoriteMedia'||operation==='saveLibrary')?success():this.#error(404,'NOT_FOUND','Active demo media unavailable')
+      }
+      case 'createPreset': case 'updatePreset': case 'deletePreset': {
+        const id=input.path?.preset_id??''
+        if(operation!=='createPreset'&&!this.#presets.has(id))return this.#error(404,'NOT_FOUND','Demo preset not found')
+        if(operation==='deletePreset'){this.#presets.delete(id);return success()}
+        const body=input.body as Schemas['PresetWrite']
+        if(!body.name.trim())return this.#error(422,'VALIDATION_FAILED','Preset name required')
+        const preset={id:operation==='createPreset'?fixtureId(this.#requestCount++):id,name:body.name.trim(),settings:structuredClone(body.settings)}
+        this.#presets.set(preset.id,preset);return success(preset)
+      }
       default: throw new MockNotImplemented(operation)
     }
   }

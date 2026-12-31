@@ -178,7 +178,7 @@ describe('mock-only session and scoped fixture adapter', () => {
     }
     expect((await api.call('listMedia', { path })).items).toHaveLength(2)
     await expect(api.call('listPlans', { path })).rejects.toBeInstanceOf(MockNotImplemented)
-    expect(implementedMockOperations).toHaveLength(24)
+    expect(implementedMockOperations).toHaveLength(38)
   })
   it('presents sanitized errors and explicit temporary unavailable state', async () => {
     const { session } = createMockApi({ unavailable: true })

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createMockApi, demoLogin } from '../../api/mock'
+import { useSearchParams } from 'react-router-dom'
+import { getDemoWorkspace } from '../../api/workspace-session'
 import { failureNotice } from '../../api/client'
 import type { FailureNotice, Schemas } from '../../api/client'
 import { terminalJob } from '../../api/generation-mock'
@@ -18,12 +19,15 @@ type VideoTier = 'preview' | 'full' | 'upscale'
 const labels: Record<StudioType,string> = {TEXT_TO_IMAGE:'Text to image',IMAGE_TO_IMAGE:'Image to image',IMAGE_UPSCALE:'Image upscale',TEXT_TO_VIDEO:'Text to video',IMAGE_TO_VIDEO:'Image to video',VIDEO_TO_VIDEO:'Video to video'}
 const credits = (n: number) => new Intl.NumberFormat('en-IN',{ maximumFractionDigits:3 }).format(n/1000)
 const statusLabel = (s: string) => s.toLowerCase().replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())
-type Context = { client: ReturnType<typeof createMockApi>; org: string; models: Schemas['Model'][]; media: Schemas['Media'][]; balance: Schemas['Balance'] }
+type Context = { client: Awaited<ReturnType<typeof getDemoWorkspace>>; org: string; models: Schemas['Model'][]; media: Schemas['Media'][]; projects: Schemas['Project'][]; balance: Schemas['Balance'] }
 type LockedQuote = { value: Schemas['Quote']; fingerprint: string; key: string }
 type Parameter = { type: string; minimum?: number; maximum?: number; default?: number | string; enum?: string[] }
 const examples = [hero,product,alpine]
 
 export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initialType?: StudioType }) {
+  const [search]=useSearchParams()
+  const [project,setProject]=useState('')
+  const initialSearch=useRef(new URLSearchParams(search))
   const video=isVideoType(initialType)
   const types=video?videoTypes:imageTypes
   const [tier,setTier]=useState<VideoTier>('preview')
@@ -62,17 +66,24 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
     let live=true
     async function load(){
       try{
-        const client=createMockApi()
-        const state=await client.session.login(demoLogin)
-        if(state.status!=='authenticated')throw Error('Demo unavailable')
-        const org=state.session.organization.id,path={org_id:org}
-        const [models,media,balance]=await Promise.all([client.api.call('listModels',{path}),client.api.call('listMedia',{path}),client.api.call('getCreditBalance',{path})])
-        if(live)setCtx({client,org,models:models.items,media:media.items,balance})
+        const client=await getDemoWorkspace(),org=client.org,path={org_id:org}
+        const [models,media,balance,projects,presets]=await Promise.all([client.api.call('listModels',{path}),client.api.call('listMedia',{path,query:{limit:100}}),client.api.call('getCreditBalance',{path}),client.api.call('listProjects',{path,query:{limit:100}}),client.api.call('listPresets',{path,query:{limit:100}})])
+        if(live){
+          setCtx({client,org,models:models.items,media:media.items,projects:projects.items,balance})
+          const q=initialSearch.current,asset=media.items.find(a=>a.id===q.get('source')),p=projects.items.find(a=>a.id===q.get('project')),preset=presets.items.find(a=>a.id===q.get('preset'))
+          if(p)setProject(p.id)
+          if(q.get('project')&&!p)setNotice({kind:'validation',message:'Selected demo project is unavailable. Choose a project or personal library.'})
+          if(preset&&typeof preset.settings.prompt==='string')setPrompt(preset.settings.prompt)
+          if(asset&&video&&asset.kind==='VIDEO'&&q.get('workflow')==='upscale'){setTier('upscale');setUpscaleSource(asset.id)}
+          else if(asset&&video){setType(asset.kind==='VIDEO'?'VIDEO_TO_VIDEO':'IMAGE_TO_VIDEO');setSource(asset.id)}
+          else if(asset&&asset.kind==='IMAGE'){setType(initialType==='IMAGE_UPSCALE'?'IMAGE_UPSCALE':'IMAGE_TO_IMAGE');setSource(asset.id)}
+          else if(q.get('source')){if(video&&q.get('workflow')==='upscale')setTier('upscale');else setType(video?(q.get('workflow')==='video'?'VIDEO_TO_VIDEO':'IMAGE_TO_VIDEO'):initialType==='IMAGE_UPSCALE'?'IMAGE_UPSCALE':'IMAGE_TO_IMAGE');setNotice({kind:'validation',message:'Selected demo source is unavailable. Choose an active source.'})}
+        }
       }catch(e){if(live)setNotice(failureNotice(e))}
     }
     void load()
     return ()=>{live=false}
-  },[reload])
+  },[reload,video,initialType])
   const model=ctx?.models.find(m=>m.available && m.capabilities.some(c=>c.generation_type===type))
   const capability=model?.capabilities.find(c=>c.generation_type===type)
   const maxCount=funding==='PROMOTIONAL'?1:(capability?.max_outputs??1)
@@ -84,6 +95,7 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
   const videoMedia=ctx?.media.filter(m=>m.kind==='VIDEO')??[]
   const sourceItems=type==='VIDEO_TO_VIDEO'?videoMedia:imageMedia
   const input: Schemas['GenerationInput']={
+    ...(project?{project_id:project}:{}),
     generation_type:type,funding_class:funding,selection_mode:mode==='advanced'&&selection==='MANUAL'?'MANUAL':'AUTO',
     ...(mode==='advanced'&&selection==='MANUAL'&&model?{model_version_id:model.version_id}:{}),
     ...(type!=='IMAGE_UPSCALE'?{prompt:prompt.trim()}:{}),
@@ -114,7 +126,7 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
     async function poll(){
       try{
         const current=await client.api.call('getGeneration',{path:{org_id:org,job_id:jobId!}})
-        const [balance,media]=await Promise.all([client.api.call('getCreditBalance',{path:{org_id:org}}),client.api.call('listMedia',{path:{org_id:org}})])
+        const [balance,media]=await Promise.all([client.api.call('getCreditBalance',{path:{org_id:org}}),client.api.call('listMedia',{path:{org_id:org},query:{limit:100}})])
         if(!live)return
         setJob(prev=>prev?.id===current.id&&prev.revision>current.revision?prev:current)
         setCtx(prev=>prev?{...prev,balance,media:media.items}:prev)
@@ -188,6 +200,7 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
         <form onSubmit={e=>void requestQuote(e)}>
           <fieldset disabled={busy||active}>
             <legend className="studio-label">Workflow</legend>
+            <label>Project (optional)<select value={project} onChange={e=>setProject(e.target.value)}><option value="">Personal library only</option>{ctx.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <div className="studio-tabs">{types.map(t=><button type="button" key={t} aria-pressed={type===t} onClick={()=>changeType(t)}>{labels[t]}</button>)}</div>
             {!textOnly&&<label>{type==='VIDEO_TO_VIDEO'?'Source video':'Source image'}<select value={source} required onChange={e=>setSource(e.target.value)}><option value="">Select a sample source</option>{sourceItems.map((m,i)=><option key={m.id} value={m.id}>{mediaLabel(m,i)}</option>)}</select></label>}
             {type!=='IMAGE_UPSCALE'&&<><label>Prompt<textarea aria-label="Prompt" required maxLength={20000} value={prompt} placeholder="Describe your visual idea…" onChange={e=>setPrompt(e.target.value)} rows={5}/></label>
@@ -223,7 +236,7 @@ export default function ImageStudio({ initialType = 'TEXT_TO_IMAGE' }: { initial
           {job.charged_credit_units!==null&&<p>Final demo charge: {credits(job.charged_credit_units)} credits.</p>}
           {active&&<div className="studio-placeholder">Mock job is running. No actual model or GPU is being used.</div>}
         </>:<div className="studio-placeholder"><img src={video?drive:hero} alt="Illustrative creative workspace sample"/><p>Request a quote and generate a sample preview.</p></div>}
-        <p className="studio-muted">{video?'Storyboard shown is an existing illustrative image, not a playable or generated video.':'Images shown are existing illustrative assets, not generated or upscaled by a model.'} Demo state resets on leaving this studio; persistent projects and media integration come later.</p>
+        <p className="studio-muted">{video?'Storyboard shown is an existing illustrative image, not a playable or generated video.':'Images shown are existing illustrative assets, not generated or upscaled by a model.'} Demo media, jobs and credits are shared across this workspace until reload or clear; real persistence comes later.</p>
       </div>
     </div>}
   </section>

@@ -101,3 +101,23 @@ p{color:var(--muted);margin-top:.6rem}img{max-width:100%;display:block}
 .studio-source-details{padding:.75rem;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
 .studio-source-details small{font-size:.75rem;color:var(--muted)}
 .studio-upscale-action{display:flex;margin:0 .6rem .6rem!important}
+
+/* Phase 4 shared workspace */
+.workspace-form{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-block:16px}
+.workspace-form label,.media-assignment label{display:grid;gap:6px;flex:1 1 190px;min-width:0;font-weight:600}
+.workspace-form input,.workspace-form select,.workspace-form textarea,.media-assignment select{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;width:100%;min-width:0}
+.workspace-form textarea{min-height:90px;resize:vertical}
+.preset-form label{flex-basis:100%}
+.workspace-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin-block:16px}
+.media-card{display:flex;flex-direction:column;gap:10px;min-width:0;overflow-wrap:anywhere}
+.media-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.media-card h3,.media-card p{margin:0}
+.media-id{font-size:.8rem;overflow-wrap:anywhere}
+.media-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.media-actions .secondary{font-size:.85rem}
+.media-assignment{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.history-card{margin-block:12px;overflow-wrap:anywhere}
+@media(max-width:480px){.workspace-form{align-items:stretch;flex-direction:column}.workspace-form label{flex:0 0 auto}.media-actions>*{max-width:100%;white-space:normal}}
+.workspace-form .secondary,.media-actions .secondary,.media-assignment .secondary{margin-top:0}
+.workspace-form input:focus-visible,.workspace-form textarea:focus-visible,.workspace-form select:focus-visible,.media-assignment select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.workspace-form button:disabled,.media-card button:disabled,.history-card button:disabled{opacity:.55;cursor:not-allowed}

@@ -16,6 +16,8 @@ export const terminalJob = (job: Job) => ['COMPLETED','PARTIALLY_COMPLETED','FAI
 export class GenerationMock {
   #balance = structuredClone(fixtureBalance)
   #quotes = new Map<string, Quote>()
+  readonly projects = new Map<string, Schemas['Project']>()
+  readonly projectAssets = new Map<string, Set<string>>()
   #used = new Set<string>()
   #runs = new Map<string, Run>()
   #media = new Map<string, Schemas['Media']>([[sourceMedia.id, structuredClone(sourceMedia)],[videoSourceMedia.id, structuredClone(videoSourceMedia)]])
@@ -28,6 +30,14 @@ export class GenerationMock {
   }
   media() { this.advance(); return [...this.#media.values()].filter(m => this.#availableMedia(m.id)) }
   getMedia(id: string) { this.advance(); return this.#availableMedia(id) }
+  setMediaFlag(id:string,flag:'favorite'|'saved',value:boolean) {
+    this.advance()
+    const media=this.#availableMedia(id)
+    if(!media)return false
+    media[flag]=value
+    return true
+  }
+  isProjectBusy(id:string) { this.advance();return [...this.#runs.values()].some(r=>!terminalJob(r.job)&&r.quote.input.project_id===id) }
   #reserve(funding: Schemas['FundingClass'], amount: number): Units | Failure {
     const b = this.#balance
     if ((funding === 'PROMOTIONAL' ? b.promotional_available_units : b.paid_available_units) < amount) return failure(409,'INSUFFICIENT_CREDITS','Insufficient demo balance')
@@ -49,7 +59,7 @@ export class GenerationMock {
   }
   storage(): Schemas['StorageUsage'] {
     this.advance()
-    const used = [...this.#media.values()].filter(m => m.origin === 'GENERATED' && this.#availableMedia(m.id)).reduce((n,m)=>n+m.size_bytes,0)
+    const used = [...this.#media.values()].filter(m => (m.origin === 'GENERATED' || m.saved || [...this.projectAssets.values()].some(ids=>ids.has(m.id))) && this.#availableMedia(m.id)).reduce((n,m)=>n+m.size_bytes,0)
     const reserved = [...this.#runs.values()].filter(r=>!terminalJob(r.job)).reduce((n,r)=>n+r.quote.estimated_storage_bytes,0)
     return {...fixtureStorage,used_bytes:used,reserved_bytes:reserved,over_quota:used+reserved>fixtureStorage.quota_bytes}
   }
@@ -63,7 +73,7 @@ export class GenerationMock {
     const capability = model?.capabilities.find(c => c.generation_type === input.generation_type)
     if (!capability || !model) return failure(409,'MODEL_UNAVAILABLE','No matching demo capability')
     if (input.output_count > capability.max_outputs) return failure(409,'BULK_NOT_ALLOWED','Output count exceeds demo capability')
-    if (input.project_id) return failure(422,'UNSUPPORTED_PARAMETER','Project integration pending')
+    if (input.project_id && !this.projects.has(input.project_id)) return failure(404,'NOT_FOUND','Demo project not found')
     if (!video && (input.duration_ms || input.first_frame_asset_id || input.last_frame_asset_id)) return failure(422,'UNSUPPORTED_PARAMETER','Unsupported image fixture input')
     const upscale = input.generation_type === 'IMAGE_UPSCALE'
     if (!upscale && !input.prompt?.trim()) return failure(422,'VALIDATION_FAILED','Prompt required')
@@ -106,6 +116,7 @@ export class GenerationMock {
     if (!quote) return failure(404,'NOT_FOUND','Demo quote not found')
     if (this.#used.has(quote.id)) return failure(409,'QUOTE_USED','Quote already submitted')
     if (Date.parse(quote.expires_at) <= this.now()) return failure(409,'QUOTE_EXPIRED','Demo quote expired')
+    if (quote.input.project_id && !this.projects.has(quote.input.project_id)) return failure(409,'STATE_CONFLICT','Demo project no longer exists')
     if ([quote.input.source_asset_id,quote.input.first_frame_asset_id,quote.input.last_frame_asset_id, ...(quote.input.reference_asset_ids ?? [])].some(id => id && !this.#availableMedia(id))) return failure(409,'STATE_CONFLICT','Demo source expired')
     if ([...this.#runs.values()].some(r => !terminalJob(r.job))) return failure(409,'CONCURRENCY_LIMIT','One demo job at a time')
     const storage=this.storage()
@@ -158,7 +169,8 @@ export class GenerationMock {
       const assetId = done ? this.nextId() : null
       if (assetId) this.#media.set(assetId,{ id: assetId, kind:isVideoType(quote.input.generation_type)?'VIDEO':'IMAGE', origin:'GENERATED',status:'ACTIVE', size_bytes:quote.estimated_storage_bytes/quote.input.output_count,
         expires_at: quote.retention_seconds === null ? null : new Date(this.now()+quote.retention_seconds*1000).toISOString(),
-        created_at:new Date(this.now()).toISOString(), favorite:false,saved:false })
+        created_at:new Date(this.now()).toISOString(), favorite:false,saved:true })
+      if(assetId&&quote.input.project_id)this.projectAssets.get(quote.input.project_id)?.add(assetId)
       return { output_no:item.output_no, status:done?'SUCCEEDED':status === 'FAILED'?'FAILED':'CANCELLED',asset_id:assetId,charged_units:done?item.credit_units:0 }
     })
     this.#settle(run,!done)
