@@ -26,4 +26,4 @@ A — Top Navigation; B — Sidebar First; C — Adaptive Hybrid (approved).
 
 Existing [CSS](../../design/phase-3/prototype/styles.css) and [view/router source](../../design/phase-3/prototype/app.js) match the approved direction. [Live preview](https://axora-ui-preview.netlify.app/) remains the previous UI snapshot `d7664ac` / deploy `6b3553ed622644f714c9c61d`; no UI byte changes, new browser test or redeployment needed for this documentation lock. Preserve all approved product, architecture, database and API v1.0.0 baselines. No merge to develop/main before consolidated Phase 3 approval.
 
-Next: D-095 — Public Website Design.
+[D-095 — Public Website Design](D-095-cinematic-product-hybrid-public-website.md) subsequently approved; next D-096 — Creative Studio Design.
