@@ -55,7 +55,7 @@
 - [x] [D-096 — Adaptive Dual-Mode Creative Studio](docs/decisions/D-096-adaptive-dual-mode-creative-studio.md) approved; studio direction and three video workflows verified in existing source (actual inference and complete interaction/accessibility QA pending).
 - [x] [D-097 — Hybrid Project & Media Workspace](docs/decisions/D-097-hybrid-project-media-workspace.md) approved; current mock library flows refined with funding-specific expiry, corrected retention copy and source image upscale (real storage/access enforcement pending).
 - [x] [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) approved; modular billing and settings refinements implemented in mock-only prototype (production integration and full UI QA pending).
-- [ ] Admin design approved.
+- [x] [D-099 — Modular Operations Dashboard](docs/decisions/D-099-modular-operations-dashboard.md) approved; existing admin modules enhanced with access/security, deletion lifecycle and session-local review audit. 34 desktop/mobile routes and focused mock interactions passed; same Netlify preview redeployed.
 - [ ] Full responsive and accessibility verification.
 - [ ] Consolidated design approval and integration.
 
@@ -118,4 +118,4 @@
 
 | 2026-12-31 | D-098 account/billing design approval and D-097 refinements | [D-098 — Modular Account & Billing Dashboard](docs/decisions/D-098-modular-account-billing-dashboard.md) · [UI source](https://github.com/joyskr/Axora/commit/6f429a23f6752f9a076bc8651438353a3a813f2c) | D-091–D-097 source-level design audit; mock overview, renewal/credit expiry, usage, sample PDF, retention and image source actions updated. JS syntax, Node mock logic, parsed PDF and 32 desktop / 32 mobile route checks, video and account/workspace tests passed; mobile layout visually corrected and retested. Published Netlify deploy `6b35c6bde66aef38584a1e17`; live source hashes match. Full accessibility/production checks pending. |
 
-Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
+| 2026-12-31 | D-099 admin dashboard approval and UI refinements | [D-099](docs/decisions/D-099-modular-operations-dashboard.md) · [UI source](https://github.com/joyskr/Axora/commit/252b88cb7f83cb995f94e3377323db9c4829469b) · [live admin](https://axora-ui-preview.netlify.app/#/admin) | 15 admin / 34 total routes, scoped mock review, deletion, finalization, audit and responsive filter. 34 desktop + 34 mobile route checks, focused admin, account/video regressions and static checks passed; Netlify deploy `6b35cdbae2484a9f3f25c382` current, live JS/CSS hashes match. Full QA and owner consolidated review pending. |\n\nUpdate this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
