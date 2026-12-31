@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { PublicLayout, WorkspaceLayout } from './components/Layout'
 import { FoundationPage, Landing, WorkspaceOverview } from './features/pages'
+import { AuthPage, HelpPage, LegalPage, NotFoundPage, PricingPage, ToolsPage } from './features/public/PublicPages'
 import { adminNavigation, workspaceNavigation } from './lib/navigation'
 
 const Projects = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Projects})))
@@ -18,13 +19,13 @@ export function App() {
   return <Routes>
     <Route element={<PublicLayout />}>
       <Route index element={<Landing />} />
-      <Route path="/features" element={<FoundationPage title="Creative tools" description="Image, video and project workflows." />} />
-      <Route path="/pricing" element={<FoundationPage title="Plans & credits" description="Commercial amounts and entitlements have not been validated." />} />
-      <Route path="/help" element={<FoundationPage title="Help" description="Guidance and policy screens are planned." />} />
-      <Route path="/legal" element={<FoundationPage title="Privacy & terms" description="Final commercial legal documents are pending approval." />} />
-      <Route path="/login" element={<FoundationPage title="Sign in" description="Real authentication will be implemented in a later phase." />} />
-      <Route path="/signup" element={<FoundationPage title="Create account" description="Registration is not connected." />} />
-      <Route path="*" element={<FoundationPage title="Page not found" description="The requested route is not available." back="/" />} />
+      <Route path="/features" element={<ToolsPage />} />
+      <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/help" element={<HelpPage />} />
+      <Route path="/legal" element={<LegalPage />} />
+      <Route path="/login" element={<AuthPage key="login" />} />
+      <Route path="/signup" element={<AuthPage key="signup" signup />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Route>
     <Route element={<WorkspaceLayout />}>
       <Route path="/app" element={<WorkspaceOverview />} />

@@ -162,3 +162,40 @@ p{color:var(--muted);margin-top:.6rem}img{max-width:100%;display:block}
 .admin-stage-form label{flex:0 0 auto}
 .admin-review .actions{justify-content:space-between;flex-wrap:wrap}
 @media(max-width:480px){.admin-page .admin-top>*{flex:1 1 auto}.admin-page .billing-metrics{grid-template-columns:minmax(0,1fr)}}
+
+/* Phase 4 public website — approved cinematic product hybrid */
+.public-account-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.public-account-actions .secondary,.public-account-actions .primary{font-size:.82rem}
+.public-page{max-width:1200px;min-height:58vh;margin:0 auto;padding:3rem 1.5rem}
+.public-heading{margin-bottom:2rem;max-width:760px}.public-heading p{font-size:1.05rem}
+.public-card-grid,.public-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.15rem 0}
+.dual-grid,.public-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.public-card-grid .panel{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem}
+.public-kicker{font-size:.8rem;color:var(--accent);font-weight:650;margin:0 0 .3rem}
+.access-card h3{font-size:1.45rem}
+.public-features{list-style:disc;padding-left:1.25rem;margin-top:.85rem;color:var(--text);font-size:.9rem;line-height:1.55}
+.public-features li+li{margin-top:.5rem}.public-features li::marker{color:var(--accent)}
+.public-tool-grid figure,.auth-art{margin:0}.public-tool-grid figcaption,.auth-art figcaption{padding:.5rem .9rem;color:var(--muted);font-size:.8rem;background:var(--panel)}
+.public-tool-grid .feature-card img{aspect-ratio:2.05}
+.public-section{margin:2.5rem 0}
+.public-note{background:var(--panel);border:1px solid var(--line);padding:.85rem 1rem;border-radius:9px;font-size:.9rem;color:var(--muted);margin-top:1rem}
+.public-cta{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:1.5rem}
+.public-cta .secondary{margin-top:0}.public-inline-link{color:var(--accent);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.public-card-grid .public-inline-link{margin-top:.75rem}
+.public-mode-section{border-top:1px solid var(--line)}
+.public-help-filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end;gap:1rem}
+.public-help-filter label,.auth-form label{font-size:.9rem;font-weight:650;display:grid;gap:.45rem;min-width:0}
+.public-help-filter input,.public-help-filter select,.auth-form input:not([type=checkbox]){width:100%;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:.65rem;min-height:44px}
+.public-help-filter input:focus-visible,.public-help-filter select:focus-visible,.auth-form input:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.public-help-filter .secondary{margin-top:0}
+.public-faq{display:grid;gap:.65rem;margin-top:1rem}.public-faq summary{cursor:pointer;font-weight:650;min-height:26px;outline-offset:3px}
+.public-faq details[open]>summary{color:var(--accent)}.public-faq details p{margin-top:.85rem}
+.policy-page .panel{margin-block:1rem}
+.auth-page{max-width:1050px}.auth-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:1.5rem;align-items:stretch}
+.auth-form{padding:clamp(1rem,3vw,2rem)}.auth-form form{display:grid;gap:1rem;margin:1rem 0}
+.auth-form .auth-check{display:flex;align-items:flex-start;gap:.6rem}.auth-check input{width:1.15rem;height:1.15rem;flex-shrink:0;accent-color:var(--primary);margin-top:.2rem}
+.auth-form button:disabled{opacity:.6;cursor:not-allowed}.auth-form input[readonly]{cursor:default}
+.auth-art{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.auth-art img{flex:1;min-height:0;height:0;width:100%;object-fit:cover;object-position:60% center}
+@media(max-width:900px){.public-bar .public-nav{order:3;flex-basis:100%;justify-content:center}.public-bar .public-account-actions{margin-left:auto}}
+@media(max-width:700px){.public-page{padding:1.8rem 1rem}.public-heading{margin-bottom:1.3rem}.public-card-grid,.public-tool-grid,.auth-layout,.public-help-filter{grid-template-columns:minmax(0,1fr)}.auth-art img{height:170px;flex:none}.public-cta>*{max-width:100%}.public-bar .public-nav{justify-content:flex-start}.public-account-actions{margin-left:0!important}.public-footer div{flex-wrap:wrap}.public-bar .public-account-actions{flex-basis:100%;justify-content:flex-start}}
+@media(max-width:400px){.public-bar .public-account-actions>*{flex:1}.public-cta .primary,.public-cta .secondary{width:100%}}

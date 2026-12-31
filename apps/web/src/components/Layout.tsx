@@ -36,12 +36,12 @@ export function PublicLayout() {
     <header className="public-header">
       <div className="public-bar"><Brand /><nav aria-label="Public navigation" className="public-nav">
         {publicNavigation.map(({ to, label }) => <NavLink to={to} key={to} end>{label}</NavLink>)}
-      </nav><ThemeControl /><Link className="primary compact" to="/app">Open workspace</Link></div>
+      </nav><ThemeControl /><div className="public-account-actions"><Link className="secondary compact" to="/login">Sign in</Link><Link className="primary compact" to="/signup">Create account</Link></div></div>
     </header>
     <DevelopmentNotice />
     <RouteFocus />
     <main id="main" tabIndex={-1}><Outlet /></main>
-    <footer className="public-footer"><Brand /><div><Link to="/legal">Policy preview</Link><Link to="/help">Help</Link></div></footer>
+    <footer className="public-footer"><Brand /><div><Link to="/legal">Policy preview</Link><Link to="/help">Help</Link><Link to="/login">Sign in</Link></div></footer>
   </>
 }
 
