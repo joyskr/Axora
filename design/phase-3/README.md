@@ -8,6 +8,8 @@ The current adaptive navigation and responsive layout direction is approved in [
 
 The public website direction is approved in [D-095](../../docs/decisions/D-095-cinematic-product-hybrid-public-website.md): cinematic landing plus clear tool, mode, workspace and access information, direct studio CTAs and public pricing/help/auth/policy pages. All current artwork and commercial/legal/auth information are illustrative; verified outputs, approved commercial details and final legal content are needed before launch.
 
+The creative studio direction is approved in [D-096](../../docs/decisions/D-096-adaptive-dual-mode-creative-studio.md): Simple/Advanced controls, capability-aware generation and separate source-based upscale with transparent cost, funding eligibility and job feedback. Existing three video pathways are retained. Actual control compatibility, temporal fidelity, pricing and production integration must be validated; the static prototype uses only synthetic jobs and still artwork.
+
 ## Review
 
 Run from the repo root:
