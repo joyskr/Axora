@@ -140,3 +140,25 @@ p{color:var(--muted);margin-top:.6rem}img{max-width:100%;display:block}
 .billing-page .theme-control{width:fit-content;margin-block:10px}
 .billing-page .actions{flex-wrap:wrap}
 @media(max-width:480px){.billing-tabs button{flex:1 1 42%}.billing-metrics{grid-template-columns:minmax(0,1fr)}.billing-table-wrap td,.billing-table-wrap th{padding:8px}}
+
+/* Phase 4 isolated operations dashboard */
+.admin-page .admin-group,.admin-page .admin-review,.admin-page>.panel{margin-block:14px}
+.admin-page .admin-top{margin-bottom:14px;flex-wrap:wrap}
+.admin-page .billing-table-wrap{outline-offset:3px}
+.admin-page .billing-table-wrap:focus-visible{outline:2px solid var(--focus)}
+.admin-page .billing-table-wrap td:nth-child(1){min-width:160px}
+.admin-page .billing-table-wrap td:nth-child(3){min-width:150px}
+.admin-page .billing-table-wrap td:nth-child(4){min-width:160px}
+.admin-record-id{display:block;margin-top:4px;color:var(--muted);overflow-wrap:anywhere;font-size:.75rem}
+.admin-status{display:inline-block;padding:3px 8px;border:1px solid var(--line);border-radius:7px;color:var(--accent);font-size:.8rem}
+.admin-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.admin-row-actions .secondary{margin:0}
+.admin-page button:disabled{opacity:.55;cursor:not-allowed}
+.admin-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:8px;margin-top:12px}
+.admin-details div{padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:0}
+.admin-details dt{color:var(--muted);font-size:.8rem}
+.admin-details dd{overflow-wrap:anywhere;font-size:.85rem}
+.admin-stage-form{align-items:stretch;flex-direction:column}
+.admin-stage-form label{flex:0 0 auto}
+.admin-review .actions{justify-content:space-between;flex-wrap:wrap}
+@media(max-width:480px){.admin-page .admin-top>*{flex:1 1 auto}.admin-page .billing-metrics{grid-template-columns:minmax(0,1fr)}}

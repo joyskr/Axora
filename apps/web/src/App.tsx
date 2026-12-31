@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { PublicLayout, WorkspaceLayout } from './components/Layout'
-import { AdminOverview, FoundationPage, Landing, WorkspaceOverview } from './features/pages'
+import { FoundationPage, Landing, WorkspaceOverview } from './features/pages'
 import { adminNavigation, workspaceNavigation } from './lib/navigation'
 
 const Projects = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Projects})))
@@ -11,6 +11,7 @@ const History = lazy(() => import('./features/workspace/WorkspacePages').then(m=
 const Presets = lazy(() => import('./features/workspace/WorkspacePages').then(m=>({default:m.Presets})))
 const BillingPage=lazy(()=>import('./features/billing/BillingPage'))
 const AccountPage=lazy(()=>import('./features/billing/AccountPage'))
+const AdminPage=lazy(()=>import('./features/admin/AdminPage'))
 const ImageStudio = lazy(() => import('./features/studio/ImageStudio'))
 
 export function App() {
@@ -42,9 +43,7 @@ export function App() {
       <Route path="/project/:projectId" element={<Suspense fallback={<h1>Project detail</h1>}><ProjectDetail/></Suspense>} />
     </Route>
     <Route element={<WorkspaceLayout admin />}>
-      <Route path="/admin" element={<AdminOverview />} />
-      {adminNavigation.filter(item => item.to !== '/admin').map(item =>
-        <Route key={item.to} path={item.to} element={<FoundationPage title={item.label} description="Design-only administrative route. No real accounts, financial data, GPU controls or privilege grants." back="/admin" />} />)}
+      {adminNavigation.map(item => <Route key={item.to} path={item.to} element={<Suspense fallback={<h1>{item.label}</h1>}><AdminPage key={item.to} route={item.to} title={item.label}/></Suspense>} />)}
     </Route>
   </Routes>
 }

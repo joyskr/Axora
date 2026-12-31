@@ -71,7 +71,7 @@ export class FixtureTransport implements MockTransport {
   async send(request: MockRequest): Promise<MockResponse> {
     validateMockRequest(request)
     const { operation, input } = request
-    if (!implementedMockOperations.includes(operation)) throw new MockNotImplemented(operation)
+    if (!implementedMockOperations.includes(operation) && !operation.startsWith('admin')) throw new MockNotImplemented(operation)
     if (this.#unavailable) return this.#error(503, 'TEMPORARILY_UNAVAILABLE', 'Synthetic service unavailable')
     const meta = operationMetadata(operation)
     if (meta.auth !== 'none') {
@@ -80,6 +80,7 @@ export class FixtureTransport implements MockTransport {
       if (meta.csrf && input.headers?.['X-CSRF-Token'] !== this.#session.csrf_token) return this.#error(403, 'FORBIDDEN', 'Demo CSRF binding rejected')
       if (input.path?.org_id && input.path.org_id !== this.#session.organization.id) return this.#error(403, 'FORBIDDEN', 'Demo organization scope rejected')
     }
+    if(operation.startsWith('admin'))return this.#error(403,'FORBIDDEN','Customer demo session has no platform role')
     const success = (body?: unknown) => this.#success(operation, body)
     const page = <T>(items: T[]) => {
       const result = this.#page(items, input)
