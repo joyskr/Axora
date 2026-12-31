@@ -3,7 +3,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), vm = requ
 const path = require("node:path");
 const src = fs.readFileSync(path.join(__dirname, "../prototype/app.js"),"utf8");
 const elements=new Map(); let blob, clicked=false;
-const getEl = selector => {if(!elements.has(selector))elements.set(selector,{dataset:{},classList:{toggle(){}},addEventListener(){},setAttribute(){},showModal(){this.open=true},close(){this.open=false},click(){clicked=true},remove(){},querySelectorAll(){return[]},querySelector(){return null}});return elements.get(selector)};
+const getEl = selector => {if(!elements.has(selector))elements.set(selector,{dataset:{},classList:{toggle(){}},addEventListener(){},setAttribute(){},removeAttribute(){},showModal(){this.open=true},close(){this.open=false},click(){clicked=true},remove(){},querySelectorAll(){return[]},querySelector(){return null}});return elements.get(selector)};
 const ctx=vm.createContext({console,Intl,Date,Math,Blob,setTimeout(){return 1},clearTimeout(){},matchMedia(){return{matches:false,addEventListener(){}}},localStorage:{getItem(){return null},setItem(){}},location:{hash:"#/billing"},window:{addEventListener(){},scrollTo(){}},document:{querySelector:getEl,querySelectorAll(){return[]},documentElement:{dataset:{}},addEventListener(){},createElement:getEl,body:{append(){}}},URL:{createObjectURL(b){blob=b;return "blob:demo"},revokeObjectURL(){}}});
 vm.runInContext(src,ctx);
 const ev=s=>vm.runInContext(s,ctx);
