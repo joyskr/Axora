@@ -49,7 +49,7 @@
 - [ ] Owner review and visual refinements.
 - [ ] D-091 visual preview reviewed by owner; refinements if needed.
 - [x] [D-092 — Adaptive Cyber Hybrid Color Palette & Theme System](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) approved; current palette matches the deployed prototype.
-- [ ] Typography and component styling approved.
+- [x] [D-093 — Adaptive Hybrid Typography & Component Styling](docs/decisions/D-093-adaptive-hybrid-typography-components.md) approved; existing CSS verified (font packaging/full accessibility testing pending).
 - [ ] Navigation and responsive page layouts approved.
 - [ ] Public site, studio, project/media workspace, account/billing and admin designs approved.
 - [ ] Full responsive and accessibility verification.
@@ -101,5 +101,7 @@
 | 2026-12-30 | Phase 3 video preview and upscale refinement | [Live Video Studio](https://axora-ui-preview.netlify.app/#/studio/video) · [UI source](https://github.com/joyskr/Axora/commit/d7664ac774c77cd489b3ace58af1bcc0823c9b04) | Three modes, source lineage, illustrative incremental quotes and Media Library actions. Desktop/narrow-screen browser smoke; live deploy `6b3553ed622644f714c9c61d` confirmed. Frozen API compatibility passed; no real video processing. |
 
 | 2026-12-30 | D-092 palette approval | [D-092](docs/decisions/D-092-adaptive-cyber-hybrid-palette.md) · [live preview](https://axora-ui-preview.netlify.app/) | Existing core tokens verified against stylesheet; dark/light/system retained. Documentation-only, no redeploy; complete accessibility audit and remaining design decisions pending. |
+
+| 2026-12-31 | D-093 typography and component approval | [D-093](docs/decisions/D-093-adaptive-hybrid-typography-components.md) · [current UI](https://axora-ui-preview.netlify.app/) | Existing stylesheet static verification; documentation only. Inter is preferred but is not bundled; complete accessibility and packaged font validation remain pending. |
 
 Update this log and both project docs **after each approved completed task**; never tick unfinished or mock-only production milestones.
