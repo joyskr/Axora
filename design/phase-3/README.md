@@ -4,6 +4,8 @@ The owner requested a complete navigable design before finalizing exact visual d
 
 The approved color tokens are already implemented in the deployed UI; no visual code change or redeploy was required for D-092. Full accessibility validation remains pending.
 
+The current adaptive navigation and responsive layout direction is approved in [D-094](../../docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md); public top nav, dedicated workspace/admin menus, mobile drawer, split desktop studio, preview-first narrow layout and localized table scrolling are already present. Exact breakpoints are prototype references, not immutable production specifications. Full responsive and keyboard/accessibility audit remains pending.
+
 ## Review
 
 Run from the repo root:
