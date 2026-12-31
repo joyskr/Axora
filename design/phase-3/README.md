@@ -6,6 +6,8 @@ The approved color tokens are already implemented in the deployed UI; no visual 
 
 The current adaptive navigation and responsive layout direction is approved in [D-094](../../docs/decisions/D-094-adaptive-hybrid-navigation-responsive-layout.md); public top nav, dedicated workspace/admin menus, mobile drawer, split desktop studio, preview-first narrow layout and localized table scrolling are already present. Exact breakpoints are prototype references, not immutable production specifications. Full responsive and keyboard/accessibility audit remains pending.
 
+The public website direction is approved in [D-095](../../docs/decisions/D-095-cinematic-product-hybrid-public-website.md): cinematic landing plus clear tool, mode, workspace and access information, direct studio CTAs and public pricing/help/auth/policy pages. All current artwork and commercial/legal/auth information are illustrative; verified outputs, approved commercial details and final legal content are needed before launch.
+
 ## Review
 
 Run from the repo root:
