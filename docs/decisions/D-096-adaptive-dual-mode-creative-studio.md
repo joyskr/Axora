@@ -24,4 +24,4 @@ A — Simple Studio; B — Professional Studio; C — Adaptive Dual-Mode Studio 
 
 Preserve approved PRD, architecture, DB and API v1.0.0. Feature branch only until consolidated owner approval.
 
-Next: D-097 — Project & Media Workspace Design.
+[D-097 — Project & Media Workspace Design](D-097-hybrid-project-media-workspace.md) subsequently approved; next D-098 — Account & Billing Design.
