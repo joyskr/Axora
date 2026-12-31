@@ -1,6 +1,7 @@
 import type { MockRequest, MockResponse, Schemas } from './client'
 import { fixtureBalance, fixtureId, fixtureModels, fixtureStorage } from './fixtures'
 import { imageSizes, sourceMedia } from './image-fixtures'
+import { isVideoType, videoSizes, videoDurations, videoSourceMedia } from './video-fixtures'
 
 type Job = Schemas['Job']
 type Quote = Schemas['Quote']
@@ -17,7 +18,7 @@ export class GenerationMock {
   #quotes = new Map<string, Quote>()
   #used = new Set<string>()
   #runs = new Map<string, Run>()
-  #media = new Map<string, Schemas['Media']>([[sourceMedia.id, structuredClone(sourceMedia)]])
+  #media = new Map<string, Schemas['Media']>([[sourceMedia.id, structuredClone(sourceMedia)],[videoSourceMedia.id, structuredClone(videoSourceMedia)]])
   #replays = new Map<string, { fingerprint: string; response: MockResponse }>()
   constructor(private now: () => number, private nextId: () => string, private failJobs = false) {}
 
@@ -57,30 +58,44 @@ export class GenerationMock {
 
   quote(input: Schemas['GenerationInput']): Quote | Failure {
     this.advance()
-    const model = fixtureModels[0]!
-    const capability = model.capabilities.find(c => c.generation_type === input.generation_type)
-    if (!capability || !model.available || (input.model_version_id && input.model_version_id !== model.version_id)) return failure(409,'MODEL_UNAVAILABLE','No matching image fixture')
+    const video=isVideoType(input.generation_type)
+    const model = fixtureModels.find(m=>m.available && m.capabilities.some(c=>c.generation_type===input.generation_type) && (!input.model_version_id||input.model_version_id===m.version_id))
+    const capability = model?.capabilities.find(c => c.generation_type === input.generation_type)
+    if (!capability || !model) return failure(409,'MODEL_UNAVAILABLE','No matching demo capability')
     if (input.output_count > capability.max_outputs) return failure(409,'BULK_NOT_ALLOWED','Output count exceeds demo capability')
-    if (input.project_id || input.duration_ms || input.first_frame_asset_id || input.last_frame_asset_id) return failure(422,'UNSUPPORTED_PARAMETER','Unsupported image fixture input')
+    if (input.project_id) return failure(422,'UNSUPPORTED_PARAMETER','Project integration pending')
+    if (!video && (input.duration_ms || input.first_frame_asset_id || input.last_frame_asset_id)) return failure(422,'UNSUPPORTED_PARAMETER','Unsupported image fixture input')
     const upscale = input.generation_type === 'IMAGE_UPSCALE'
     if (!upscale && !input.prompt?.trim()) return failure(422,'VALIDATION_FAILED','Prompt required')
     if (upscale && (input.prompt || input.negative_prompt || input.reference_asset_ids?.length)) return failure(422,'UNSUPPORTED_PARAMETER','Upscale accepts a source, not a new prompt')
-    if (input.generation_type !== 'TEXT_TO_IMAGE' && (!input.source_asset_id || !this.#availableMedia(input.source_asset_id))) return failure(422,'VALIDATION_FAILED','Choose a valid fixture source')
-    if (input.generation_type === 'TEXT_TO_IMAGE' && input.source_asset_id) return failure(422,'UNSUPPORTED_PARAMETER','Source is not valid for text-to-image')
-    if (input.reference_asset_ids?.some(id => !this.#availableMedia(id))) return failure(422,'VALIDATION_FAILED','Reference unavailable')
+    const textOnly = input.generation_type === 'TEXT_TO_IMAGE'||input.generation_type==='TEXT_TO_VIDEO'
+    const sourceKind=input.generation_type==='VIDEO_TO_VIDEO'?'VIDEO':'IMAGE'
+    if (!textOnly && (!input.source_asset_id || this.#availableMedia(input.source_asset_id)?.kind!==sourceKind)) return failure(422,'VALIDATION_FAILED','Choose a valid fixture source of the required media kind')
+    if (textOnly && input.source_asset_id) return failure(422,'UNSUPPORTED_PARAMETER','Source is not valid for text-only creation')
+    if (input.reference_asset_ids?.some(id => this.#availableMedia(id)?.kind!=='IMAGE')) return failure(422,'VALIDATION_FAILED','Image reference unavailable')
     if ((input.reference_asset_ids?.length ?? 0) > 1) return failure(422,'UNSUPPORTED_PARAMETER','Demo supports one reference')
-    if (!imageSizes.some(s => s.width === input.width && s.height === input.height && s.ratio === input.aspect_ratio)) return failure(422,'UNSUPPORTED_PARAMETER','Unsupported fixture resolution')
-    const properties = (capability.parameter_schema.properties ?? {}) as Record<string, { type: string; minimum: number; maximum: number }>
+    if (input.first_frame_asset_id || input.last_frame_asset_id) {
+      if (input.generation_type!=='IMAGE_TO_VIDEO') return failure(422,'UNSUPPORTED_PARAMETER','Frame controls supported by image-to-video fixture only')
+      if ([input.first_frame_asset_id,input.last_frame_asset_id].some(id=>id&&this.#availableMedia(id)?.kind!=='IMAGE')) return failure(422,'VALIDATION_FAILED','Frame must be an active image')
+    }
+    if (video && !videoDurations.some(d=>d===input.duration_ms)) return failure(422,'UNSUPPORTED_PARAMETER','Unsupported fixture duration')
+    const videoSize=videoSizes.find(s=>s.width===input.width&&s.height===input.height&&s.ratio===input.aspect_ratio)
+    if (video?!videoSize:!imageSizes.some(s => s.width === input.width && s.height === input.height && s.ratio === input.aspect_ratio)) return failure(422,'UNSUPPORTED_PARAMETER','Unsupported fixture resolution')
+    const properties = (capability.parameter_schema.properties ?? {}) as Record<string, { type: string; minimum?: number; maximum?: number; enum?: string[] }>
     if (Object.entries(input.parameters).some(([k,v]) => {
       const p = properties[k]
-      return !p || typeof v !== 'number' || !Number.isFinite(v) || (p.type === 'integer' && !Number.isInteger(v)) || v < p.minimum || v > p.maximum
+      if(!p)return true
+      if(p.type==='string')return typeof v!=='string'||!p.enum?.includes(v)
+      return typeof v !== 'number' || !Number.isFinite(v) || (p.type === 'integer' && !Number.isInteger(v)) || v < (p.minimum??-Infinity) || v > (p.maximum??Infinity)
     })) return failure(422,'UNSUPPORTED_PARAMETER','Invalid model-specific parameter')
-    const perOutput = upscale ? 750 : input.width === 1024 && input.height === 1024 ? 750 : 500
+    const perOutput = video ? (videoSize!.tier==='preview'?500:Math.max(videoSize!.height,videoSize!.width)===1920?2000:1500) + ((input.duration_ms??3000)-3000)/10
+      : upscale ? 750 : input.width === 1024 && input.height === 1024 ? 750 : 500
+    const outputBytes=video?(videoSize!.tier==='preview'?180000:300000):60000
     const items = Array.from({ length: input.output_count }, (_, output_no) => ({ output_no, credit_units: perOutput }))
     const quote: Quote = { id: this.nextId(), input: structuredClone(input), model_version_id: model.version_id,
-      workflow_id: fixtureId(30), pricing_version_id: fixtureId(31), max_credit_units: perOutput * input.output_count,
+      workflow_id: fixtureId(video?(videoSize!.tier==='preview'?32:33):30), pricing_version_id: fixtureId(31), max_credit_units: perOutput * input.output_count,
       items, independent_outputs: capability.independent_outputs, expires_at: new Date(this.now() + 60_000).toISOString(),
-      retention_seconds: input.funding_class === 'PROMOTIONAL' ? 86400 : 7 * 86400, estimated_storage_bytes: 60000 * input.output_count }
+      retention_seconds: input.funding_class === 'PROMOTIONAL' ? 86400 : 7 * 86400, estimated_storage_bytes: outputBytes * input.output_count }
     this.#quotes.set(quote.id, quote)
     return quote
   }
@@ -91,7 +106,7 @@ export class GenerationMock {
     if (!quote) return failure(404,'NOT_FOUND','Demo quote not found')
     if (this.#used.has(quote.id)) return failure(409,'QUOTE_USED','Quote already submitted')
     if (Date.parse(quote.expires_at) <= this.now()) return failure(409,'QUOTE_EXPIRED','Demo quote expired')
-    if ([quote.input.source_asset_id, ...(quote.input.reference_asset_ids ?? [])].some(id => id && !this.#availableMedia(id))) return failure(409,'STATE_CONFLICT','Demo source expired')
+    if ([quote.input.source_asset_id,quote.input.first_frame_asset_id,quote.input.last_frame_asset_id, ...(quote.input.reference_asset_ids ?? [])].some(id => id && !this.#availableMedia(id))) return failure(409,'STATE_CONFLICT','Demo source expired')
     if ([...this.#runs.values()].some(r => !terminalJob(r.job))) return failure(409,'CONCURRENCY_LIMIT','One demo job at a time')
     const storage=this.storage()
     if(storage.used_bytes+storage.reserved_bytes+quote.estimated_storage_bytes>storage.quota_bytes) return failure(409,'STORAGE_QUOTA_EXCEEDED','Demo storage quota exceeded')
@@ -141,7 +156,7 @@ export class GenerationMock {
     const { job, quote } = run, done = status === 'COMPLETED'
     job.outputs = quote.items.map(item => {
       const assetId = done ? this.nextId() : null
-      if (assetId) this.#media.set(assetId,{ id: assetId, kind:'IMAGE', origin:'GENERATED',status:'ACTIVE', size_bytes:60000,
+      if (assetId) this.#media.set(assetId,{ id: assetId, kind:isVideoType(quote.input.generation_type)?'VIDEO':'IMAGE', origin:'GENERATED',status:'ACTIVE', size_bytes:quote.estimated_storage_bytes/quote.input.output_count,
         expires_at: quote.retention_seconds === null ? null : new Date(this.now()+quote.retention_seconds*1000).toISOString(),
         created_at:new Date(this.now()).toISOString(), favorite:false,saved:false })
       return { output_no:item.output_no, status:done?'SUCCEEDED':status === 'FAILED'?'FAILED':'CANCELLED',asset_id:assetId,charged_units:done?item.credit_units:0 }

@@ -1,5 +1,6 @@
 import type { Schemas } from './client'
 import { imageParameters } from './image-fixtures'
+import { videoParameters } from './video-fixtures'
 import { fixtureId } from './fixture-id'
 export { fixtureId } from './fixture-id'
 
@@ -25,11 +26,11 @@ export const fixtureModels: Schemas['Model'][] = [
     }]
   },
   {
-    id: fixtureId(5), version_id: fixtureId(6), name: 'Demo video capability (unavailable)', version: 'fixture-1',
-    available: false, capabilities: [{
-      generation_type: 'TEXT_TO_VIDEO', parameter_schema: { type: 'object', properties: {}, additionalProperties: false },
+    id: fixtureId(5), version_id: fixtureId(6), name: 'Demo video capability', version: 'fixture-1',
+    available: true, capabilities: (['TEXT_TO_VIDEO','IMAGE_TO_VIDEO','VIDEO_TO_VIDEO'] as const).map(generation_type=>({
+      generation_type, parameter_schema: videoParameters,
       max_outputs: 1, independent_outputs: false, active_cancellation_supported: false
-    }]
+    }))
   }
 ]
 export const fixtureBalance: Schemas['Balance'] = {

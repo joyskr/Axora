@@ -21,8 +21,9 @@ export function App() {
     <Route element={<WorkspaceLayout />}>
       <Route path="/app" element={<WorkspaceOverview />} />
       <Route path="/studio/image" element={<Suspense fallback={<h1>Image studio</h1>}><ImageStudio key="image" /></Suspense>} />
+      <Route path="/studio/video" element={<Suspense fallback={<h1>Video studio</h1>}><ImageStudio key="video" initialType="TEXT_TO_VIDEO" /></Suspense>} />
       <Route path="/upscale" element={<Suspense fallback={<h1>Image upscale</h1>}><ImageStudio key="upscale" initialType="IMAGE_UPSCALE" /></Suspense>} />
-      {workspaceNavigation.filter(item => !['/app','/studio/image','/upscale'].includes(item.to)).map(item =>
+      {workspaceNavigation.filter(item => !['/app','/studio/image','/studio/video','/upscale'].includes(item.to)).map(item =>
         <Route key={item.to} path={item.to} element={<FoundationPage title={item.label} description={item.to === '/studio/video' ? 'Video preview and full-quality generation remain mock-only until validation; source video upscale also requires approved capability and contract representation.' : 'Design direction approved; this feature is in development.'} back="/app" />} />)}
       <Route path="/project/:projectId" element={<FoundationPage title="Project detail" description="Project data is not available until the mock contract adapter is implemented." back="/projects" />} />
     </Route>

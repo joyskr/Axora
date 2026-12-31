@@ -176,7 +176,7 @@ describe('mock-only session and scoped fixture adapter', () => {
     for (const operation of ['listGenerations','listProjects','listLibrary','listFavorites','listPresets'] as const) {
       expect(await api.call(operation, { path })).toEqual({ items: [], next_cursor: null })
     }
-    expect((await api.call('listMedia', { path })).items).toHaveLength(1)
+    expect((await api.call('listMedia', { path })).items).toHaveLength(2)
     await expect(api.call('listPlans', { path })).rejects.toBeInstanceOf(MockNotImplemented)
     expect(implementedMockOperations).toHaveLength(24)
   })

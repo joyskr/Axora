@@ -31,7 +31,7 @@ describe('image studio mock contract',()=>{
     const {prompt: _unused,...upscale}=sample;void _unused
     const u=await t.api.call('quoteGeneration',{path,body:{...upscale,generation_type:'IMAGE_UPSCALE',source_asset_id:demoSourceId}})
     expect(u.independent_outputs).toBe(false)
-    await expect(t.quote({generation_type:'TEXT_TO_VIDEO'})).rejects.toMatchObject({problem:{code:'MODEL_UNAVAILABLE'}})
+    await expect(t.quote({generation_type:'TEXT_TO_VIDEO'})).rejects.toMatchObject({problem:{code:'UNSUPPORTED_PARAMETER'}})
   })
   it('locks quotes, deduplicates submission, reserves class-specific units and blocks concurrent submission',async()=>{
     const t=await setup(), before=await t.balance()
@@ -55,7 +55,7 @@ describe('image studio mock contract',()=>{
     expect(active.status).toBe('IN_PROGRESS');expect(active.can_cancel).toBe(false)
     await expect(t.cancel(j.id)).rejects.toMatchObject({problem:{code:'JOB_NOT_CANCELLABLE'}})
     t.advance(3200);expect((await t.get(j.id)).status).toBe('FINALIZING')
-    expect((await t.api.call('listMedia',{path})).items).toHaveLength(1)
+    expect((await t.api.call('listMedia',{path})).items).toHaveLength(2)
     t.advance(1500);const completed=await t.get(j.id)
     expect(completed).toMatchObject({status:'COMPLETED',charged_credit_units:500,reserved_credit_units:0,can_cancel:false})
     expect(completed.outputs[0]).toMatchObject({status:'SUCCEEDED',charged_units:500})
@@ -93,7 +93,7 @@ describe('image studio mock contract',()=>{
     const t=await setup(true),before=await t.balance(),q=await t.quote(),j=await t.submit(q.id)
     t.advance(9000);expect(await t.get(j.id)).toMatchObject({status:'FAILED',charged_credit_units:0,error_code:'INTERNAL_ERROR'})
     expect(await t.balance()).toEqual(before)
-    expect((await t.api.call('listMedia',{path})).items).toHaveLength(1)
+    expect((await t.api.call('listMedia',{path})).items).toHaveLength(2)
   })
   it('rejects expired and insufficient quotes, foreign org, unknown media',async()=>{
     const t=await setup(),q=await t.quote()
