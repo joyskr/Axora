@@ -43,3 +43,15 @@ Every feature ID maps to one or more API operationIds. This mapping is coverage 
 | ADM-08 | adminFeatureFlag, adminPublishModels |
 
 Cross-cutting privacy, data expiry, auth, billing, moderation, scheduler budgets, legal and commercial activation rules are in PRD, lifecycle doc, access matrix and schemas.
+
+## D-101 additive v1.1.0
+
+| Requirement | Operations / integration |
+|---|---|
+| Optional consent and withdrawal | getLearningConsent, setLearningConsent |
+| Explicit selected/rejected/paired outputs | recordLearningFeedback |
+| Explicit original/revised prompt lineage | recordLearningPromptRevision |
+| Implicit selected preview/upscale lineage and actions | server-confirmed hooks on existing accepted jobs, results, media favorites/download grants/reuse; no client-written implicit signal |
+| Retention, withdrawal, rights, source eligibility | learning lifecycle and scoped service checks, existing cleanup |
+
+No change to original 37 feature IDs or API operations; D-101 is a cross-cutting requirement, not training or new generation capability.

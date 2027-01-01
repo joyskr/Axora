@@ -1,0 +1,502 @@
+version: 1.2.0
+paths:
+  /api/v1/organizations/{org_id}/prompt-assistant/availability:
+    get:
+      operationId: getPromptAssistantAvailability
+      summary: Get prompt assistance availability
+      description: Effective policy and UTC day quota, server-derived tier; remaining
+        estimate not a reservation. Disabled until rights and budget gates pass. No-store.
+      tags:
+      - prompt-assistant
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptAssistantAvailability'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+  /api/v1/organizations/{org_id}/prompt-assistant/tasks:
+    post:
+      operationId: createPromptAssistantTask
+      summary: Request multilingual prompt assistance
+      description: Validate active personal owner, current notice, eligible model
+        capability, source text and policy; reserve quota and vendor spend atomically
+        before dispatch. No generation credits charged or image/video job submitted.
+        202 on new acceptance; 200 on same-key replay; changed payload conflict. No
+        duplicate provider submission on ambiguous timeout. No-store.
+      tags:
+      - prompt-assistant
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        description: Required session-bound CSRF token; matches axora_csrf cookie
+          and server-side session binding. Reject invalid Origin/token.
+        schema:
+          type: string
+          maxLength: 512
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptAssistantTask'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '202':
+          description: Accepted; poll scoped task. 200 for idempotent replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptAssistantTask'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptAssistantRequest'
+  /api/v1/organizations/{org_id}/prompt-assistant/tasks/{task_id}:
+    get:
+      operationId: getPromptAssistantTask
+      summary: Read prompt assistance task
+      description: Return only own unexpired task; no vendor IDs, secrets, raw source
+        prompt or provider error details. Unknown, wrong tenant/actor or expired is
+        404. Apply result only after explicit user action. No-store.
+      tags:
+      - prompt-assistant
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptAssistantTask'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+  /api/v1/admin/prompt-assistant/policy:
+    get:
+      operationId: adminGetPromptAssistantPolicy
+      summary: Read current prompt assistant quota policy
+      description: Admin MFA and technical flags permission. Return current published
+        policy or 404; never return prompt content, credentials or provider payloads.
+        No-store.
+      tags:
+      - admin
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptAssistantPolicy'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: admin
+      x-required-permission: technical.flags.manage
+      x-requires-mfa: true
+    put:
+      operationId: adminPublishPromptAssistantPolicy
+      summary: Publish prompt assistant quota policy
+      description: Admin MFA and permission; explicit reason and expected current
+        version (null only on first publication); atomic immutable successor and audit.
+        Activation uses existing feature flag and separate verified spend limits,
+        never implicit. Idempotent replay; stale version conflict. No-store.
+      tags:
+      - admin
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        description: Required session-bound CSRF token; matches axora_csrf cookie
+          and server-side session binding. Reject invalid Origin/token.
+        schema:
+          type: string
+          maxLength: 512
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptAssistantPolicy'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptAssistantPolicyWrite'
+      x-required-permission: technical.flags.manage
+      x-requires-mfa: true
+schemas:
+  PromptAssistantAvailability:
+    type: object
+    additionalProperties: false
+    properties:
+      available:
+        type: boolean
+      remaining_requests: &id003
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+      window_resets_at: &id002
+        type: string
+        format: date-time
+      max_input_chars:
+        type: integer
+        minimum: 1
+        maximum: 20000
+      notice_version:
+        type: string
+        minLength: 1
+        maxLength: 64
+    required:
+    - available
+    - remaining_requests
+    - window_resets_at
+    - max_input_chars
+    - notice_version
+  PromptAssistantRequest:
+    type: object
+    additionalProperties: false
+    properties:
+      idea:
+        type: string
+        minLength: 1
+        maxLength: 20000
+      generation_type:
+        type: string
+        enum:
+        - TEXT_TO_IMAGE
+        - IMAGE_TO_IMAGE
+        - TEXT_TO_VIDEO
+        - IMAGE_TO_VIDEO
+        - VIDEO_TO_VIDEO
+      model_version_id: &id001
+        type: string
+        format: uuid
+        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      mode:
+        type: string
+        enum:
+        - TRANSLATE
+        - ENHANCE
+      source_language:
+        type: string
+        minLength: 1
+        maxLength: 35
+      notice_version:
+        type: string
+        minLength: 1
+        maxLength: 64
+    required:
+    - idea
+    - generation_type
+    - mode
+    - notice_version
+  PromptAssistantResult:
+    type: object
+    additionalProperties: false
+    properties:
+      english_prompt:
+        type: string
+        minLength: 1
+        maxLength: 20000
+      negative_prompt:
+        anyOf:
+        - type: string
+          minLength: 1
+          maxLength: 20000
+        - type: 'null'
+      warnings:
+        type: array
+        maxItems: 10
+        items:
+          type: string
+          minLength: 1
+          maxLength: 300
+    required:
+    - english_prompt
+    - negative_prompt
+    - warnings
+  PromptAssistantTask:
+    type: object
+    additionalProperties: false
+    properties:
+      id: *id001
+      status:
+        type: string
+        enum:
+        - QUEUED
+        - RUNNING
+        - SUCCEEDED
+        - FAILED
+      created_at: *id002
+      expires_at: *id002
+      result:
+        anyOf:
+        - $ref: '#/components/schemas/PromptAssistantResult'
+        - type: 'null'
+      error_code:
+        anyOf:
+        - type: string
+          enum:
+          - CONTENT_BLOCKED
+          - PROVIDER_UNAVAILABLE
+          - TIMEOUT
+          - INVALID_OUTPUT
+          - POLICY_CHANGED
+        - type: 'null'
+    required:
+    - id
+    - status
+    - created_at
+    - expires_at
+    - result
+    - error_code
+    allOf:
+    - if:
+        properties:
+          status:
+            const: SUCCEEDED
+      then:
+        properties:
+          result:
+            $ref: '#/components/schemas/PromptAssistantResult'
+          error_code:
+            type: 'null'
+      else:
+        properties:
+          result:
+            type: 'null'
+    - if:
+        properties:
+          status:
+            const: FAILED
+      then:
+        properties:
+          error_code:
+            type: string
+      else:
+        properties:
+          error_code:
+            type: 'null'
+  PromptAssistantPolicy:
+    type: object
+    additionalProperties: false
+    properties:
+      version_id: *id001
+      free_daily_requests: *id003
+      paid_credit_daily_requests: *id003
+      subscriber_daily_requests: *id003
+      max_input_chars:
+        type: integer
+        minimum: 1
+        maximum: 20000
+      effective_at: *id002
+    required:
+    - version_id
+    - free_daily_requests
+    - paid_credit_daily_requests
+    - subscriber_daily_requests
+    - max_input_chars
+    - effective_at
+  PromptAssistantPolicyWrite:
+    type: object
+    additionalProperties: false
+    properties:
+      expected_version_id:
+        anyOf:
+        - *id001
+        - type: 'null'
+      free_daily_requests: *id003
+      paid_credit_daily_requests: *id003
+      subscriber_daily_requests: *id003
+      max_input_chars:
+        type: integer
+        minimum: 1
+        maximum: 20000
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 512
+    required:
+    - expected_version_id
+    - free_daily_requests
+    - paid_credit_daily_requests
+    - subscriber_daily_requests
+    - max_input_chars
+    - reason

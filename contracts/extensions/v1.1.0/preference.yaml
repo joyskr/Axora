@@ -1,0 +1,362 @@
+version: 1.1.0
+paths:
+  /api/v1/organizations/{org_id}/learning/consent:
+    get:
+      operationId: getLearningConsent
+      summary: Read optional learning consent
+      description: Return current notice and effective grant for authenticated personal
+        owner; default OFF. collection_available is global feature availability, not
+        per-job rights approval. No-store.
+      tags:
+      - learning
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningConsentState'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+    put:
+      operationId: setLearningConsent
+      summary: Grant or withdraw optional learning consent
+      description: Explicit current notice and rights affirmation required to grant;
+        reject stale notice. Withdraw succeeds even if collection disabled; immediately
+        blocks capture and use and schedules purge. No retroactive opt-in. Idempotency
+        scoped to actor and grant state; never replay obsolete grant as current state.
+        No-store.
+      tags:
+      - learning
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        description: Required session-bound CSRF token; matches axora_csrf cookie
+          and server-side session binding. Reject invalid Origin/token.
+        schema:
+          type: string
+          maxLength: 512
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningConsentState'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearningConsentWrite'
+  /api/v1/organizations/{org_id}/learning/feedback:
+    post:
+      operationId: recordLearningFeedback
+      summary: Record explicit output feedback
+      description: Only active consent and eligible successful outputs owned by requester.
+        PREFERRED_PAIR identifies selected output_no and deliberately rejected compared_output_no
+        in same job; distinct outputs. Not-selected is not negative. Disabled/ineligible
+        or stale consent returns existing structured conflict; wrong tenant/actor
+        returns not found. No raw content.
+      tags:
+      - learning
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        description: Required session-bound CSRF token; matches axora_csrf cookie
+          and server-side session binding. Reject invalid Origin/token.
+        schema:
+          type: string
+          maxLength: 512
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearningFeedbackWrite'
+  /api/v1/organizations/{org_id}/learning/prompt-revisions:
+    post:
+      operationId: recordLearningPromptRevision
+      summary: Link explicitly revised submitted jobs
+      description: Original and revised actual jobs must share active consent, owner
+        and tenant, be eligible and chronological with changed prompt/settings. Does
+        not imply preference or capture draft text. Same job invalid.
+      tags:
+      - learning
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        description: Required session-bound CSRF token; matches axora_csrf cookie
+          and server-side session binding. Reject invalid Origin/token.
+        schema:
+          type: string
+          maxLength: 512
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+      - cookieAuth: []
+      x-access-scope: user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearningRevisionWrite'
+schemas:
+  LearningConsentWrite:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      properties:
+        enabled:
+          const: true
+        notice_version: &id001
+          type: string
+          minLength: 1
+          maxLength: 64
+        rights_confirmed:
+          const: true
+      required:
+      - enabled
+      - notice_version
+      - rights_confirmed
+    - type: object
+      additionalProperties: false
+      properties:
+        enabled:
+          const: false
+      required:
+      - enabled
+  LearningConsentState:
+    type: object
+    additionalProperties: false
+    properties:
+      enabled:
+        type: boolean
+      collection_available:
+        type: boolean
+      notice_version: *id001
+      consent_id:
+        anyOf:
+        - &id002
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+        - type: 'null'
+      granted_at:
+        anyOf:
+        - type: string
+          format: date-time
+        - type: 'null'
+    required:
+    - enabled
+    - collection_available
+    - notice_version
+    - consent_id
+    - granted_at
+  LearningFeedbackWrite:
+    oneOf:
+    - type: object
+      additionalProperties: false
+      properties:
+        job_id: *id002
+        output_no: &id003
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        signal:
+          const: CHOSEN
+      required:
+      - job_id
+      - output_no
+      - signal
+    - type: object
+      additionalProperties: false
+      properties:
+        job_id: *id002
+        output_no: *id003
+        signal:
+          const: REJECTED
+        reason_code: &id004
+          type: string
+          enum:
+          - PROMPT_MISMATCH
+          - QUALITY
+          - ARTIFACTS
+          - MOTION
+          - COMPOSITION
+          - STYLE
+          - OTHER
+      required:
+      - job_id
+      - output_no
+      - signal
+    - type: object
+      additionalProperties: false
+      properties:
+        job_id: *id002
+        output_no: *id003
+        signal:
+          const: PREFERRED_PAIR
+        compared_output_no: *id003
+        reason_code: *id004
+      required:
+      - job_id
+      - output_no
+      - signal
+      - compared_output_no
+  LearningRevisionWrite:
+    type: object
+    additionalProperties: false
+    properties:
+      original_job_id: *id002
+      revised_job_id: *id002
+    required:
+    - original_job_id
+    - revised_job_id
