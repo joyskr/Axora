@@ -21,7 +21,10 @@ const AccountPage=lazy(()=>import('./features/billing/AccountPage'))
 const AdminPage=lazy(()=>import('./features/admin/AdminPage'))
 const ImageStudio = lazy(() => import('./features/studio/ImageStudio'))
 
+const LiveRoutes = lazy(() => import('./features/public/LiveRoutes'))
+
 export function App() {
+  if (import.meta.env.VITE_AXORA_AUTH_MODE === 'live') return <Suspense fallback={<h1>Loading authentication…</h1>}><LiveRoutes /></Suspense>
   return <Routes>
     <Route element={<PublicLayout />}>
       <Route index element={<Landing />} />

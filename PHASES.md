@@ -109,7 +109,7 @@
 - [ ] Production authentication activation, shared rate limits/key rotation and browser cross-tab refresh integration; MFA/staff session paths implemented with test vault; real activation remains pending.
 - [x] Recovery/MFA and granular RBAC backend: six frozen endpoints, all 52 mappings verified across all staff roles plus no-role/multi-role cases, isolated test vault/mail, audited role assignment and session invalidation; 36/36 tests, Ruff/mypy, Compose restore passed ([CI 53173114906](https://github.com/joyskr/Axora/actions/runs/53173114906)).
 - [ ] Production privilege review, secret vault and recovery mail configuration/activation, challenge cleanup and final security validation; remaining admin domain operations in planned phases.
-- [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion.
+- [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion. Implementation and HTTPS PostgreSQL browser scenario prepared; CI evidence pending.
 
 ## Development phases
 

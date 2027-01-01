@@ -9,7 +9,7 @@ describe('lazy frozen validator coverage',()=>{
       expected.add(meta.request)
       for(const value of Object.values(meta.responses))if(value!==null)expected.add(value)
     }
-    expect(expected.size).toBe(144)
+    expect(expected.size).toBe(146)
     expect(new Set(validatorNames)).toEqual(expected)
     await Promise.all([...expected].map(async name=>{
       const fn=await loadValidator(name)

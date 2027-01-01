@@ -31,9 +31,14 @@ export interface MockTransport {
   send(request: MockRequest): Promise<MockResponse>
 }
 
+export interface LiveTransportBoundary {
+  readonly mode: 'live'
+  send(request: MockRequest): Promise<MockResponse>
+}
+
 export class ContractViolation extends Error {
   constructor(readonly operation: string, readonly phase: 'request' | 'response' | 'event') {
-    super('Mock ' + phase + ' does not match frozen API v1.0.0: ' + operation)
+    super('API ' + phase + ' does not match approved contract: ' + operation)
     this.name = 'ContractViolation'
   }
 }
@@ -98,8 +103,8 @@ export async function validateJobProgress(value: unknown): Promise<Schemas['JobP
 
 /** Transport boundary only. No fetch, cookies, network calls, or token persistence in mock mode. */
 export class ApiClient {
-  constructor(private transport: MockTransport, private csrfToken: () => string | undefined = () => undefined) {
-    if (transport.mode !== 'mock') throw new Error('Live API integration is not enabled')
+  constructor(private transport: MockTransport | LiveTransportBoundary, private csrfToken: () => string | undefined = () => undefined) {
+    if (transport.mode !== 'mock' && transport.mode !== 'live') throw new Error('Unknown transport')
   }
   async call<K extends BrowserOperation>(operation: K, ...[provided]: Args<K>): Promise<Output<K>> {
     const meta = operationMetadata(operation)
