@@ -2,6 +2,7 @@
 
 import json
 import os
+import secrets
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -18,7 +19,14 @@ from test_foundation import validate_schema
 
 from axora_api.config import Settings
 from axora_api.db import get_session
+from axora_api.identity.access_tokens import AccessTokens
 from axora_api.identity.auth_boundary import Principal, require_principal
+from axora_api.identity.credentials import (
+    authenticate_access,
+    authenticate_ordinary_password,
+    register_pending_verification,
+)
+from axora_api.identity.passwords import Passwords
 from axora_api.identity.provisioning import (
     FreePlanUnavailable,
     ProvisionedWorkspace,
@@ -1601,3 +1609,86 @@ def test_phase6_concurrent_refresh_replay(database):
             ).scalar_one()
             == 2
         )
+
+
+def test_phase6_pending_registration_password_login_and_jwt_revocation(database):
+    _, engine = database
+    passwords = Passwords()
+    tokens = AccessTokens(SecretStr(secrets.token_urlsafe(32)))
+    password = SecretStr("synthetic test registration password")
+    email = f"{uuid7()}@example.com"
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            _published_free_plan(conn)
+            kwargs = dict(
+                passwords=passwords,
+                email=email,
+                password=password,
+                display_name=None,
+                terms_version="test-v1",
+                current_terms_version="test-v1",
+                region="IN",
+                currency="INR",
+            )
+            with pytest.raises(ValueError):
+                register_pending_verification(conn, **{**kwargs, "terms_version": "old"})
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM iam.users WHERE email_normalized=:email"),
+                    {"email": email},
+                ).scalar_one()
+                == 0
+            )
+            pending = register_pending_verification(conn, **kwargs)
+            user_id = pending.workspace.user_id
+            assert (
+                conn.execute(
+                    text("SELECT email_verified_at FROM iam.users WHERE id=:id"), {"id": user_id}
+                ).scalar_one()
+                is None
+            )
+            encoded = conn.execute(
+                text("SELECT password_hash FROM iam.users WHERE id=:id"), {"id": user_id}
+            ).scalar_one()
+            assert encoded.startswith("$argon2id$") and password.get_secret_value() not in encoded
+            with pytest.raises(ProvisioningConflict):
+                register_pending_verification(conn, **kwargs)
+            assert (
+                authenticate_ordinary_password(
+                    conn, passwords=passwords, email=email, password=password
+                )
+                is None
+            )
+            assert consume_email_verification(conn, token=pending.verification.token)
+            assert (
+                authenticate_ordinary_password(
+                    conn, passwords=passwords, email=email, password=SecretStr("wrong password")
+                )
+                is None
+            )
+            assert (
+                authenticate_ordinary_password(
+                    conn, passwords=passwords, email="unknown@example.com", password=password
+                )
+                is None
+            )
+            session = authenticate_ordinary_password(
+                conn, passwords=passwords, email=email.upper(), password=password
+            )
+            assert session is not None and session.user_id == user_id
+            issued = tokens.issue(session)
+            assert authenticate_access(conn, tokens=tokens, access=issued.token) is not None
+            rotated = rotate_ordinary_session(
+                conn, refresh=session.refresh, csrf_cookie=session.csrf, csrf_header=session.csrf
+            )
+            assert rotated.status == "ROTATED" and rotated.credentials is not None
+            assert authenticate_access(conn, tokens=tokens, access=issued.token) is None
+            new_access = tokens.issue(rotated.credentials)
+            assert authenticate_access(conn, tokens=tokens, access=new_access.token) is not None
+            assert revoke_own_family(
+                conn, user_id=user_id, session_id=rotated.credentials.session_id
+            )
+            assert authenticate_access(conn, tokens=tokens, access=new_access.token) is None
+        finally:
+            tx.rollback()
