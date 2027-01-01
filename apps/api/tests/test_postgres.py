@@ -1620,7 +1620,11 @@ def test_phase6_pending_registration_password_login_and_jwt_revocation(database)
     with engine.connect() as conn:
         tx = conn.begin()
         try:
-            _published_free_plan(conn)
+            existing = conn.execute(
+                text("SELECT id FROM commerce.subscription_plans WHERE code='FREE'")
+            ).scalar_one_or_none()
+            if existing is None:
+                _published_free_plan(conn)
             kwargs = dict(
                 passwords=passwords,
                 email=email,
