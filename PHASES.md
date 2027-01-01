@@ -107,7 +107,7 @@
 - [ ] Production registration activation: shared limits, trusted edge/body limit, durable delivery/timing hardening, real provider and production role review; frontend integration pending.
 - [x] Ordinary login/refresh/logout/list/revoke and real cookie/CSRF principal validated with test-injected restricted identity service; 32/32 tests, Ruff/mypy and independent Compose restore passed ([CI 53170455866](https://github.com/joyskr/Axora/actions/runs/53170455866)). MFA-required accounts fail closed; real personal tenant reads and mutations tested.
 - [ ] Production authentication activation, shared rate limits/key rotation and browser cross-tab refresh integration; MFA/staff paths pending.
-- [ ] Password recovery, MFA setup/verification and staff RBAC/audit, production privilege review.
+- [ ] Recovery/MFA and granular RBAC implementation candidate: six frozen endpoints, all 52 mappings, test vault/mail, audited role assignment; local Ruff passes, independent PostgreSQL CI pending. Production privilege review, vault/delivery and frontend integration pending.
 - [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion.
 
 ## Development phases

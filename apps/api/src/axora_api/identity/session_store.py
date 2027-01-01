@@ -87,7 +87,7 @@ def _ordinary_verified_user(connection: Connection, user_id: UUID) -> bool:
               SELECT 1 FROM iam.users u
               WHERE u.id=:id AND u.status='ACTIVE' AND u.email_verified_at IS NOT NULL
                 AND NOT EXISTS (SELECT 1 FROM iam.mfa_factors f
-                    WHERE f.user_id=u.id AND f.revoked_at IS NULL)
+                    WHERE f.user_id=u.id AND f.revoked_at IS NULL AND f.verified_at IS NOT NULL)
                 AND NOT EXISTS (SELECT 1 FROM iam.user_roles r
                     WHERE r.user_id=u.id AND r.role_code NOT IN ('REGISTERED_USER','GUEST'))
             )
@@ -103,14 +103,15 @@ def _insert_session(
     family_id: UUID,
     deadline: datetime,
     now: datetime,
+    mfa_verified_at: datetime | None = None,
 ) -> SessionCredentials:
     session_id = uuid7()
     refresh, csrf = _secret(), _secret()
     connection.execute(
         text("""
         INSERT INTO iam.sessions(id,user_id,family_id,refresh_token_hash,csrf_token_hash,
-            family_expires_at,expires_at,created_at)
-        VALUES (:id,:user,:family,:refresh,:csrf,:deadline,:deadline,:now)
+            family_expires_at,expires_at,created_at,mfa_verified_at)
+        VALUES (:id,:user,:family,:refresh,:csrf,:deadline,:deadline,:now,:mfa)
         """),
         {
             "id": session_id,
@@ -120,6 +121,7 @@ def _insert_session(
             "csrf": _digest(csrf),
             "deadline": deadline,
             "now": now,
+            "mfa": mfa_verified_at,
         },
     )
     return SessionCredentials(user_id, session_id, family_id, deadline, refresh, csrf)
@@ -171,7 +173,8 @@ def rotate_ordinary_session(
     row = (
         connection.execute(
             text("""
-            SELECT id,family_id,csrf_token_hash,family_expires_at,expires_at,revoked_at,rotated_at
+            SELECT id,family_id,csrf_token_hash,family_expires_at,expires_at,revoked_at,rotated_at,
+                mfa_verified_at
             FROM iam.sessions WHERE user_id=:user AND refresh_token_hash=:hash FOR UPDATE
             """),
             {"user": user_id, "hash": refresh_hash},
@@ -193,13 +196,17 @@ def rotate_ordinary_session(
             {"now": now, "user": user_id, "family": row["family_id"]},
         )
         return RotationResult("REPLAY_REVOKED")
-    if row["expires_at"] <= now or not _ordinary_verified_user(connection, user_id):
+    if row["expires_at"] <= now or not is_active_browser_session(
+        connection, user_id=user_id, session_id=row["id"]
+    ):
         return RotationResult("DENIED")
     connection.execute(
         text("UPDATE iam.sessions SET rotated_at=:now WHERE id=:id"),
         {"now": now, "id": row["id"]},
     )
-    new = _insert_session(connection, user_id, row["family_id"], row["family_expires_at"], now)
+    new = _insert_session(
+        connection, user_id, row["family_id"], row["family_expires_at"], now, row["mfa_verified_at"]
+    )
     return RotationResult("ROTATED", new)
 
 
@@ -231,11 +238,11 @@ def is_active_ordinary_session(connection: Connection, *, user_id: UUID, session
             text("""
             SELECT EXISTS (SELECT 1 FROM iam.sessions s JOIN iam.users u ON u.id=s.user_id
               WHERE s.id=:id AND s.user_id=:user AND u.status='ACTIVE'
-              AND u.email_verified_at IS NOT NULL
+              AND u.email_verified_at IS NOT NULL AND s.mfa_verified_at IS NULL
               AND s.revoked_at IS NULL AND s.rotated_at IS NULL
               AND s.expires_at>clock_timestamp() AND s.family_expires_at>clock_timestamp()
               AND NOT EXISTS (SELECT 1 FROM iam.mfa_factors f
-                  WHERE f.user_id=u.id AND f.revoked_at IS NULL)
+                  WHERE f.user_id=u.id AND f.revoked_at IS NULL AND f.verified_at IS NOT NULL)
               AND NOT EXISTS (SELECT 1 FROM iam.user_roles r
                   WHERE r.user_id=u.id AND r.role_code NOT IN ('REGISTERED_USER','GUEST')))
             """),
@@ -349,7 +356,7 @@ def session_csrf_matches(
     cookie_hash, header_hash = _digest(csrf_cookie), _digest(csrf_header)
     if not cookie_hash or not header_hash or not hmac.compare_digest(cookie_hash, header_hash):
         return False
-    if not is_active_ordinary_session(connection, user_id=user_id, session_id=session_id):
+    if not is_active_browser_session(connection, user_id=user_id, session_id=session_id):
         return False
     stored = connection.execute(
         text("""
@@ -359,3 +366,42 @@ def session_csrf_matches(
         {"id": session_id, "user": user_id},
     ).scalar_one_or_none()
     return isinstance(stored, str) and hmac.compare_digest(stored, cookie_hash)
+
+
+def is_active_browser_session(connection: Connection, *, user_id: UUID, session_id: UUID) -> bool:
+    """MFA sessions must retain a verified factor; ordinary sessions cannot bypass it."""
+    _require_transaction(connection)
+    if is_active_ordinary_session(connection, user_id=user_id, session_id=session_id):
+        return True
+    return bool(
+        connection.execute(
+            text("""
+        SELECT EXISTS(SELECT 1 FROM iam.sessions s JOIN iam.users u ON u.id=s.user_id
+          WHERE s.id=:id AND s.user_id=:user AND u.status='ACTIVE'
+            AND u.email_verified_at IS NOT NULL AND s.mfa_verified_at IS NOT NULL
+            AND s.revoked_at IS NULL AND s.rotated_at IS NULL
+            AND s.expires_at>clock_timestamp() AND s.family_expires_at>clock_timestamp()
+            AND EXISTS(SELECT 1 FROM iam.mfa_factors f WHERE f.user_id=u.id
+              AND f.verified_at IS NOT NULL AND f.revoked_at IS NULL))
+    """),
+            {"user": user_id, "id": session_id},
+        ).scalar_one()
+    )
+
+
+def start_proven_mfa_session(connection: Connection, *, user_id: UUID) -> SessionCredentials | None:
+    """Trusted caller has verified a fresh unused code under the user lock."""
+    if not _lock_user(connection, user_id):
+        return None
+    eligible = connection.execute(
+        text("""
+        SELECT EXISTS(SELECT 1 FROM iam.users u WHERE u.id=:id AND u.status='ACTIVE'
+          AND u.email_verified_at IS NOT NULL AND EXISTS(SELECT 1 FROM iam.mfa_factors f
+            WHERE f.user_id=u.id AND f.verified_at IS NOT NULL AND f.revoked_at IS NULL))
+    """),
+        {"id": user_id},
+    ).scalar_one()
+    if not eligible:
+        return None
+    now = _now(connection)
+    return _insert_session(connection, user_id, uuid7(), now + _FAMILY_LIFETIME, now, now)

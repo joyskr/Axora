@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response, Security
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import UUID7, BaseModel, ConfigDict, Field, SecretStr
 from starlette.responses import JSONResponse
 
 from ..errors import ApiError
@@ -54,14 +54,15 @@ def _claims(principal: Principal) -> AccessClaims:
 @router.post("/login", operation_id="login")
 def login(body: Login, request: Request, svc: BrowserService) -> JSONResponse:
     require_origin(request, svc)
-    return _response(
-        svc.login(
-            peer=_peer(request),
-            email=body.email,
-            password=body.password,
-            mfa_code=body.mfa_code,
-        )
+    result = svc.login(
+        peer=_peer(request), email=body.email, password=body.password, mfa_code=body.mfa_code
     )
+    if isinstance(result, UUID):
+        return JSONResponse(
+            {"mfa_required": True, "mfa_challenge_id": str(result)},
+            headers={"Cache-Control": "no-store"},
+        )
+    return _response(result)
 
 
 @router.post("/refresh", operation_id="refresh")
@@ -125,3 +126,53 @@ def revoke(
     if current:
         clear_session_cookies(response)
     return response
+
+
+class EmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+    email: Annotated[str, Field(max_length=254)]
+
+
+class ResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
+    token: Annotated[SecretStr, Field(max_length=4096)]
+    new_password: Annotated[SecretStr, Field(min_length=12, max_length=256)]
+
+
+class VerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    challenge_id: UUID7
+    code: Annotated[str, Field(max_length=16, strict=True)]
+
+
+@router.post("/password/forgot", operation_id="forgotPassword", status_code=202)
+def forgot(body: EmailRequest, request: Request, svc: BrowserService) -> Response:
+    require_origin(request, svc)
+    svc.forgot(peer=_peer(request), email=body.email)
+    return Response(status_code=202, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/password/reset", operation_id="resetPassword", status_code=204)
+def reset(body: ResetRequest, request: Request, svc: BrowserService) -> Response:
+    require_origin(request, svc)
+    svc.reset(peer=_peer(request), token=body.token, password=body.new_password)
+    response = Response(status_code=204)
+    clear_session_cookies(response)
+    return response
+
+
+@router.post("/mfa/setup", operation_id="setupMfa")
+def mfa_setup(principal: MutationPrincipal, svc: BrowserService) -> JSONResponse:
+    challenge, uri = svc.setup_mfa(_claims(principal))
+    return JSONResponse(
+        {"challenge_id": str(challenge), "provisioning_uri": uri},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.post("/mfa/verify", operation_id="verifyMfa")
+def mfa_verify(body: VerifyRequest, request: Request, svc: BrowserService) -> JSONResponse:
+    require_origin(request, svc)
+    return _response(
+        svc.verify_mfa(peer=_peer(request), challenge=body.challenge_id, code=body.code)
+    )

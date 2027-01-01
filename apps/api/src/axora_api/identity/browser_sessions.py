@@ -12,16 +12,18 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..errors import ApiError
+from . import recovery_mfa
 from .access_tokens import AccessClaims, AccessTokens, IssuedAccess
-from .credentials import authenticate_access, authenticate_ordinary_password, normalize_email
+from .credentials import authenticate_access, normalize_email, prove_password
 from .passwords import Passwords
-from .registration import RegistrationLimits
+from .registration import RegistrationLimits, RetryableDelivery, VerificationDelivery
 from .session_store import (
     SessionCredentials,
-    is_active_ordinary_session,
+    is_active_browser_session,
     revoke_own_family,
     rotate_ordinary_session,
     session_csrf_matches,
+    start_verified_ordinary_session,
 )
 
 
@@ -92,7 +94,15 @@ def csrf_pair(cookie: str | None, header: str | None) -> tuple[SecretStr, Secret
 class BrowserSessions:
     """Test-gated service; separate role from normal business and registration engines."""
 
-    def __init__(self, *, engine: Engine, signing_key: SecretStr, origin: str) -> None:
+    def __init__(
+        self,
+        *,
+        engine: Engine,
+        signing_key: SecretStr,
+        origin: str,
+        factor_secrets: recovery_mfa.FactorSecrets | None = None,
+        recovery_delivery: VerificationDelivery | None = None,
+    ) -> None:
         parsed = urlsplit(origin)
         if (
             parsed.scheme != "https"
@@ -112,6 +122,8 @@ class BrowserSessions:
         self.passwords = Passwords()
         self.tokens = AccessTokens(signing_key)
         self.limits = RegistrationLimits()
+        self.factor_secrets = factor_secrets
+        self.recovery_delivery = recovery_delivery
 
     def _result(
         self,
@@ -157,7 +169,7 @@ class BrowserSessions:
         email: str,
         password: SecretStr,
         mfa_code: str,
-    ) -> tuple[AuthenticatedSession, SessionCredentials, IssuedAccess]:
+    ) -> tuple[AuthenticatedSession, SessionCredentials, IssuedAccess] | UUID:
         try:
             normalized = normalize_email(email)
         except ValueError:
@@ -165,20 +177,104 @@ class BrowserSessions:
         with self.limits.admit(peer, normalized):
             try:
                 with self.engine.begin() as conn:
-                    credentials = authenticate_ordinary_password(
-                        conn,
-                        passwords=self.passwords,
-                        email=normalized,
-                        password=password,
+                    user = prove_password(
+                        conn, passwords=self.passwords, email=normalized, password=password
                     )
-                    # MFA-required accounts are denied by the identity store; never
-                    # misrepresent MFA as verified. Supplied code is not implemented yet.
-                    if credentials is None or mfa_code:
+                    if user is None:
+                        raise denied()
+                    active = conn.execute(
+                        text("""
+                        SELECT status='ACTIVE' AND email_verified_at IS NOT NULL
+                        FROM iam.users WHERE id=:id
+                    """),
+                        {"id": user},
+                    ).scalar_one()
+                    if not active:
+                        raise denied()
+                    if recovery_mfa.verified_factor(conn, user) is not None:
+                        if self.factor_secrets is None:
+                            raise denied()
+                        if not mfa_code:
+                            return recovery_mfa.login_challenge(conn, user)
+                        credentials = recovery_mfa.complete_inline(
+                            conn, user, mfa_code, self.factor_secrets
+                        )
+                    else:
+                        credentials = (
+                            None
+                            if mfa_code
+                            else start_verified_ordinary_session(conn, authenticated_user_id=user)
+                        )
+                    if credentials is None:
                         raise denied()
                     self._audit(
                         conn, credentials.user_id, credentials.session_id, "SESSION_CREATED"
                     )
                     return self._result(conn, credentials)
+            except SQLAlchemyError:
+                raise unavailable() from None
+
+    def forgot(self, *, peer: str, email: str) -> None:
+        if self.recovery_delivery is None:
+            raise unavailable()
+        try:
+            normalized = normalize_email(email)
+        except ValueError:
+            raise ApiError(422, "VALIDATION_FAILED", "Request validation failed.") from None
+        with self.limits.admit(peer, normalized):
+            try:
+                with self.engine.begin() as conn:
+                    challenge = recovery_mfa.issue_reset(conn, normalized)
+            except SQLAlchemyError:
+                raise unavailable() from None
+            if challenge is not None:
+                for _ in range(2):
+                    try:
+                        self.recovery_delivery.send(normalized, challenge)
+                        break
+                    except RetryableDelivery:
+                        continue
+                    except Exception:
+                        break
+
+    def reset(self, *, peer: str, token: SecretStr, password: SecretStr) -> None:
+        if self.recovery_delivery is None:
+            raise unavailable()
+        with self.limits.admit(peer):
+            try:
+                with self.engine.begin() as conn:
+                    valid = recovery_mfa.consume_reset(conn, token, password, self.passwords)
+                if not valid:
+                    raise ApiError(400, "INVALID_REQUEST", "Invalid or expired recovery challenge.")
+            except SQLAlchemyError:
+                raise unavailable() from None
+
+    def setup_mfa(self, claims: AccessClaims) -> tuple[UUID, str]:
+        if self.factor_secrets is None:
+            raise unavailable()
+        try:
+            with self.engine.begin() as conn:
+                return recovery_mfa.setup(
+                    conn, claims.user_id, claims.session_id, self.factor_secrets
+                )
+        except SQLAlchemyError:
+            raise unavailable() from None
+
+    def verify_mfa(
+        self, *, peer: str, challenge: UUID, code: str
+    ) -> tuple[AuthenticatedSession, SessionCredentials, IssuedAccess]:
+        if self.factor_secrets is None:
+            raise unavailable()
+        with self.limits.admit(peer):
+            try:
+                with self.engine.begin() as conn:
+                    credentials = recovery_mfa.verify(conn, challenge, code, self.factor_secrets)
+                    if credentials is not None:
+                        self._audit(
+                            conn, credentials.user_id, credentials.session_id, "SESSION_CREATED"
+                        )
+                        return self._result(conn, credentials)
+                raise denied()
             except SQLAlchemyError:
                 raise unavailable() from None
 
@@ -247,7 +343,7 @@ class BrowserSessions:
                 raise ApiError(422, "VALIDATION_FAILED", "Invalid session cursor.") from None
         try:
             with self.engine.begin() as conn:
-                if not is_active_ordinary_session(
+                if not is_active_browser_session(
                     conn,
                     user_id=claims.user_id,
                     session_id=claims.session_id,

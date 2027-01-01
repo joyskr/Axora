@@ -96,6 +96,7 @@ def database():
             "api_runtime_grants.sql",
             "registration_runtime_grants.sql",
             "session_runtime_grants.sql",
+            "rbac_runtime_grants.sql",
         ):
             sql = (API / "deployment" / script).read_text()
             body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
@@ -2114,8 +2115,6 @@ def test_phase6_browser_session_http_and_tenant_boundary(database, monkeypatch):
             assert result.status_code == 401 and "set-cookie" not in result.headers
         with svc_engine.begin() as conn:
             for relation, column, privilege in [
-                ("iam.auth_challenges", "secret_hash", "SELECT"),
-                ("iam.mfa_factors", "secret_ref", "SELECT"),
                 ("iam.users", "status", "UPDATE"),
                 ("iam.sessions", "mfa_verified_at", "UPDATE"),
                 ("iam.user_roles", "role_code", "INSERT"),
@@ -2143,3 +2142,277 @@ def test_phase6_browser_session_http_and_tenant_boundary(database, monkeypatch):
             ).scalar_one()
     finally:
         svc_engine.dispose()
+
+
+def test_phase6_recovery_mfa_rbac_integrated(database, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+    from urllib.parse import parse_qs, urlsplit
+
+    from sqlalchemy import event
+
+    from axora_api.identity.browser_sessions import BrowserSessions
+    from axora_api.identity.permission_catalog import PERMISSIONS
+    from axora_api.identity.rbac import RbacService, require_permission
+    from axora_api.identity.recovery_mfa import totp
+
+    ticks = [120.0]
+    now = [datetime.now(UTC)]
+    monkeypatch.setattr("axora_api.identity.registration.monotonic", lambda: ticks[0])
+    monkeypatch.setattr("axora_api.identity.recovery_mfa._now", lambda _: now[0])
+
+    class Secrets:
+        def __init__(self):
+            self.values = {}
+
+        def put(self, secret):
+            ref = str(uuid7())
+            self.values[ref] = secret
+            return ref
+
+        def get(self, ref):
+            return self.values.get(ref)
+
+    class Mail:
+        def __init__(self):
+            self.sent = []
+
+        def send(self, email, challenge):
+            self.sent.append((email, challenge))
+
+    url, admin = database
+    sessions = create_engine(url, hide_parameters=True)
+    roles = create_engine(url, hide_parameters=True)
+
+    @event.listens_for(sessions, "begin")
+    def session_role(conn):
+        conn.exec_driver_sql("SET LOCAL ROLE axora_session_runtime")
+
+    @event.listens_for(roles, "begin")
+    def rbac_role(conn):
+        conn.exec_driver_sql("SET LOCAL ROLE axora_rbac_runtime")
+
+    vault, mail = Secrets(), Mail()
+    svc = BrowserSessions(
+        engine=sessions,
+        signing_key=SecretStr(secrets.token_urlsafe(32)),
+        origin="https://axora.test",
+        factor_secrets=vault,
+        recovery_delivery=mail,
+    )
+    app = create_app(
+        Settings(database_url=SecretStr(url)), browser_sessions=svc, rbac=RbacService(roles)
+    )
+    password = "synthetic unique passphrase"
+    with admin.begin() as conn:
+        if (
+            conn.execute(
+                text("SELECT id FROM commerce.subscription_plans WHERE code='FREE'")
+            ).scalar_one_or_none()
+            is None
+        ):
+            _published_free_plan(conn)
+        fixture = []
+        for _ in range(2):
+            email = f"{uuid7()}@example.com"
+            pending = register_pending_verification(
+                conn,
+                passwords=svc.passwords,
+                email=email,
+                password=SecretStr(password),
+                display_name=None,
+                terms_version="test",
+                current_terms_version="test",
+                region="IN",
+                currency="INR",
+            )
+            assert consume_email_verification(conn, token=pending.verification.token)
+            fixture.append((email, pending.workspace.user_id))
+    origin = {"Origin": svc.origin}
+    prefix = "/api/v1/auth/"
+
+    def login(client, email, pw=password):
+        return client.post(prefix + "login", headers=origin, json={"email": email, "password": pw})
+
+    def csrf(client):
+        return {**origin, "X-CSRF-Token": client.cookies.get("axora_csrf")}
+
+    def step():
+        ticks[0] += 60
+        now[0] += timedelta(seconds=30)
+
+    def code(secret):
+        return totp(secret, int(now[0].timestamp()) // 30)
+
+    def enroll(client, email):
+        assert login(client, email).status_code == 200
+        result = client.post(prefix + "mfa/setup", headers=csrf(client))
+        assert result.status_code == 200, result.text
+        validate_schema("MfaSetup", result.json())
+        secret = SecretStr(parse_qs(urlsplit(result.json()["provisioning_uri"]).query)["secret"][0])
+        # Password session remains valid during pending enrollment.
+        assert client.get(prefix + "sessions").status_code == 200
+        challenge = {"challenge_id": result.json()["challenge_id"], "code": code(secret)}
+        result = client.post(prefix + "mfa/verify", headers=origin, json=challenge)
+        assert result.status_code == 200, result.text
+        validate_schema("LoginResult", result.json())
+        assert client.post(prefix + "mfa/verify", headers=origin, json=challenge).status_code == 401
+        return secret
+
+    try:
+        email_a, user_a = fixture[0]
+        email_b, user_b = fixture[1]
+        with TestClient(app, base_url=svc.origin) as a, TestClient(app, base_url=svc.origin) as b:
+            secret_a = enroll(a, email_a)
+            secret_b = enroll(b, email_b)
+            # Ordinary MFA user cannot use the staff directory.
+            assert a.get("/api/v1/admin/users").status_code == 403
+            # First super-admin must be bootstrapped offline, not via public API.
+            with admin.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO iam.user_roles(user_id,role_code) VALUES (:id,'SUPER_ADMIN')"
+                    ),
+                    {"id": user_a},
+                )
+            # Super-admin alone does not have support or other operational permissions.
+            assert a.get("/api/v1/admin/users").status_code == 403
+            assignment = f"/api/v1/admin/users/{user_b}/roles"
+            payload = {
+                "role_code": "SUPPORT_AGENT",
+                "reason": "Synthetic approved support duty",
+                "enabled": True,
+            }
+            headers = {**csrf(a), "Idempotency-Key": "rbac-assign-test-001"}
+            assert a.put(assignment, headers=headers, json=payload).status_code == 204
+            assert a.put(assignment, headers=headers, json=payload).status_code == 204
+            assert (
+                a.put(assignment, headers=headers, json={**payload, "enabled": False}).status_code
+                == 409
+            )
+            assert b.get(prefix + "sessions").status_code == 401
+            step()
+            challenge = login(b, email_b)
+            assert challenge.status_code == 200 and challenge.json()["mfa_required"] is True
+            assert "set-cookie" not in challenge.headers
+            verify = {"challenge_id": challenge.json()["mfa_challenge_id"], "code": code(secret_b)}
+            assert b.post(prefix + "mfa/verify", headers=origin, json=verify).status_code == 200
+            assert b.post(prefix + "mfa/verify", headers=origin, json=verify).status_code == 401
+            directory = b.get("/api/v1/admin/users")
+            assert directory.status_code == 200, directory.text
+            validate_schema("AdminUserPage", directory.json())
+            assert email_a not in directory.text and email_b not in directory.text
+            assert (
+                b.put(
+                    assignment,
+                    headers={**csrf(b), "Idempotency-Key": "rbac-assign-test-002"},
+                    json=payload,
+                ).status_code
+                == 403
+            )
+            # Validate every approved permission against actual live session and DB mapping.
+            claims = svc.tokens.verify(SecretStr(b.cookies.get("axora_access")))
+            assert claims is not None
+            with roles.begin() as conn:
+                for permission, allowed in PERMISSIONS.items():
+                    if "SUPPORT_AGENT" in allowed:
+                        require_permission(conn, claims, permission)
+                    else:
+                        with pytest.raises(Exception) as error:
+                            require_permission(conn, claims, permission)
+                        assert error.value.status == 403
+            assert b.post(prefix + "refresh", headers=csrf(b)).status_code == 200
+            assert b.get("/api/v1/admin/users").status_code == 200
+            # Password reset retains MFA and revokes all old sessions without new cookies.
+            assert (
+                b.post(
+                    prefix + "password/forgot", headers=origin, json={"email": email_b}
+                ).status_code
+                == 202
+            )
+            assert (
+                b.post(
+                    prefix + "password/forgot",
+                    headers=origin,
+                    json={"email": "unknown@example.com"},
+                ).status_code
+                == 202
+            )
+            assert len(mail.sent) == 1
+            token = mail.sent[0][1].token.get_secret_value()
+            reset = {"token": token, "new_password": "replacement synthetic password"}
+            result = b.post(prefix + "password/reset", headers=origin, json=reset)
+            assert result.status_code == 204 and len(result.headers.get_list("set-cookie")) == 3
+            assert b.post(prefix + "password/reset", headers=origin, json=reset).status_code == 400
+            assert b.get("/api/v1/admin/users").status_code == 401
+            step()
+            assert login(b, email_b).status_code == 401
+            result = login(b, email_b, reset["new_password"])
+            assert result.status_code == 200 and result.json()["mfa_required"] is True
+            assert (
+                b.post(
+                    prefix + "mfa/verify",
+                    headers=origin,
+                    json={
+                        "challenge_id": result.json()["mfa_challenge_id"],
+                        "code": code(secret_b),
+                    },
+                ).status_code
+                == 200
+            )
+            assert b.get("/api/v1/admin/users").status_code == 200
+            # Same TOTP timestep is not reusable even with a new password challenge.
+            result = login(b, email_b, reset["new_password"])
+            assert (
+                b.post(
+                    prefix + "mfa/verify",
+                    headers=origin,
+                    json={
+                        "challenge_id": result.json()["mfa_challenge_id"],
+                        "code": code(secret_b),
+                    },
+                ).status_code
+                == 401
+            )
+            # Revocation is effective immediately, without a cached permission.
+            assert (
+                a.put(
+                    assignment,
+                    headers={**csrf(a), "Idempotency-Key": "rbac-revoke-test-001"},
+                    json={**payload, "enabled": False},
+                ).status_code
+                == 204
+            )
+            assert b.get("/api/v1/admin/users").status_code == 401
+            assert a.get("/api/v1/admin/users").status_code == 403
+            assert secret_a.get_secret_value() not in str(mail.sent)
+        with admin.begin() as conn:
+            assert (
+                conn.execute(
+                    text("""
+                SELECT count(*) FROM ops.audit_logs WHERE actor_user_id=:id
+                  AND action='ROLE_ASSIGNMENT'
+            """),
+                    {"id": user_a},
+                ).scalar_one()
+                == 2
+            )
+            assert (
+                conn.execute(
+                    text("""
+                SELECT count(*) FROM ops.audit_logs WHERE actor_user_id=:id
+                  AND action='PASSWORD_RESET'
+            """),
+                    {"id": user_b},
+                ).scalar_one()
+                == 1
+            )
+            for role in ("axora_api_runtime", "axora_rbac_runtime", "axora_registration_runtime"):
+                assert not conn.execute(
+                    text("""
+                    SELECT has_column_privilege(:role,'iam.users','password_hash','SELECT')
+                """),
+                    {"role": role},
+                ).scalar_one()
+    finally:
+        sessions.dispose()
+        roles.dispose()

@@ -5,7 +5,8 @@ rate limits. No public route, email delivery or MFA fallback is wired yet.
 """
 
 from dataclasses import dataclass
-from uuid import uuid7
+from typing import cast
+from uuid import UUID, uuid7
 
 from email_validator import EmailNotValidError, validate_email
 from pydantic import SecretStr
@@ -18,7 +19,7 @@ from .provisioning import ProvisionedWorkspace, provision_personal_workspace
 from .session_store import (
     EmailChallenge,
     SessionCredentials,
-    is_active_ordinary_session,
+    is_active_browser_session,
     issue_email_verification,
     start_verified_ordinary_session,
 )
@@ -78,9 +79,9 @@ def register_pending_verification(
         return PendingRegistration(workspace, verification)
 
 
-def authenticate_ordinary_password(
+def prove_password(
     connection: Connection, *, passwords: Passwords, email: str, password: SecretStr
-) -> SessionCredentials | None:
+) -> UUID | None:
     if not connection.in_transaction():
         raise RuntimeError("Authentication requires caller-owned transaction")
     try:
@@ -106,19 +107,22 @@ def authenticate_ordinary_password(
     ).scalar_one_or_none()
     if current != stored:
         return None
-    with connection.begin_nested():
-        credentials = start_verified_ordinary_session(connection, authenticated_user_id=row["id"])
-        if (
-            credentials is not None
-            and len(password.get_secret_value()) >= 12
-            and passwords.needs_rehash(stored)
-        ):
-            replacement = passwords.hash_new(password)
-            connection.execute(
-                text("UPDATE iam.users SET password_hash=:hash WHERE id=:id"),
-                {"hash": replacement.get_secret_value(), "id": row["id"]},
-            )
-        return credentials
+    if len(password.get_secret_value()) >= 12 and passwords.needs_rehash(stored):
+        replacement = passwords.hash_new(password)
+        connection.execute(
+            text("UPDATE iam.users SET password_hash=:hash WHERE id=:id"),
+            {"hash": replacement.get_secret_value(), "id": row["id"]},
+        )
+    return cast(UUID, row["id"])
+
+
+def authenticate_ordinary_password(
+    connection: Connection, *, passwords: Passwords, email: str, password: SecretStr
+) -> SessionCredentials | None:
+    user_id = prove_password(connection, passwords=passwords, email=email, password=password)
+    if user_id is None:
+        return None
+    return start_verified_ordinary_session(connection, authenticated_user_id=user_id)
 
 
 def authenticate_access(
@@ -128,7 +132,7 @@ def authenticate_access(
     if not connection.in_transaction():
         raise RuntimeError("Authentication requires caller-owned transaction")
     claims = tokens.verify(access)
-    if claims is None or not is_active_ordinary_session(
+    if claims is None or not is_active_browser_session(
         connection, user_id=claims.user_id, session_id=claims.session_id
     ):
         return None
