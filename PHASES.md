@@ -110,7 +110,8 @@
 - [x] Recovery/MFA and granular RBAC backend: six frozen endpoints, all 52 mappings verified across all staff roles plus no-role/multi-role cases, isolated test vault/mail, audited role assignment and session invalidation; 36/36 tests, Ruff/mypy, Compose restore passed ([CI 53173114906](https://github.com/joyskr/Axora/actions/runs/53173114906)).
 - [ ] Production privilege review, secret vault and recovery mail configuration/activation, challenge cleanup and final security validation; remaining admin domain operations in planned phases.
 - [x] Frontend authentication integration and real HTTPS/PostgreSQL browser user/session/cross-tab/RBAC tests passed ([CI 53178857446](https://github.com/joyskr/Axora/actions/runs/53178857446)); 67 local frontend tests passed, no public auth activation.
-- [ ] Final live-auth accessibility/reflow audit and owner review/promotion; expanded browser CI pending.
+- [x] Real live-auth accessibility/reflow and default mock regression: 40 automated WCAG A/AA scans (10 states, dark/light, 390/1440px), 60 reflow checks (320/390/1440px), zero reported violations/overflow; 67 frontend tests, 36 backend tests, one real browser scenario, Ruff/mypy, build/chunk budget, Compose restore all passed ([CI 53181451969](https://github.com/joyskr/Axora/actions/runs/53181451969)).
+- [ ] Phase 6 consolidated owner review and approved promotion; production activation remains gated separately.
 
 ## Development phases
 
