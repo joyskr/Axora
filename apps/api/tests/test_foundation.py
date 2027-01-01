@@ -30,6 +30,11 @@ def test_snapshot_and_contract_frozen():
     assert hashlib.sha256(migration.read_bytes()).hexdigest() == (
         "1031693b863ee0d14447c74b3cf08d3acd4565115ec85ddd3093597436174029"
     )
+    learning = API / "migrations/sql/0002_d101_learning.sql"
+    assert learning.read_bytes() == (ROOT / "docs/database/learning-v1.1.0.sql").read_bytes()
+    assert hashlib.sha256(learning.read_bytes()).hexdigest() == (
+        "23e1012da57aebdc4d9280b1099511066b83074e4dcfa9675004ad8d3b6418e9"
+    )
     manifest = json.loads((BASELINE / "manifest.json").read_text())
     assert (
         hashlib.sha256((BASELINE / "openapi.bundle.yaml").read_bytes()).hexdigest()

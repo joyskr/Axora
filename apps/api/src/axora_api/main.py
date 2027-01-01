@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import JSONResponse
 
 from .config import Settings
-from .db import INITIAL_REVISION, build_engine
+from .db import EXPECTED_REVISION, build_engine
 from .errors import install_errors
 from .identity.organizations import router
 
@@ -49,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 revision = conn.execute(
                     text("SELECT version_num FROM public.alembic_version")
                 ).scalar_one()
-            ready = 170000 <= version < 180000 and revision == INITIAL_REVISION
+            ready = 170000 <= version < 180000 and revision == EXPECTED_REVISION
         except SQLAlchemyError:
             ready = False
         return JSONResponse(

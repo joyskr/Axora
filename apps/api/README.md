@@ -43,4 +43,8 @@ Python 3.14.11, locked dependencies, static checks and the DB-independent founda
 
 ## D-101 pause and successor
 
-Normal backend work paused for owner-authorized [learning amendment](../../docs/decisions/D-101-consent-based-preference-learning.md). Future reviewed Alembic forward migration must use additive learning SQL (do not modify 0001_phase2). No endpoints or collector yet; default OFF. Proceed with normal provisioning and add runtime D-101 hooks only after contract/design review.
+Normal backend work resumed after owner approval of [learning amendment](../../docs/decisions/D-101-consent-based-preference-learning.md). Forward-only Alembic 0002_d101_learning uses a byte-identical, checksum-pinned additive SQL snapshot; do not modify 0001_phase2. Readiness requires 0002; learning has no routes, grants or collector yet and remains OFF.
+
+## Internal account provisioning
+
+The service accepts trusted validated inputs inside a caller-owned transaction, uses a savepoint, and relies on unique identity constraints for concurrent duplicate protection. It resolves the latest effective published FREE plan by internal catalog code and validates the frozen Entitlements shape, then creates personal ownership, billing account, empty wallet, storage usage/quota, preferences and minimal audit metadata. Free is catalog fallback when no paid subscription exists; no artificial subscription/charge or automatic credit grant. Missing/invalid config fails closed; no production plan seed or unapproved commercial limits. The future Phase 6 auth service must establish password hashing, current terms verification, email verification, anti-abuse, session issuance and transaction integration. The internal function is not a public registration endpoint. Tests use synthetic data only and a fresh disposable CI DB.

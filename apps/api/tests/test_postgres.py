@@ -1,20 +1,30 @@
 """Integration tests against a dedicated disposable PostgreSQL 17 database only."""
 
+import json
 import os
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 from uuid import uuid7
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from test_foundation import validate_schema
 
 from axora_api.config import Settings
 from axora_api.db import get_session
 from axora_api.identity.auth_boundary import Principal, require_principal
+from axora_api.identity.provisioning import (
+    FreePlanUnavailable,
+    ProvisionedWorkspace,
+    ProvisioningConflict,
+    provision_personal_workspace,
+)
 from axora_api.main import create_app
 
 pytestmark = pytest.mark.postgres
@@ -35,6 +45,27 @@ def database():
         version = int(connection.exec_driver_sql("SHOW server_version_num").scalar_one())
         assert 170000 <= version < 180000
     env = {**os.environ, "AXORA_MIGRATION_DATABASE_URL": url}
+    # Exercise the exact baseline first on a fresh disposable DB, then forward migrate.
+    with engine.connect() as conn:
+        fresh = (
+            conn.execute(text("SELECT to_regclass('public.alembic_version')")).scalar_one() is None
+        )
+    if fresh:
+        subprocess.run(
+            [os.sys.executable, "-m", "alembic", "upgrade", "0001_phase2"],
+            cwd=API,
+            env=env,
+            check=True,
+        )
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT to_regnamespace('learning')")).scalar_one() is None
+            conn.execute(
+                text(
+                    "INSERT INTO iam.users(id,email_normalized,status) "
+                    "VALUES (:id,'migration-preservation@example.invalid','ACTIVE')"
+                ),
+                {"id": uuid7()},
+            )
     for _ in range(2):
         subprocess.run(
             [os.sys.executable, "-m", "alembic", "upgrade", "head"],
@@ -58,8 +89,30 @@ def test_baseline_migration_and_readiness(database):
         ).scalar_one()
         assert rows == 104
         assert (
+            connection.execute(
+                text(
+                    "SELECT count(*) FROM information_schema.tables "
+                    "WHERE table_schema='learning' AND table_type='BASE TABLE'"
+                )
+            ).scalar_one()
+            == 5
+        )
+        assert (
+            connection.execute(text("SELECT count(*) FROM learning.consent_grants")).scalar_one()
+            == 0
+        )
+        assert (
+            connection.execute(
+                text(
+                    "SELECT count(*) FROM iam.users "
+                    "WHERE email_normalized='migration-preservation@example.invalid'"
+                )
+            ).scalar_one()
+            == 1
+        )
+        assert (
             connection.execute(text("SELECT version_num FROM public.alembic_version")).scalar_one()
-            == "0001_phase2"
+            == "0002_d101_learning"
         )
     with TestClient(create_app(Settings(database_url=SecretStr(url)))) as client:
         assert client.get("/readyz").json() == {"status": "ready"}
@@ -137,3 +190,202 @@ def test_real_organization_reads_and_tenant_isolation(database):
                 assert client.get(prefix).json()["items"] == []
         finally:
             tx.rollback()
+
+
+def _published_free_plan(connection, *, quota=12345):
+    plan, version = uuid7(), uuid7()
+    entitlements = {
+        "model_version_ids": [],
+        "generator_types": [],
+        "max_concurrent_jobs": 1,
+        "max_paid_outputs": 1,
+        "storage_quota_bytes": quota,
+        "media_retention_seconds": 86400,
+        "queue_weight": 1,
+        "max_resolution_pixels": 1,
+        "max_video_duration_ms": 1,
+    }
+    validate_schema("Entitlements", entitlements)
+    connection.execute(
+        text(
+            "INSERT INTO commerce.subscription_plans(id,code,name) VALUES (:p,'FREE','CI fixture')"
+        ),
+        {"p": plan},
+    )
+    connection.execute(
+        text("""
+            INSERT INTO commerce.plan_versions
+              (id,plan_id,version,display_name,entitlements,allocation_frequency,allocation_units,
+               status)
+            VALUES (:v,:p,1,'CI fixture',CAST(:entitlements AS jsonb),'MONTHLY',0,'DRAFT')
+        """),
+        {"p": plan, "v": version, "entitlements": json.dumps(entitlements)},
+    )
+    connection.execute(
+        text("""UPDATE commerce.plan_versions SET status='PUBLISHED',
+             effective_at=CURRENT_TIMESTAMP,published_at=CURRENT_TIMESTAMP WHERE id=:v"""),
+        {"v": version},
+    )
+    return version
+
+
+def _provision(connection, email):
+    return provision_personal_workspace(
+        connection,
+        email=email,
+        password_hash=SecretStr("synthetic-prehashed-test-value"),
+        display_name=None,
+        terms_version="test-only",
+        region="IN",
+        currency="INR",
+        request_id=uuid7(),
+    )
+
+
+def test_provisioning_requires_effective_free_plan(database):
+    _, engine = database
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            with pytest.raises(FreePlanUnavailable):
+                _provision(connection, "missing-free@example.invalid")
+            assert (
+                connection.execute(
+                    text(
+                        "SELECT count(*) FROM iam.users "
+                        "WHERE email_normalized='missing-free@example.invalid'"
+                    )
+                ).scalar_one()
+                == 0
+            )
+        finally:
+            tx.rollback()
+
+
+def test_provisioning_atomic_scope_and_default_consent(database):
+    _, engine = database
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            version = _published_free_plan(connection)
+            workspace = _provision(connection, "  Provisioning@Example.invalid ")
+            assert workspace.free_plan_version_id == version
+            for id_ in (
+                workspace.user_id,
+                workspace.org_id,
+                workspace.wallet_id,
+                workspace.billing_account_id,
+            ):
+                assert id_.version == 7
+            params = {"org": workspace.org_id, "user": workspace.user_id}
+            row = (
+                connection.execute(
+                    text("""
+                    SELECT u.email_normalized,u.email_verified_at,o.kind,m.role,b.currency,
+                        w.id AS wallet_id,s.quota_bytes,s.used_bytes,s.reserved_bytes,
+                        pref.consent_version,pref.consent_at
+                    FROM iam.users u JOIN iam.organizations o ON o.owner_user_id=u.id
+                    JOIN iam.organization_members m ON m.org_id=o.id AND m.user_id=u.id
+                    JOIN commerce.billing_accounts b ON b.org_id=o.id
+                    JOIN commerce.credit_wallets w ON w.org_id=o.id
+                    JOIN assets.storage_usage s ON s.org_id=o.id
+                    JOIN iam.user_preferences pref ON pref.user_id=u.id
+                    WHERE u.id=:user AND o.id=:org
+                """),
+                    params,
+                )
+                .mappings()
+                .one()
+            )
+            assert row["email_normalized"] == "provisioning@example.invalid"
+            assert row["kind"] == "PERSONAL" and row["role"] == "OWNER"
+            assert row["currency"] == "INR" and row["wallet_id"] == workspace.wallet_id
+            assert (row["quota_bytes"], row["used_bytes"], row["reserved_bytes"]) == (12345, 0, 0)
+            assert row["email_verified_at"] is None
+            assert row["consent_version"] is None and row["consent_at"] is None
+            for table in (
+                "commerce.credit_allocations",
+                "commerce.subscriptions",
+                "learning.consent_grants",
+            ):
+                assert (
+                    connection.execute(
+                        text(f"SELECT count(*) FROM {table} WHERE org_id=:org"), params
+                    ).scalar_one()
+                    == 0
+                )
+            assert connection.execute(
+                text(
+                    "SELECT metadata->>'free_plan_version_id' FROM ops.audit_logs WHERE org_id=:org"
+                ),
+                params,
+            ).scalar_one() == str(version)
+            with pytest.raises(ProvisioningConflict):
+                _provision(connection, "PROVISIONING@example.invalid")
+            assert (
+                connection.execute(
+                    text("SELECT count(*) FROM iam.organizations WHERE owner_user_id=:user"), params
+                ).scalar_one()
+                == 1
+            )
+            # A failure at the final audit write must roll back ALL earlier inserts,
+            # including when the caller catches the error inside the outer transaction.
+            connection.execute(
+                text("""ALTER TABLE ops.audit_logs
+                    ADD CONSTRAINT ci_reject_provision
+                    CHECK (action <> 'ACCOUNT_PROVISIONED') NOT VALID""")
+            )
+            counts = {
+                table: connection.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
+                for table in (
+                    "iam.users",
+                    "iam.organizations",
+                    "iam.organization_members",
+                    "commerce.billing_accounts",
+                    "commerce.credit_wallets",
+                    "assets.storage_usage",
+                    "iam.user_preferences",
+                )
+            }
+            with pytest.raises(SQLAlchemyError):
+                _provision(connection, "late-failure@example.invalid")
+            for table, previous in counts.items():
+                assert (
+                    connection.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
+                    == previous
+                )
+        finally:
+            tx.rollback()
+
+
+def test_concurrent_duplicate_identity(database):
+    _, engine = database
+    # Disposable CI DB only; commit catalog fixture and run two real transactions.
+    with engine.begin() as connection:
+        _published_free_plan(connection)
+    barrier = Barrier(2)
+
+    def submit():
+        with engine.begin() as connection:
+            barrier.wait(timeout=10)
+            try:
+                return _provision(connection, "concurrent-provision@example.invalid")
+            except ProvisioningConflict:
+                return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        results = [future.result(timeout=30) for future in futures]
+    assert sum(isinstance(result, ProvisionedWorkspace) for result in results) == 1
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("""
+            SELECT count(*) FROM iam.users u
+            JOIN iam.organizations o ON o.owner_user_id=u.id
+            JOIN commerce.credit_wallets w ON w.org_id=o.id
+            WHERE u.email_normalized='concurrent-provision@example.invalid'
+        """)
+            ).scalar_one()
+            == 1
+        )
