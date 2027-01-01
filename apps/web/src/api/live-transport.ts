@@ -10,7 +10,7 @@ const allowed = new Set<BrowserOperation>([
 /** Same-origin only. No JWT storage, external endpoint, demo fallback or automatic mutation retry. */
 export class LiveTransport implements LiveTransportBoundary {
   readonly mode = 'live' as const
-  constructor(private origin: string, private fetcher: typeof fetch = fetch) {}
+  constructor(private origin: string, private fetcher: typeof fetch = fetch.bind(globalThis)) {}
   async send(request: MockRequest): Promise<MockResponse> {
     if (!allowed.has(request.operation)) throw new ContractViolation(request.operation, 'request')
     await validateMockRequest(request)

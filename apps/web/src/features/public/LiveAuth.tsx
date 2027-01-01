@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { liveSession as session } from '../../api/live-session'
@@ -92,7 +92,7 @@ export function LiveAccount() {
     setOrgs(await session.authenticated(() => session.api.call('listOrganizations')))
   }
   if (state.status !== 'authenticated') return null
-  return <section className="panel"><h1>Account &amp; security</h1>
+  return <section className="panel auth-form"><h1>Account &amp; security</h1>
     <p>{state.session.user.display_name || state.session.user.email}</p><p>{state.session.organization.name} · {state.session.organization.role}</p>
     <p role="status">{notice}</p>
     <button className="secondary" disabled={busy} onClick={() => void run(load)}>Load sessions and workspaces</button>
@@ -117,6 +117,7 @@ export function LiveAdmin() {
   const [user, setUser] = useState('')
   const [role, setRole] = useState<Schemas['RoleAssignment']['role_code']>('SUPPORT_AGENT')
   const [reason, setReason] = useState('')
+  const roleRequest = useRef<{ fingerprint: string; key: string } | undefined>(undefined)
   const [enabled, setEnabled] = useState(true)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -125,17 +126,25 @@ export function LiveAdmin() {
     try { await action() } catch (error) { setNotice(failureNotice(error).message) }
     finally { setBusy(false) }
   }
-  return <section className="panel"><h1>Administration access</h1><p>Permissions are enforced by the backend. No simulated role switching.</p>
+  return <section className="panel auth-form"><h1>Administration access</h1><p>Permissions are enforced by the backend. No simulated role switching.</p>
     <button disabled={busy} onClick={() => void run(async () => setPage(await session.authenticated(() => session.api.call('adminUsers'))))}>Load users</button>
     {page?.items.map(item => <p key={item.id}>{item.email_redacted} · {item.status} <button onClick={() => setUser(item.id)}>Select</button></p>)}
     {page?.next_cursor && <button disabled={busy} onClick={() => void run(async () => { const next = await session.authenticated(() => session.api.call('adminUsers', { query: { cursor: page.next_cursor! } })); setPage({ ...next, items: [...page.items, ...next.items] }) })}>More users</button>}
-    {page && <form onSubmit={e => { e.preventDefault(); if (!window.confirm('Apply this role change?')) return; void run(async () => { await session.authenticated(() => session.api.call('adminAssignRole', { path: { user_id: user }, headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { role_code: role, reason, enabled } })); setNotice('Role change accepted.'); setReason('') }) }}>
+    <h2>Role assignment</h2><p>Requires independent role-management permission. Directory permission is not required; use a verified target user ID.</p>
+    <form onSubmit={e => { e.preventDefault(); if (!window.confirm('Apply this role change?')) return; void run(async () => {
+      const body = { role_code: role, reason, enabled }
+      const fingerprint = JSON.stringify([user, body])
+      if (roleRequest.current?.fingerprint !== fingerprint) roleRequest.current = { fingerprint, key: crypto.randomUUID() }
+      const key = roleRequest.current.key
+      await session.authenticated(() => session.api.call('adminAssignRole', { path: { user_id: user }, headers: { 'Idempotency-Key': key }, body }))
+      roleRequest.current = undefined; setNotice('Role change accepted.'); setReason('')
+    }) }}>
       <label>User ID<input required value={user} onChange={e => setUser(e.target.value)} /></label>
       <label>Role<select value={role} onChange={e => setRole(e.target.value as typeof role)}>{['SUPPORT_AGENT', 'CONTENT_MODERATOR', 'FINANCE_ADMIN', 'TECHNICAL_ADMIN', 'SUPER_ADMIN'].map(item => <option key={item}>{item}</option>)}</select></label>
       <label>Reason<input required maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label>
       <label><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} /> Grant role (uncheck to revoke)</label>
       <button disabled={busy}>Apply role change</button>
-    </form>}
+    </form>
     <p role="status">{notice}</p>
   </section>
 }

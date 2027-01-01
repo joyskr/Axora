@@ -13,6 +13,16 @@ describe('real identity transport boundary', () => {
     expect(init).toMatchObject({ credentials: 'include', cache: 'no-store', redirect: 'error', method: 'POST' })
     expect(new Headers(init?.headers).has('Origin')).toBe(false)
   })
+  it('binds native browser fetch to its global receiver', async () => {
+    const native = vi.fn(function (this: unknown) {
+      if (this !== globalThis) throw new TypeError('Illegal invocation')
+      return Promise.resolve(new Response('{"verification_required":true}', { status: 202, headers: { 'Content-Type': 'application/json' } }))
+    })
+    vi.stubGlobal('fetch', native)
+    try {
+      await expect(new ApiClient(new LiveTransport(origin)).call('createRegistrationRequest', { headers: { Origin: origin }, body: { email: 'test@example.com', password: 'synthetic-passphrase', terms_version: 'test-v1' } })).resolves.toEqual({ verification_required: true })
+    } finally { vi.unstubAllGlobals() }
+  })
   it('refuses the inactive legacy registration and all business writes; never falls back to mocks', async () => {
     const send = vi.fn<typeof fetch>()
     const api = new ApiClient(new LiveTransport(origin, send))

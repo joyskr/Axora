@@ -176,11 +176,21 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             )
             context = browser.new_context(ignore_https_errors=True)
             page = context.new_page()
+            page.on(
+                "requestfailed",
+                lambda r: print("Browser request failed:", r.resource_type, r.failure),
+            )
+            page.set_viewport_size({"width": 390, "height": 844})
             page.goto(origin + "/signup")
             page.get_by_label("Email", exact=True).fill(email)
             page.get_by_label("Password", exact=True).fill(password)
             page.get_by_role("checkbox").check()
-            page.get_by_role("button", name="Create account").click()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            with page.expect_response(
+                lambda r: r.url.endswith("/auth/registration-requests")
+            ) as registered:
+                page.get_by_role("button", name="Create account").click()
+            assert registered.value.status == 202
             expect(page.get_by_role("status")).to_contain_text("check your email")
             assert not any(c["name"].startswith("axora_") for c in context.cookies())
             page.goto(origin + "/verify-email")
@@ -211,6 +221,15 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             expect(page.get_by_text("Current session", exact=False)).to_be_visible()
             page.goto(origin + "/admin/users")
             page.get_by_role("button", name="Load users").click()
+            expect(page.get_by_role("status")).to_contain_text("do not have access")
+            page.get_by_label("User ID").fill(str(uuid7()))
+            page.get_by_label("Reason").fill("Synthetic denied assignment")
+            page.once("dialog", lambda dialog: dialog.accept())
+            with page.expect_response(
+                lambda r: r.request.method == "PUT" and r.url.endswith("/roles")
+            ) as denied:
+                page.get_by_role("button", name="Apply role change").click()
+            assert denied.value.status == 403
             expect(page.get_by_role("status")).to_contain_text("do not have access")
             page.goto(origin + "/studio/image")
             expect(page.get_by_role("heading", name="Not connected yet")).to_be_visible()
