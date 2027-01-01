@@ -964,3 +964,326 @@ def test_workspace_associations_and_presets(database):
                 )
         finally:
             tx.rollback()
+
+
+def test_catalog_and_generation_history(database):
+    url, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            user, org = _insert_project_owner(conn)
+            other, other_org = _insert_project_owner(conn)
+            caps = [
+                {
+                    "generation_type": "TEXT_TO_IMAGE",
+                    "parameter_schema": {"type": "object"},
+                    "max_outputs": 4,
+                    "independent_outputs": True,
+                    "active_cancellation_supported": False,
+                },
+                {
+                    "generation_type": "TEXT_TO_VIDEO",
+                    "parameter_schema": {},
+                    "max_outputs": 1,
+                    "independent_outputs": False,
+                    "active_cancellation_supported": False,
+                },
+            ]
+
+            def model_fixture(code):
+                model, version, workflow, license_id = [uuid7() for _ in range(4)]
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.ai_models(id,code,name,enabled)
+                    VALUES (:m,:code,'Fixture',true)
+                """),
+                    {"m": model, "code": code},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_versions
+                    (id,model_id,version,config_version,display_name,capabilities,parameter_schema,
+                     enabled)
+                    VALUES (:v,:m,'fixture',1,'Fixture',CAST(:caps AS jsonb),'{}',true)
+                """),
+                    {"v": version, "m": model, "caps": json.dumps(caps)},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_workflows
+                    (id,model_version_id,version,adapter,workflow_ref,sha256,enabled)
+                    VALUES (:w,:v,1,'fixture','private-ref',:hash,true)
+                """),
+                    {"w": workflow, "v": version, "hash": "a" * 64},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_resource_profiles
+                    (id,model_version_id,workflow_id,min_vram_bytes,min_ram_bytes,constraints_json)
+                    VALUES (:id,:v,:w,1,1,'{}')
+                """),
+                    {"id": uuid7(), "v": version, "w": workflow},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_licenses
+                    (id,model_version_id,source_uri,license_name,restrictions,approval_status,
+                     verified_at,verified_by)
+                    VALUES (:id,:v,'https://example.invalid/license','Fixture','{}',
+                            'APPROVED',CURRENT_TIMESTAMP,:actor)
+                """),
+                    {"id": license_id, "v": version, "actor": user},
+                )
+                conn.execute(
+                    text("""
+                    UPDATE catalog.model_versions SET status='PUBLISHED',
+                    published_at=CURRENT_TIMESTAMP,effective_at=CURRENT_TIMESTAMP
+                    WHERE id=:v
+                """),
+                    {"v": version},
+                )
+                return model, version, workflow, license_id
+
+            model, version, workflow, license_id = model_fixture("ci-valid")
+            _, rejected, _, revoked = model_fixture("ci-revoked")
+            conn.execute(
+                text("""
+                UPDATE catalog.model_licenses SET approval_status='REVOKED' WHERE id=:id
+            """),
+                {"id": revoked},
+            )
+            plan, plan_version, billing, subscription, wallet = [uuid7() for _ in range(5)]
+            entitlements = {
+                "model_version_ids": [str(version), str(rejected)],
+                "generator_types": ["TEXT_TO_IMAGE"],
+                "max_concurrent_jobs": 1,
+                "max_paid_outputs": 2,
+                "storage_quota_bytes": 1000,
+                "media_retention_seconds": 86400,
+                "queue_weight": 1,
+                "max_resolution_pixels": 1000000,
+                "max_video_duration_ms": 1000,
+            }
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscription_plans(id,code,name)
+                VALUES (:id,'CI_PAID','Fixture')
+            """),
+                {"id": plan},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.plan_versions(id,plan_id,version,display_name,entitlements,
+                    allocation_frequency,allocation_units)
+                VALUES (:id,:plan,1,'Fixture',CAST(:e AS jsonb),'MONTHLY',10)
+            """),
+                {"id": plan_version, "plan": plan, "e": json.dumps(entitlements)},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.billing_accounts(id,org_id,region,currency)
+                VALUES (:id,:org,'IN','INR')
+            """),
+                {"id": billing, "org": org},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscriptions
+                    (id,org_id,billing_account_id,status,billing_anchor)
+                VALUES (:id,:org,:billing,'ACTIVE',CURRENT_TIMESTAMP)
+            """),
+                {"id": subscription, "org": org, "billing": billing},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscription_periods
+                (id,org_id,subscription_id,plan_version_id,starts_at,ends_at,billing_interval,
+                 charge_minor,currency,entitlement_snapshot)
+                VALUES (:id,:org,:sub,:plan,now()-interval '1 day',now()+interval '1 day',
+                        'MONTHLY',100,'INR',CAST(:e AS jsonb))
+            """),
+                {
+                    "id": uuid7(),
+                    "org": org,
+                    "sub": subscription,
+                    "plan": plan_version,
+                    "e": json.dumps(entitlements),
+                },
+            )
+            conn.execute(
+                text("INSERT INTO commerce.credit_wallets(id,org_id) VALUES (:id,:org)"),
+                {"id": wallet, "org": org},
+            )
+            pricing, pricing_version = uuid7(), uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO catalog.pricing_rules(id,model_version_id,code)
+                VALUES (:id,:v,'ci-pricing')
+            """),
+                {"id": pricing, "v": version},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO catalog.pricing_rule_versions(id,rule_id,version,rules)
+                VALUES (:id,:rule,1,'{}')
+            """),
+                {"id": pricing_version, "rule": pricing},
+            )
+
+            def job_fixture(owner, tenant, status):
+                quote, job = uuid7(), uuid7()
+                conn.execute(
+                    text("""
+                    INSERT INTO jobs.generation_quotes
+                    (id,org_id,requester_id,model_version_id,workflow_id,pricing_version_id,
+                     funding_class,generation_type,output_count,max_units,spec,entitlement_snapshot,
+                     retention_snapshot,estimated_storage_bytes,expires_at,created_at)
+                    VALUES (:q,:org,:user,:v,:w,:p,'PAID','TEXT_TO_IMAGE',1,10,
+                            '{"prompt":"private fixture"}','{}','{}',1,now()+interval '5 min',now())
+                """),
+                    {
+                        "q": quote,
+                        "org": tenant,
+                        "user": owner,
+                        "v": version,
+                        "w": workflow,
+                        "p": pricing_version,
+                    },
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO jobs.generation_jobs
+                    (id,org_id,quote_id,requester_id,status,deadline,accepted_at,
+                     terminal_at,settled_units)
+                    VALUES (:id,:org,:q,:user,:status,now()+interval '1 hour',now(),
+                    CASE WHEN :status='COMPLETED' THEN now() END,
+                    CASE WHEN :status='COMPLETED' THEN 7 END)
+                """),
+                    {"id": job, "org": tenant, "q": quote, "user": owner, "status": status},
+                )
+                return job
+
+            job = job_fixture(user, org, "IN_PROGRESS")
+            done = job_fixture(user, org, "COMPLETED")
+            foreign = job_fixture(other, other_org, "QUEUED")
+            conn.execute(
+                text("""
+                INSERT INTO commerce.credit_reservations
+                (id,org_id,job_id,wallet_id,status,reserved_units,created_at,deadline)
+                VALUES (:id,:org,:job,:wallet,'ACTIVE',10,now(),now()+interval '1 hour')
+            """),
+                {"id": uuid7(), "org": org, "job": job, "wallet": wallet},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.credit_reservations
+                (id,org_id,job_id,wallet_id,status,reserved_units,created_at,deadline)
+                VALUES (:id,:org,:job,:wallet,'SETTLED',10,now(),now()+interval '1 hour')
+            """),
+                {"id": uuid7(), "org": org, "job": done, "wallet": wallet},
+            )
+            attempt = uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO jobs.generation_attempts(id,org_id,job_id,attempt_no,status,stage)
+                VALUES (:id,:org,:job,1,'RUNNING','INFERENCE')
+            """),
+                {"id": attempt, "org": org, "job": job},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO jobs.job_progress_events(id,org_id,attempt_id,sequence,stage,
+                                                     progress,occurred_at)
+                VALUES (:id,:org,:a,1,'INFERENCE',42,now())
+            """),
+                {"id": uuid7(), "org": org, "a": attempt},
+            )
+            visible, quarantined = uuid7(), uuid7()
+            for asset, status, job_id in [
+                (visible, "ACTIVE", done),
+                (quarantined, "QUARANTINED", job),
+            ]:
+                conn.execute(
+                    text("""
+                    INSERT INTO assets.media_assets(id,org_id,kind,origin,status,expires_at)
+                    VALUES (:id,:org,'IMAGE','GENERATED',:status,now()+interval '1 day')
+                """),
+                    {"id": asset, "org": org, "status": status},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO jobs.job_outputs(id,org_id,job_id,output_no,asset_id,status)
+                    VALUES (:id,:org,:job,0,:asset,'SUCCEEDED')
+                """),
+                    {"id": uuid7(), "org": org, "job": job_id, "asset": asset},
+                )
+
+            def test_session():
+                with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
+                    yield session
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            with TestClient(app) as client:
+                reply = client.get(prefix + "/models")
+                assert reply.status_code == 200, reply.text
+                validate_schema("ModelPage", reply.json())
+                assert len(reply.json()["items"]) == 1
+                result = reply.json()["items"][0]
+                assert result["id"] == str(model) and result["version_id"] == str(version)
+                assert result["capabilities"][0]["max_outputs"] == 2
+                assert len(result["capabilities"]) == 1 and not result["available"]
+                assert client.get(prefix + f"/models/{rejected}").status_code == 404
+                assert client.get(prefix + f"/models/{version}").status_code == 200
+                conn.execute(
+                    text("""
+                    UPDATE catalog.model_licenses SET approval_status='REVOKED' WHERE id=:id
+                """),
+                    {"id": license_id},
+                )
+                assert client.get(prefix + "/models").json()["items"] == []
+                reply = client.get(prefix + f"/generations/{job}")
+                assert reply.status_code == 200, reply.text
+                validate_schema("Job", reply.json())
+                assert reply.json()["stage"] == "INFERENCE"
+                assert reply.json()["progress_percent"] == 42
+                assert reply.json()["reserved_credit_units"] == 10
+                assert reply.json()["outputs"][0]["asset_id"] is None
+                assert not reply.json()["can_cancel"]
+                reply = client.get(prefix + f"/generations/{done}")
+                assert reply.status_code == 200, reply.text
+                assert reply.json()["charged_credit_units"] == 7
+                assert reply.json()["outputs"][0]["asset_id"] == str(visible)
+                reply = client.get(prefix + "/generations?limit=1")
+                validate_schema("JobPage", reply.json())
+                assert reply.json()["items"][0]["id"] == str(done)
+                page = client.get(
+                    prefix + "/generations?limit=1&cursor=" + reply.json()["next_cursor"]
+                )
+                assert page.json()["items"][0]["id"] == str(job)
+                assert client.get(prefix + f"/generations/{foreign}").status_code == 404
+                assert (
+                    client.get(f"/api/v1/organizations/{other_org}/generations").status_code == 404
+                )
+                conn.execute(
+                    text("""
+                    UPDATE assets.media_assets SET expires_at=now()-interval '1 second'
+                    WHERE id=:id
+                """),
+                    {"id": visible},
+                )
+                assert (
+                    client.get(prefix + f"/generations/{done}").json()["outputs"][0]["asset_id"]
+                    is None
+                )
+                conn.execute(
+                    text("""
+                    UPDATE iam.organization_members SET active=false WHERE org_id=:org
+                """),
+                    {"org": org},
+                )
+                assert client.get(prefix + "/generations").status_code == 404
+        finally:
+            tx.rollback()

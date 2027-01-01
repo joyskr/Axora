@@ -6,9 +6,11 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import JSONResponse
 
+from .catalog.routes import router as catalog_router
 from .config import Settings
 from .db import EXPECTED_REVISION, build_engine
 from .errors import install_errors
+from .generation.history import router as history_router
 from .identity.organizations import router
 from .media.routes import router as media_router
 from .projects.routes import router as project_router
@@ -41,6 +43,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(project_router)
     app.include_router(media_router)
     app.include_router(workspace_router)
+    app.include_router(catalog_router)
+    app.include_router(history_router)
 
     # Operational probes only; not customer API v1 operations.
     @app.get("/healthz", include_in_schema=False)

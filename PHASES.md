@@ -90,6 +90,7 @@
 - [x] Five frozen project metadata operations plus restricted workspace runtime role: actual PostgreSQL 17 scoped CRUD, safe link deletion, denied credential access, revocation and concurrent idempotency verified ([CI 53127978744](https://github.com/joyskr/Axora/actions/runs/53127978744), 10/10 tests). Production assignment and real auth/CSRF pending.
 - [x] Private storage foundation: three frozen metadata reads, real private local bytes, reservation/quarantine and expired OPEN upload cleanup; [14/14 CI tests](https://github.com/joyskr/Axora/actions/runs/53129113563), no skips. Public transfer, scan, active retention and scheduler pending.
 - [x] Workspace association/preset milestone: 13 frozen operations, active media scope, quota/expiry, project link replay and metadata audit; [15/15 CI tests](https://github.com/joyskr/Axora/actions/runs/53136618928), no skips. Saved upload policy and generated publication pending.
+- [ ] Model catalog/history foundation: four frozen read operations, entitlement/license/workflow and output visibility gates; local validation passed, PostgreSQL CI pending. Admin mutations, quote/job execution, activation and grants pending.
 - [ ] Remaining local deployment/runtime privileges and safe migration/backup procedures; domain repositories, private storage and authorization boundaries. No commercial deployment.
 - [ ] Real frontend integration when authenticated service prerequisites are ready; consolidated owner review and promotion.
 
