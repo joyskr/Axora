@@ -2119,13 +2119,21 @@ def test_phase6_browser_session_http_and_tenant_boundary(database, monkeypatch):
                 ("iam.users", "status", "UPDATE"),
                 ("iam.sessions", "mfa_verified_at", "UPDATE"),
                 ("iam.user_roles", "role_code", "INSERT"),
-                ("commerce.credit_ledger_entries", "id", "INSERT"),
             ]:
                 assert not conn.execute(
                     text("SELECT has_column_privilege(current_user,:r,:c,:p)"),
                     {"r": relation, "c": column, "p": privilege},
                 ).scalar_one()
+            assert not conn.execute(
+                text("SELECT has_schema_privilege(current_user,'commerce','USAGE')")
+            ).scalar_one()
         with admin.begin() as conn:
+            assert not conn.execute(
+                text(
+                    "SELECT has_column_privilege('axora_session_runtime',"
+                    "'commerce.credit_ledger_entries','id','INSERT')"
+                )
+            ).scalar_one()
             conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
             assert not conn.execute(
                 text(
