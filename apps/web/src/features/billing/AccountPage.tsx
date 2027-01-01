@@ -1,0 +1,26 @@
+import { useEffect,useRef,useState } from 'react'
+import { failureNotice } from '../../api/client'
+import type { Schemas } from '../../api/client'
+import { getDemoWorkspace } from '../../api/workspace-session'
+import { ThemeControl,useThemePreference } from '../../components/ThemeProvider'
+type Client=Awaited<ReturnType<typeof getDemoWorkspace>>
+export default function AccountPage(){
+  const [user,setUser]=useState<Schemas['User']|null>(null),[prefs,setPrefs]=useState<Schemas['Preferences']|null>(null),[storage,setStorage]=useState<Schemas['StorageUsage']|null>(null),[sessions,setSessions]=useState<Schemas['Session'][]>([]),[deletion,setDeletion]=useState<Schemas['DeletionPreview']|null>(null),[name,setName]=useState(''),[locale,setLocale]=useState('en-IN'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[rev,setRev]=useState(0)
+  const action=useRef(false)
+  const {theme}=useThemePreference()
+  useEffect(()=>{let live=true;getDemoWorkspace().then(async({api,org})=>Promise.all([api.call('getAccount'),api.call('getPreferences'),api.call('getStorageUsage',{path:{org_id:org}}),api.call('listSessions')])).then(([u,p,s,ss])=>{if(live){setUser(u);setName(u.display_name??'');setPrefs(p);setLocale(p.locale);setStorage(s);setSessions(ss.items)}}).catch(e=>{if(live)setError(failureNotice(e).message)});return()=>{live=false}},[rev])
+  async function run(fn:(c:Client)=>Promise<void>){
+    if(action.current)return;action.current=true;setBusy(true);setError('');setNotice('')
+    try{await fn(await getDemoWorkspace())}catch(e){setError(failureNotice(e).message)}finally{setBusy(false);action.current=false}
+  }
+  return <section className="foundation-page billing-page"><div className="page-heading"><h1>Settings</h1><p>Manage synthetic account preferences. Real account security and verified deletion are not enabled.</p></div>{error&&<div role="alert" className="studio-error">{error} <button className="secondary" onClick={()=>{setError('');setRev(v=>v+1)}}>Retry</button></div>}{notice&&<p role="status" className="mock-status">{notice}</p>}
+    {!user&&!error&&<p role="status">Loading demo account…</p>}
+    {user&&<>
+      <div className="panel"><h2>Profile</h2><p>{user.email} · {user.email_verified?'Synthetic verified email':'Unverified'} · {user.status}</p><form className="workspace-form" onSubmit={e=>{e.preventDefault();void run(async({api})=>{const u=await api.call('updateAccount',{body:{display_name:name.trim()}});setUser(u);setNotice('Demo profile saved.')})}}><label>Display name<input value={name} maxLength={100} required onChange={e=>setName(e.target.value)}/></label><button className="primary" disabled={busy||!name.trim()}>Save profile</button></form></div>
+      <div className="panel"><h2>Appearance & preferences</h2><p>Theme is the only locally persisted setting.</p><ThemeControl/><form className="workspace-form" onSubmit={e=>{e.preventDefault();void run(async({api})=>{if(!prefs)return;const next=await api.call('setPreferences',{body:{theme:theme.toUpperCase() as Schemas['Preferences']['theme'],locale}});setPrefs(next);setNotice('Demo appearance and locale preferences saved; translation is not implemented.')})}}><label>Preferred locale<select value={locale} onChange={e=>setLocale(e.target.value)}><option value="en-IN">English (India)</option><option value="en-US">English (US)</option></select></label><button className="secondary" disabled={busy||!prefs}>Save preferences</button></form></div>
+      <div className="panel"><h2>Security & sessions</h2><p>Current synthetic session only; no actual credentials or MFA secrets.</p>{sessions.map(s=><p key={s.id}>{s.current?'Current demo session':'Demo session'} · expires {new Date(s.expires_at).toLocaleString('en-IN')}</p>)}<div className="actions"><button className="secondary" disabled>Manage MFA (backend pending)</button><button className="secondary" disabled>Revoke sessions (backend pending)</button></div></div>
+      {storage&&<div className="panel"><h2>Storage & retention</h2><p>{storage.used_bytes.toLocaleString('en-IN')} B used · {storage.reserved_bytes.toLocaleString('en-IN')} B reserved · {storage.quota_bytes.toLocaleString('en-IN')} B quota</p><p>Free promotional outputs: 24 hours. Eligible paid-credit example: 7 days. Actual paid plans follow configured retention. No automatic paid renewal from storage pressure.</p></div>}
+      <div className="panel"><h2>Account deletion</h2><p>After verified confirmation: 30-day deactivation and recovery period, then irreversible cleanup. No immediate self-service deletion.</p><button className="secondary" disabled={busy} onClick={()=>void run(async({api})=>setDeletion(await api.call('previewDeletion')))}>Preview deletion impact</button>{deletion&&<div className="billing-quote"><p>{deletion.active_jobs} active jobs · {deletion.media_bytes.toLocaleString('en-IN')} B media · {deletion.active_subscription?'Active subscription':'No active subscription'}</p><p>{deletion.wallet.paid_available_units/1000} paid credits · {deletion.wallet.promotional_available_units/1000} promotional credits</p><p>{deletion.warning}</p><button className="secondary" disabled>Verify deletion (backend pending)</button></div>}</div>
+    </>}
+  </section>
+}
