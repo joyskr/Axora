@@ -2416,3 +2416,65 @@ def test_phase6_recovery_mfa_rbac_integrated(database, monkeypatch):
     finally:
         sessions.dispose()
         roles.dispose()
+
+
+def test_all_frozen_platform_permissions_against_each_role(database):
+    from axora_api.errors import ApiError
+    from axora_api.identity.access_tokens import AccessClaims
+    from axora_api.identity.permission_catalog import PERMISSIONS
+    from axora_api.identity.rbac import require_permission
+    from axora_api.identity.session_store import start_proven_mfa_session
+
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            user, _ = _insert_project_owner(conn)
+            conn.execute(
+                text("UPDATE iam.users SET email_verified_at=now() WHERE id=:id"), {"id": user}
+            )
+            conn.execute(
+                text("""
+                INSERT INTO iam.mfa_factors(id,user_id,kind,secret_ref,verified_at)
+                VALUES (:id,:user,'TOTP','synthetic-ref-for-role-matrix',now())
+            """),
+                {"id": uuid7(), "user": user},
+            )
+            session = start_proven_mfa_session(conn, user_id=user)
+            assert session is not None
+            claims = AccessClaims(user, session.session_id, session.family_expires_at)
+            role_codes = sorted({role for allowed in PERMISSIONS.values() for role in allowed})
+            for selected in [[], *[[r] for r in role_codes], ["SUPPORT_AGENT", "FINANCE_ADMIN"]]:
+                conn.execute(text("DELETE FROM iam.user_roles WHERE user_id=:id"), {"id": user})
+                for role in selected:
+                    conn.execute(
+                        text("INSERT INTO iam.user_roles(user_id,role_code) VALUES (:id,:role)"),
+                        {"id": user, "role": role},
+                    )
+                conn.execute(text("SET LOCAL ROLE axora_rbac_runtime"))
+                for permission, allowed in PERMISSIONS.items():
+                    if allowed.intersection(selected):
+                        require_permission(conn, claims, permission)
+                    else:
+                        with pytest.raises(ApiError) as exc:
+                            require_permission(conn, claims, permission)
+                        assert exc.value.status == 403
+                conn.execute(text("RESET ROLE"))
+            # Adding an unauthorized DB role-permission row cannot override frozen allowlist.
+            conn.execute(
+                text("""
+                INSERT INTO iam.role_permissions(role_code,permission_code)
+                VALUES ('SUPER_ADMIN','finance.plans.read') ON CONFLICT DO NOTHING
+            """)
+            )
+            conn.execute(text("DELETE FROM iam.user_roles WHERE user_id=:id"), {"id": user})
+            conn.execute(
+                text("INSERT INTO iam.user_roles(user_id,role_code) VALUES (:id,'SUPER_ADMIN')"),
+                {"id": user},
+            )
+            conn.execute(text("SET LOCAL ROLE axora_rbac_runtime"))
+            with pytest.raises(ApiError) as denied:
+                require_permission(conn, claims, "finance.plans.read")
+            assert denied.value.status == 403
+        finally:
+            tx.rollback()

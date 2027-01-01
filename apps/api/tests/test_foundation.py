@@ -187,12 +187,6 @@ def test_session_http_default_fail_closed():
     )
     with TestClient(app) as client:
         login = client.post(
-            "/api/v1/auth/password/forgot",
-            "/api/v1/auth/password/reset",
-            "/api/v1/auth/mfa/setup",
-            "/api/v1/auth/mfa/verify",
-            "/api/v1/admin/users",
-            "/api/v1/admin/users/{user_id}/roles",
             "/api/v1/auth/login",
             json={"email": "test@example.com", "password": "invalid"},
         )
