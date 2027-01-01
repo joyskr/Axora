@@ -5,3 +5,5 @@ coverage/
 !.env.example
 
 src/api/generated/
+
+.netlify/
