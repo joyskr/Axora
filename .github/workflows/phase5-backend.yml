@@ -1,0 +1,56 @@
+name: Phase 5 backend validation
+on:
+  push:
+    branches: ['feature/**', develop, main]
+    paths:
+      - 'apps/api/**'
+      - 'docs/database/schema.sql'
+      - 'contracts/**'
+      - '.github/workflows/phase5-backend.yml'
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'apps/api/**'
+      - 'docs/database/schema.sql'
+      - 'contracts/**'
+      - '.github/workflows/phase5-backend.yml'
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: axora_test
+          POSTGRES_PASSWORD: axora_test_only
+          POSTGRES_DB: axora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U axora_test -d axora_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      AXORA_TEST_DATABASE_URL: postgresql+psycopg://axora_test:axora_test_only@localhost:5432/axora_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv==0.13.15
+          uv sync --locked
+      - name: Static checks and real PostgreSQL migration/API tests
+        run: |
+          uv run --locked ruff check src tests migrations
+          uv run --locked ruff format --check src tests migrations
+          uv run --locked mypy
+          uv run --locked pytest -v

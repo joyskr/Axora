@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closure is effective after approved promotion via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and subsequent main integration. Phases 5–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closed via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and [PR #10](https://github.com/joyskr/Axora/pull/10) to main. Phase 5 is active on its own feature branch; Phases 6–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -76,6 +76,14 @@
 - [x] Consolidated owner review/sign-off: owner accepted the deployed snapshot and authorized phase closure and feature → develop → main promotion on 2027-01-01. Closure applies on successful PR integration.
 **Deferred to later phases (not Phase 4 acceptance criteria):** real inference, payment, auth, GPU and production storage; source video upscale gated pending approved capability/contract representation. D-057 single-member organization remains approved; additional organization detail UI visibility can be integrated with actual account/organization services; multi-member team functionality remains post-MVP.
 
+## Phase 5 — Actual Backend Development (IN PROGRESS)
+- [x] Start owner-authorized Phase 5 on `feature/phase-5-backend`; freeze frontend mock behavior and approved contract v1.0.0.
+- [x] Python 3.14 FastAPI/SQLAlchemy/Alembic/Psycopg foundation, uv lock, secret-aware configuration, infrastructure probes and fail-closed auth seam; local lint, format, mypy and three foundation tests passed.
+- [ ] Validate exact Phase 2 baseline as initial Alembic migration on disposable PostgreSQL 17; rerun/no-op, table count and readiness checks; CI integration pending.
+- [ ] Validate actual tenant-scoped organization reads and deny cross-tenant/disabled/business access via PostgreSQL integration tests; real auth deferred to Phase 6.
+- [ ] Local development deployment/runtime privileges and safe migration/backup procedures; transaction-safe account/personal workspace provisioning, actual domain repositories, private storage and authorization boundaries. Scope details validated incrementally; no commercial deployment.
+- [ ] Real frontend integration when authenticated service prerequisites are ready; consolidated owner review and promotion.
+
 ## Development phases
 
 **Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real GPU/model and paid provider deployment remain separately gated.
@@ -83,7 +91,7 @@
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [x] **Phase 4 — Frontend:** mock-integrated landing, studios, hybrid workspace and dashboard; automated QA and consolidated owner approval complete, closure effective on approved PR integration.
-- [ ] **Phase 5 — Backend:** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
+- [ ] **Phase 5 — Backend (in progress):** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
 - [ ] **Phase 6 — Auth & RBAC:** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
 - [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
 - [ ] **Phase 8 — GPU scheduler & queue:** Actual scheduling, queue and provider adapters; budgets, cold-start, recovery and simulated external scaling tested.
@@ -169,3 +177,5 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2027-01-01 | Phase 4 consolidated frontend QA and hosted review | [QA report and test instructions](apps/web/README.md#final-frontend-qa-2027-01-01), [accessibility test](apps/web/tests/accessibility.py), [Netlify preview](https://axora-ui-preview.netlify.app/) | 34 route destinations, 340 reflow checks, 148 axe scans with zero detected violations, 62 Vitest tests, four compatibility checks and all built-browser workflow/performance regressions passed. Static deploy `6b375df66e74561b8bbd8420` ready; live image quote and completed mock generation verified. Actual cross-browser, human accessibility and backend integration remain deferred. Await owner sign-off; no promotion. |
 
 | 2027-01-01 | Phase 4 owner approval and closure | [Approved Netlify snapshot](https://6b375df66e74561b8bbd8420--axora-ui-preview.netlify.app/), [tested source ad0cdeb](https://github.com/joyskr/Axora/commit/ad0cdeb4fb79fd16c5e43e7c4241da07e6f10c80), [PR #9](https://github.com/joyskr/Axora/pull/9) | Owner approved the existing frontend and instructed merge/closure. D-057 unchanged; no further mock business expansion. Completion effective on successful feature → develop → main promotion. Phase 5 actual backend is next, not started. |
+
+| 2027-01-01 | Phase 5 backend foundation start | [API README](apps/api/README.md), [backend CI](.github/workflows/phase5-backend.yml) | Owner authorized Phase 5. Python 3.14.11 locked environment, Ruff/mypy and three local foundation tests passed. Initial migration and organization query integration tests prepared; PostgreSQL 17 CI validation pending. No contract modifications, real auth or paid providers. |

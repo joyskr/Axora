@@ -1,0 +1,42 @@
+# Axora API — Phase 5 foundation
+
+Actual Python 3.14 / FastAPI / Pydantic 2 / SQLAlchemy 2 / Alembic 1 / Psycopg 3 core. PostgreSQL 17 is authoritative. Runtime and test dependencies are locked with uv; no hosted DB or GPU is provisioned.
+
+## Local setup
+
+From this directory:
+```sh
+uv sync --locked
+uv run --locked ruff check src tests migrations
+uv run --locked ruff format --check src tests migrations
+uv run --locked mypy
+uv run --locked pytest -m 'not postgres'
+```
+
+Use a local, isolated PostgreSQL 17 instance (for example Docker Compose or a locally installed server). For the actual integration tests, create a **disposable** database named `axora_test`, then set `AXORA_TEST_DATABASE_URL` to its PostgreSQL + psycopg DSN. Do not point tests at any shared or production database.
+```sh
+uv run --locked pytest -v
+```
+The PostgreSQL tests intentionally skip without this variable. GitHub Actions supplies a disposable PostgreSQL 17 service. Never treat a skipped PostgreSQL suite as runtime validation.
+
+For local API startup set `AXORA_DATABASE_URL` (see `.env.example`), and for explicit migrations export `AXORA_MIGRATION_DATABASE_URL`. Migration credentials are independently configured (no runtime DSN fallback). Apply migrations before starting the core:
+```sh
+uv run --locked alembic upgrade head
+uv run --locked uvicorn axora_api.main:create_app --factory --app-dir src --host 127.0.0.1 --port 8000
+```
+Production role grants, secret management, deployment and network boundaries must be validated before live use; local/CI DB owners are test credentials only. Never run application migrations automatically during API startup. Keep runtime credentials least privilege and separate from the migration owner; final grants and restore rehearsals are later implementation gates.
+
+## Initial migration
+
+`0001_phase2` is an immutable byte-identical snapshot of the approved 104-table Phase 2 schema (`docs/database/schema.sql`, SHA-256 `1031693b863ee0d14447c74b3cf08d3acd4565115ec85ddd3093597436174029`). It runs the unchanged DDL inside Alembic's PostgreSQL transaction, removing only the outer BEGIN/COMMIT and using a transaction-scoped advisory lock. A repeated upgrade is a no-op; do not manually stamp existing schemas. Destructive baseline downgrade and offline SQL rendering are deliberately disabled. Correct subsequent schema changes by reviewed forward migrations, and use tested backups/restores for catastrophic rollback. No customer DB migration has been performed.
+
+## First actual service boundary
+
+- `GET /api/v1/organizations` and `GET /api/v1/organizations/{org_id}` implement the existing frozen operation IDs only. SQLAlchemy executes bound PostgreSQL queries over identity/organization membership with active user, active organization and active owner membership. D-057: only the personal, owner-only workspace is active. Business orgs and team capabilities remain deferred. Cross-tenant IDs return indistinguishable not-found responses. UUIDv7 keyset cursor and bounded limit use the approved interface.
+- Until Phase 6, the cookie-session principal dependency rejects every real request with the contract's 401 Error body. Test-only overrides exercise real SQL using isolated test identities; there is no production header/token bypass and no login simulation. The frontend still uses its existing test harness and is not switched to the real API prematurely.
+- `/healthz` and `/readyz` are infrastructure probes, not customer contract operations. Readiness validates PostgreSQL 17 and the current Alembic revision; it reveals no DB connection details. Partial generated API docs are disabled; repository OpenAPI remains authoritative.
+- Next milestones: database provisioning/role and seed design, transaction-safe account/personal organization provisioning, domain repositories/persistence, storage provider boundaries, and Phase 6 actual session/RBAC integration. No fake business endpoints, new payment semantics, contract changes, external services or production claim.
+
+## Validation
+
+Python 3.14.11, locked dependencies, static checks and the DB-independent foundation tests were executed locally. PostgreSQL 17 is not installed locally; the CI integration workflow runs the migration twice on disposable PostgreSQL 17, verifies table count and readiness, exercises real organization queries, tenant isolation, invalid cursor/limit and membership revocation. CI success must be observed before claiming runtime validation.
