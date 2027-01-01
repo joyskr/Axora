@@ -66,14 +66,18 @@ jobs:
           VITE_AXORA_TERMS_VERSION: test-v1
         run: |
           npm ci
+          VITE_AXORA_AUTH_MODE=mock VITE_AXORA_TERMS_VERSION= npm run check
           npm run build
+          npm pack axe-core@4.14.1 --pack-destination "$RUNNER_TEMP" --silent
+          tar -xzf "$RUNNER_TEMP/axe-core-4.14.1.tgz" -C "$RUNNER_TEMP" package/axe.min.js
       - name: Install Chromium for HTTPS browser integration
         run: uv run --with playwright==1.62.0 playwright install --with-deps chromium
       - name: Real browser authentication with disposable PostgreSQL
         env:
           AXORA_BROWSER_AUTH: '1'
           AXORA_BROWSER_DIST: ${{ github.workspace }}/apps/web/dist
-        run: uv run --with playwright==1.62.0 pytest -v tests/test_browser_auth.py
+          AXE_CORE_PATH: ${{ runner.temp }}/package/axe.min.js
+        run: uv run --with playwright==1.62.0 pytest -v -s tests/test_browser_auth.py
   local-compose-restore:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -35,6 +35,8 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
     url, admin = database
     dist = Path(os.environ["AXORA_BROWSER_DIST"]).resolve()
     assert (dist / "index.html").is_file()
+    axe_source = Path(os.environ["AXE_CORE_PATH"]).read_text()
+    axe_checks = []
     now = [datetime.now(UTC)]
     ticks = [120.0]
     monkeypatch.setattr("axora_api.identity.registration.monotonic", lambda: ticks[0])
@@ -181,7 +183,36 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
                 lambda r: print("Browser request failed:", r.resource_type, r.failure),
             )
             page.set_viewport_size({"width": 390, "height": 844})
+
+            def audit(label):
+                # Use actual theme controls and real rendered state; never return form contents.
+                for theme in ("Dark", "Light"):
+                    page.get_by_role("button", name=theme, exact=True).click()
+                    expect(page.locator("html")).to_have_attribute("data-theme", theme.lower())
+                    for width in (320, 390, 1440):
+                        page.set_viewport_size({"width": width, "height": 900})
+                        assert page.evaluate(
+                            "document.documentElement.scrollWidth <= innerWidth + 1"
+                        ), f"{label}: horizontal overflow at {width}px in {theme}"
+                        if width == 320:
+                            continue
+                        if not page.evaluate("typeof axe !== 'undefined'"):
+                            page.evaluate(axe_source)
+                        findings = page.evaluate(
+                            """async () => (await axe.run({runOnly:{type:'tag',values:[
+                              'wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'
+                            ]}})).violations.map(v => ({
+                              rule:v.id, targets:v.nodes.map(n=>n.target)
+                            }))"""
+                        )
+                        assert not findings, f"{label}/{theme}/{width}: {findings}"
+                        axe_checks.append((label, theme, width))
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.get_by_role("button", name="Dark", exact=True).click()
+
             page.goto(origin + "/signup")
+            expect(page.get_by_role("heading", name="Create account")).to_be_visible()
+            audit("signup")
             page.get_by_label("Email", exact=True).fill(email)
             page.get_by_label("Password", exact=True).fill(password)
             page.get_by_role("checkbox").check()
@@ -194,9 +225,18 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             expect(page.get_by_role("status")).to_contain_text("check your email")
             assert not any(c["name"].startswith("axora_") for c in context.cookies())
             page.goto(origin + "/verify-email")
+            expect(page.get_by_role("heading", name="Verify email")).to_be_visible()
+            audit("verify-email")
             page.get_by_label("Token from your email").fill(mail.tokens[email])
             page.get_by_role("button", name="Verify email").click()
             expect(page.get_by_role("status")).to_contain_text("Verification completed")
+
+            page.goto(origin + "/resend-verification")
+            expect(page.get_by_role("heading", name="Resend verification")).to_be_visible()
+            audit("resend-verification")
+            page.goto(origin + "/login")
+            expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
+            audit("login")
 
             def login(value):
                 page.goto(origin + "/login")
@@ -206,6 +246,7 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
 
             login(password)
             expect(page.get_by_role("heading", name="Account & security")).to_be_visible()
+            audit("account-security")
             cookies = {c["name"]: c for c in context.cookies()}
             assert cookies["axora_access"]["httpOnly"] and cookies["axora_refresh"]["httpOnly"]
             assert all(
@@ -220,6 +261,8 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             page.get_by_role("button", name="Load sessions and workspaces").click()
             expect(page.get_by_text("Current session", exact=False)).to_be_visible()
             page.goto(origin + "/admin/users")
+            expect(page.get_by_role("heading", name="Administration access")).to_be_visible()
+            audit("admin-permission-form")
             page.get_by_role("button", name="Load users").click()
             expect(page.get_by_role("status")).to_contain_text("do not have access")
             page.get_by_label("User ID").fill(str(uuid7()))
@@ -236,6 +279,7 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             page.goto(origin + "/settings")
             page.get_by_role("button", name="Set up authenticator").click()
             expect(page.locator("code")).to_be_visible()
+            audit("mfa-enrollment")
             secret = SecretStr(page.locator("code").inner_text())
             page.get_by_label("Authenticator code").fill(
                 totp(secret, int(now[0].timestamp()) // 30)
@@ -248,6 +292,7 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             step()
             login(password)
             expect(page.get_by_role("heading", name="Verify authenticator")).to_be_visible()
+            audit("mfa-challenge")
             page.get_by_label("Authenticator code").fill(
                 totp(secret, int(now[0].timestamp()) // 30)
             )
@@ -257,10 +302,14 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
             step()
             page.goto(origin + "/forgot-password")
+            expect(page.get_by_role("heading", name="Recover password")).to_be_visible()
+            audit("forgot-password")
             page.get_by_label("Email", exact=True).fill(email)
             page.get_by_role("button", name="Recover password").click()
             expect(page.get_by_role("status")).to_contain_text("recovery instructions")
             page.goto(origin + "/reset-password")
+            expect(page.get_by_role("heading", name="Reset password")).to_be_visible()
+            audit("reset-password")
             page.get_by_label("New password").fill(updated)
             page.get_by_label("Token from your email").fill(mail.tokens[email])
             page.get_by_role("button", name="Reset password").click()
@@ -273,6 +322,8 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
             )
             page.get_by_role("button", name="Verify authenticator").click()
             expect(page.get_by_role("heading", name="Account & security")).to_be_visible()
+            assert len(axe_checks) == 40
+            print("Live authentication: 40 WCAG scans and 60 reflow checks passed.")
             context.close()
             browser.close()
     finally:

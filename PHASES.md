@@ -104,12 +104,13 @@
 - [x] Argon2id/password-login and JWT foundation: library lock, bounded verification and secure cookie helpers, internal pending-email registration and database-bound access; local nine tests/static gates passed; 26/26 CI tests and Compose restore passed ([CI 53155723635](https://github.com/joyskr/Axora/actions/runs/53155723635)).
 - [x] D-104 verification-first registration design approved; additive v1.3.0 (144 total operations, prior interfaces unchanged, 12 payload checks passed locally); [decision](docs/decisions/D-104-verification-first-registration.md). Independent [contract CI 53162502909](https://github.com/joyskr/Axora/actions/runs/53162502909) and [backend CI 53162502918](https://github.com/joyskr/Axora/actions/runs/53162502918) passed.
 - [x] D-104 registration/verify/resend implementation validated with restricted DB role and explicit test-mail adapter, 30/30 tests, Ruff/mypy and Compose restore passed ([CI 53168728308](https://github.com/joyskr/Axora/actions/runs/53168728308)). Legacy register inactive; no session before verification.
-- [ ] Production registration activation: shared limits, trusted edge/body limit, durable delivery/timing hardening, real provider and production role review; frontend integration pending.
+- [ ] Production registration activation: shared limits, trusted edge/body limit, durable delivery/timing hardening, real provider and production role review; frontend integration verified separately.
 - [x] Ordinary login/refresh/logout/list/revoke and real cookie/CSRF principal validated with test-injected restricted identity service; 32/32 tests, Ruff/mypy and independent Compose restore passed ([CI 53170455866](https://github.com/joyskr/Axora/actions/runs/53170455866)). MFA-required accounts fail closed; real personal tenant reads and mutations tested.
-- [ ] Production authentication activation, shared rate limits/key rotation and browser cross-tab refresh integration; MFA/staff session paths implemented with test vault; real activation remains pending.
+- [ ] Production authentication activation, shared rate limits/key rotation; MFA/staff session paths implemented with test vault; real activation remains pending.
 - [x] Recovery/MFA and granular RBAC backend: six frozen endpoints, all 52 mappings verified across all staff roles plus no-role/multi-role cases, isolated test vault/mail, audited role assignment and session invalidation; 36/36 tests, Ruff/mypy, Compose restore passed ([CI 53173114906](https://github.com/joyskr/Axora/actions/runs/53173114906)).
 - [ ] Production privilege review, secret vault and recovery mail configuration/activation, challenge cleanup and final security validation; remaining admin domain operations in planned phases.
-- [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion. Implementation and HTTPS PostgreSQL browser scenario prepared; CI evidence pending.
+- [x] Frontend authentication integration and real HTTPS/PostgreSQL browser user/session/cross-tab/RBAC tests passed ([CI 53178857446](https://github.com/joyskr/Axora/actions/runs/53178857446)); 67 local frontend tests passed, no public auth activation.
+- [ ] Final live-auth accessibility/reflow audit and owner review/promotion; expanded browser CI pending.
 
 ## Development phases
 
