@@ -94,6 +94,7 @@ def database():
             "workspace_runtime_grants.sql",
             "media_read_runtime_grants.sql",
             "api_runtime_grants.sql",
+            "registration_runtime_grants.sql",
         ):
             sql = (API / "deployment" / script).read_text()
             body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
@@ -1696,3 +1697,202 @@ def test_phase6_pending_registration_password_login_and_jwt_revocation(database)
             assert authenticate_access(conn, tokens=tokens, access=new_access.token) is None
         finally:
             tx.rollback()
+
+
+def test_phase6_d104_registration_http_flow(database, monkeypatch):
+    from sqlalchemy import event
+
+    from axora_api.identity.registration import RegistrationService, RetryableDelivery
+
+    monkeypatch.setattr("axora_api.identity.registration.monotonic", lambda: 120.0)
+
+    url, admin = database
+    with admin.begin() as conn:
+        if (
+            conn.execute(
+                text("SELECT id FROM commerce.subscription_plans WHERE code='FREE'")
+            ).scalar_one_or_none()
+            is None
+        ):
+            _published_free_plan(conn)
+    identity = create_engine(url, hide_parameters=True)
+
+    @event.listens_for(identity, "begin")
+    def assume_registration_role(conn):
+        conn.exec_driver_sql("SET LOCAL ROLE axora_registration_runtime")
+
+    class Mailbox:
+        def __init__(self):
+            self.sent = []
+            self.attempts = 0
+            self.retry = True
+
+        def send(self, email, challenge):
+            self.attempts += 1
+            # Observe row from a distinct transaction: delivery must follow commit.
+            with admin.connect() as conn:
+                assert (
+                    conn.execute(
+                        text("SELECT count(*) FROM iam.auth_challenges WHERE id=:id"),
+                        {"id": challenge.challenge_id},
+                    ).scalar_one()
+                    == 1
+                )
+            if self.retry:
+                self.retry = False
+                raise RetryableDelivery()
+            self.sent.append((email, challenge))
+
+    mailbox = Mailbox()
+    service = RegistrationService(
+        engine=identity,
+        delivery=mailbox,
+        origin="https://axora.test",
+        terms_version="test-v1",
+        region="IN",
+        currency="INR",
+    )
+    app = create_app(Settings(database_url=SecretStr(url)), registration=service)
+    email = f"{uuid7()}@example.com"
+    headers = {"Origin": service.origin}
+    body = {"email": email, "password": "synthetic password only", "terms_version": "test-v1"}
+    register = "/api/v1/auth/registration-requests"
+    resend = "/api/v1/auth/resend-verification"
+    verify = "/api/v1/auth/verify-email"
+    try:
+        with TestClient(app) as client:
+            for origin in (None, "null", "http://axora.test", "https://foreign.test"):
+                denied = client.post(
+                    register, json=body, headers={"Origin": origin} if origin else {}
+                )
+                assert denied.status_code == 403
+            assert (
+                client.post(register, headers=headers, json={**body, "role": "ADMIN"}).status_code
+                == 422
+            )
+            assert (
+                client.post(
+                    register, headers=headers, json={**body, "display_name": None}
+                ).status_code
+                == 422
+            )
+            assert (
+                client.post(
+                    register, headers=headers, json={**body, "terms_version": "old"}
+                ).status_code
+                == 400
+            )
+            response = client.post(register, headers=headers, json=body)
+            assert response.status_code == 202, response.text
+            assert response.json() == {"verification_required": True}
+            assert response.headers["cache-control"] == "no-store"
+            assert "set-cookie" not in response.headers
+            assert mailbox.attempts == 2 and len(mailbox.sent) == 1
+            original = mailbox.sent[0][1]
+            duplicate = client.post(
+                register,
+                headers=headers,
+                json={**body, "email": email.upper(), "password": "different password"},
+            )
+            assert duplicate.status_code == 202 and duplicate.json() == response.json()
+            assert len(mailbox.sent) == 1
+            # Immediate resend suppressed; generic empty acknowledgement.
+            assert client.post(resend, headers=headers, json={"email": email}).status_code == 202
+            assert len(mailbox.sent) == 1
+            with admin.begin() as conn:
+                user = conn.execute(
+                    text("SELECT id FROM iam.users WHERE email_normalized=:email"), {"email": email}
+                ).scalar_one()
+                assert (
+                    authenticate_ordinary_password(
+                        conn,
+                        passwords=service.passwords,
+                        email=email,
+                        password=SecretStr(body["password"]),
+                    )
+                    is None
+                )
+                conn.execute(
+                    text(
+                        "UPDATE iam.auth_challenges SET created_at=clock_timestamp()"
+                        "-interval '61 seconds' WHERE id=:id"
+                    ),
+                    {"id": original.challenge_id},
+                )
+            assert client.post(resend, headers=headers, json={"email": email}).content == b""
+            assert len(mailbox.sent) == 2
+            fresh = mailbox.sent[1][1]
+            old_request = {"token": original.token.get_secret_value()}
+            assert client.post(verify, headers=headers, json=old_request).status_code == 400
+            new_request = {"token": fresh.token.get_secret_value()}
+            result = client.post(verify, headers=headers, json=new_request)
+            assert result.status_code == 204 and result.content == b""
+            assert "set-cookie" not in result.headers
+            assert client.post(verify, headers=headers, json=new_request).status_code == 400
+            assert client.post(resend, headers=headers, json={"email": email}).status_code == 202
+            assert client.post(resend, headers=headers, json={"email": email}).status_code == 429
+            unknown = client.post(resend, headers=headers, json={"email": "unknown@example.com"})
+            assert unknown.status_code == 202 and unknown.content == b""
+            assert len(mailbox.sent) == 2
+            with admin.begin() as conn:
+                assert (
+                    conn.execute(
+                        text("SELECT email_verified_at FROM iam.users WHERE id=:id"), {"id": user}
+                    ).scalar_one()
+                    is not None
+                )
+                assert (
+                    conn.execute(
+                        text("SELECT count(*) FROM iam.sessions WHERE user_id=:id"), {"id": user}
+                    ).scalar_one()
+                    == 0
+                )
+                assert (
+                    authenticate_ordinary_password(
+                        conn,
+                        passwords=service.passwords,
+                        email=email,
+                        password=SecretStr("different password"),
+                    )
+                    is None
+                )
+                assert (
+                    authenticate_ordinary_password(
+                        conn,
+                        passwords=service.passwords,
+                        email=email,
+                        password=SecretStr(body["password"]),
+                    )
+                    is not None
+                )
+        with identity.begin() as conn:
+            for relation, column, privilege in [
+                ("iam.users", "password_hash", "SELECT"),
+                ("iam.users", "status", "UPDATE"),
+                ("iam.sessions", "id", "INSERT"),
+                ("commerce.plan_versions", "id", "UPDATE"),
+                ("commerce.credit_ledger_entries", "id", "INSERT"),
+            ]:
+                assert not conn.execute(
+                    text("SELECT has_column_privilege(current_user,:r,:c,:p)"),
+                    {"r": relation, "c": column, "p": privilege},
+                ).scalar_one()
+            assert not conn.execute(
+                text("SELECT pg_has_role(current_user,'axora_lock_executor','MEMBER')")
+            ).scalar_one()
+        with admin.begin() as conn:
+            conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+            assert not conn.execute(
+                text(
+                    "SELECT has_column_privilege(current_user,'iam.auth_challenges',"
+                    "'secret_hash','SELECT')"
+                )
+            ).scalar_one()
+            assert not conn.execute(
+                text(
+                    "SELECT has_function_privilege(current_user,"
+                    "'commerce.registration_free_plan()','EXECUTE')"
+                )
+            ).scalar_one()
+    finally:
+        identity.dispose()

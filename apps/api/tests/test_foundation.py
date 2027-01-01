@@ -109,6 +109,9 @@ def test_contract_paths_auth_boundary_and_operational_probes():
         assert response.status_code == 403
     implemented = app.openapi()["paths"]
     assert set(implemented) == {
+        "/api/v1/auth/registration-requests",
+        "/api/v1/auth/verify-email",
+        "/api/v1/auth/resend-verification",
         "/api/v1/organizations",
         "/api/v1/organizations/{org_id}",
         "/api/v1/organizations/{org_id}/projects",
@@ -131,6 +134,37 @@ def test_contract_paths_auth_boundary_and_operational_probes():
     }
     for path, operations in implemented.items():
         for method, operation in operations.items():
-            baseline = CONTRACT["paths"][path][method]
+            baseline = (
+                yaml.safe_load(
+                    (ROOT / "contracts/extensions/v1.3.0/registration.yaml").read_text()
+                )["paths"][path][method]
+                if path == "/api/v1/auth/registration-requests"
+                else CONTRACT["paths"][path][method]
+            )
             assert operation["operationId"] == baseline["operationId"]
-            assert operation["security"] == baseline["security"]
+            assert operation.get("security", []) == baseline["security"]
+
+
+def test_registration_default_disabled_and_legacy_inactive():
+    app = create_app(
+        Settings(database_url=SecretStr("postgresql+psycopg://unused:unused@127.0.0.1:1/unused"))
+    )
+    with TestClient(app) as client:
+        requests = {
+            "registration-requests": {
+                "email": "test@example.com",
+                "password": "test-only-password",
+                "terms_version": "test",
+            },
+            "resend-verification": {"email": "test@example.com"},
+            "verify-email": {"token": "not-a-challenge"},
+        }
+        for route, body in requests.items():
+            response = client.post("/api/v1/auth/" + route, json=body)
+            assert response.status_code == 503
+            validate_schema("Error", response.json())
+            assert "set-cookie" not in response.headers
+        assert (
+            client.post("/api/v1/auth/register", json=requests["registration-requests"]).status_code
+            == 404
+        )
