@@ -109,6 +109,11 @@ def test_contract_paths_auth_boundary_and_operational_probes():
         assert response.status_code == 403
     implemented = app.openapi()["paths"]
     assert set(implemented) == {
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/sessions",
+        "/api/v1/auth/sessions/{session_id}",
         "/api/v1/auth/registration-requests",
         "/api/v1/auth/verify-email",
         "/api/v1/auth/resend-verification",
@@ -167,4 +172,24 @@ def test_registration_default_disabled_and_legacy_inactive():
         assert (
             client.post("/api/v1/auth/register", json=requests["registration-requests"]).status_code
             == 404
+        )
+
+
+def test_session_http_default_fail_closed():
+    app = create_app(
+        Settings(database_url=SecretStr("postgresql+psycopg://unused:unused@127.0.0.1:1/unused"))
+    )
+    with TestClient(app) as client:
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "test@example.com", "password": "invalid"},
+        )
+        assert login.status_code == 503 and "set-cookie" not in login.headers
+        assert client.get("/api/v1/auth/sessions").status_code in (401, 503)
+        assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token": "fake"}).status_code in (
+            401,
+            503,
+        )
+        assert (
+            client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": "fake"}).status_code == 503
         )

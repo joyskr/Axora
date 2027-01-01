@@ -105,7 +105,7 @@
 - [x] D-104 verification-first registration design approved; additive v1.3.0 (144 total operations, prior interfaces unchanged, 12 payload checks passed locally); [decision](docs/decisions/D-104-verification-first-registration.md). Independent [contract CI 53162502909](https://github.com/joyskr/Axora/actions/runs/53162502909) and [backend CI 53162502918](https://github.com/joyskr/Axora/actions/runs/53162502918) passed.
 - [x] D-104 registration/verify/resend implementation validated with restricted DB role and explicit test-mail adapter, 30/30 tests, Ruff/mypy and Compose restore passed ([CI 53168728308](https://github.com/joyskr/Axora/actions/runs/53168728308)). Legacy register inactive; no session before verification.
 - [ ] Production registration activation: shared limits, trusted edge/body limit, durable delivery/timing hardening, real provider and production role review; frontend integration pending.
-- [ ] JWT access cookie, refresh/CSRF boundary, login/logout/session management; actual authentication and tenant enforcement.
+- [ ] Ordinary login/refresh/logout/list/revoke and real cookie/CSRF principal implemented with explicit injected identity service; local Ruff passes; CI pending. MFA-required accounts fail closed. Production activation and cross-tab frontend refresh pending.
 - [ ] Password recovery, MFA setup/verification and staff RBAC/audit, production privilege review.
 - [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion.
 

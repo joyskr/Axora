@@ -35,6 +35,7 @@ def migrate() -> None:
             "media_read_runtime_grants.sql",
             "api_runtime_grants.sql",
             "registration_runtime_grants.sql",
+            "session_runtime_grants.sql",
         ):
             conn.execute((Path(__file__).parent / name).read_text(), prepare=False)
         # The grant scripts own their transactions; login setup is separate.

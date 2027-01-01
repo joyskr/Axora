@@ -95,6 +95,7 @@ def database():
             "media_read_runtime_grants.sql",
             "api_runtime_grants.sql",
             "registration_runtime_grants.sql",
+            "session_runtime_grants.sql",
         ):
             sql = (API / "deployment" / script).read_text()
             body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
@@ -1896,3 +1897,241 @@ def test_phase6_d104_registration_http_flow(database, monkeypatch):
             ).scalar_one()
     finally:
         identity.dispose()
+
+
+def test_phase6_browser_session_http_and_tenant_boundary(database, monkeypatch):
+    from sqlalchemy import event
+
+    from axora_api.identity.browser_sessions import BrowserSessions
+
+    monkeypatch.setattr("axora_api.identity.registration.monotonic", lambda: 120.0)
+    url, admin = database
+    email = f"{uuid7()}@example.com"
+    password = SecretStr("unique synthetic password")
+    svc_engine = create_engine(url, hide_parameters=True)
+
+    @event.listens_for(svc_engine, "begin")
+    def assume_session_role(conn):
+        conn.exec_driver_sql("SET LOCAL ROLE axora_session_runtime")
+
+    svc = BrowserSessions(
+        engine=svc_engine,
+        signing_key=SecretStr(secrets.token_urlsafe(32)),
+        origin="https://axora.test",
+    )
+    with admin.begin() as conn:
+        if (
+            conn.execute(
+                text("SELECT id FROM commerce.subscription_plans WHERE code='FREE'")
+            ).scalar_one_or_none()
+            is None
+        ):
+            _published_free_plan(conn)
+        pending = register_pending_verification(
+            conn,
+            passwords=svc.passwords,
+            email=email,
+            password=password,
+            display_name=None,
+            terms_version="test",
+            current_terms_version="test",
+            region="IN",
+            currency="INR",
+        )
+        other, foreign_org = _insert_project_owner(conn)
+        assert other != pending.workspace.user_id
+        conn.execute(
+            text("UPDATE iam.users SET email_verified_at=now() WHERE id=:id"), {"id": other}
+        )
+        foreign_session = start_verified_ordinary_session(conn, authenticated_user_id=other)
+        assert foreign_session is not None
+    app = create_app(Settings(database_url=SecretStr(url)), browser_sessions=svc)
+
+    @event.listens_for(app.state.engine, "begin")
+    def assume_business_role(conn):
+        conn.exec_driver_sql("SET LOCAL ROLE axora_api_runtime")
+
+    auth = "/api/v1/auth/"
+    login_body = {"email": email, "password": password.get_secret_value()}
+    origin = {"Origin": svc.origin}
+
+    def snapshot(client):
+        return {
+            key: client.cookies.get(key) for key in ("axora_access", "axora_refresh", "axora_csrf")
+        }
+
+    def csrf(client):
+        return {**origin, "X-CSRF-Token": client.cookies.get("axora_csrf")}
+
+    def explicit_cookie(values):
+        return "; ".join(f"{k}={v}" for k, v in values.items())
+
+    try:
+        with TestClient(app, base_url=svc.origin) as client:
+            assert client.post(auth + "login", json=login_body).status_code == 403
+            assert client.post(auth + "login", json=login_body, headers=origin).status_code == 401
+            with admin.begin() as conn:
+                assert consume_email_verification(conn, token=pending.verification.token)
+            wrong = client.post(
+                auth + "login", json={**login_body, "password": "incorrect"}, headers=origin
+            )
+            assert wrong.status_code == 401 and "set-cookie" not in wrong.headers
+            response = client.post(auth + "login", json=login_body, headers=origin)
+            assert response.status_code == 200, response.text
+            validate_schema("LoginResult", response.json())
+            assert response.json()["organization"]["id"] == str(pending.workspace.org_id)
+            assert response.json()["mfa_required"] is False
+            first = snapshot(client)
+            assert first["axora_access"] not in response.text
+            assert first["axora_refresh"] not in response.text
+            assert len(response.headers.get_list("set-cookie")) == 3
+            assert response.json()["csrf_token"] == first["axora_csrf"]
+            assert response.headers["cache-control"] == "no-store"
+            assert client.get("/api/v1/organizations").status_code == 200
+            assert client.get(f"/api/v1/organizations/{foreign_org}").status_code == 404
+            assert (
+                client.get(
+                    "/api/v1/organizations",
+                    headers={"Cookie": "axora_access=bad; axora_access=" + first["axora_access"]},
+                ).status_code
+                == 401
+            )
+            org_path = f"/api/v1/organizations/{pending.workspace.org_id}/projects"
+            project_headers = {"Idempotency-Key": "session-auth-project-01"}
+            assert (
+                client.post(
+                    org_path,
+                    json={"name": "Session test"},
+                    headers={
+                        **project_headers,
+                        "X-CSRF-Token": "wrong",
+                        **origin,
+                    },
+                ).status_code
+                == 403
+            )
+            assert (
+                client.post(
+                    org_path,
+                    json={"name": "Session test"},
+                    headers={
+                        **project_headers,
+                        "X-CSRF-Token": first["axora_csrf"],
+                        "Origin": "https://foreign.test",
+                    },
+                ).status_code
+                == 403
+            )
+            created = client.post(
+                org_path,
+                json={"name": "Session test"},
+                headers={
+                    **project_headers,
+                    **csrf(client),
+                },
+            )
+            assert created.status_code == 201, created.text
+            current = client.get(auth + "sessions")
+            assert current.status_code == 200
+            validate_schema("SessionPage", current.json())
+            current_id = next(item["id"] for item in current.json()["items"] if item["current"])
+            # Independent device, same account.
+            with TestClient(app, base_url=svc.origin) as second:
+                assert (
+                    second.post(auth + "login", json=login_body, headers=origin).status_code == 200
+                )
+                other_id = next(
+                    item["id"]
+                    for item in second.get(auth + "sessions").json()["items"]
+                    if item["current"]
+                )
+                assert other_id != current_id
+                page = client.get(auth + "sessions", params={"limit": 1})
+                assert page.json()["next_cursor"]
+                assert (
+                    client.get(
+                        auth + "sessions", params={"cursor": page.json()["next_cursor"]}
+                    ).status_code
+                    == 200
+                )
+                assert (
+                    client.delete(
+                        auth + "sessions/" + str(foreign_session.session_id), headers=csrf(client)
+                    ).status_code
+                    == 404
+                )
+                revoked = client.delete(auth + "sessions/" + other_id, headers=csrf(client))
+                assert revoked.status_code == 204 and "set-cookie" not in revoked.headers
+                assert second.get("/api/v1/organizations").status_code == 401
+            wrong_refresh = client.post(auth + "refresh", headers={**origin, "X-CSRF-Token": "bad"})
+            assert wrong_refresh.status_code == 403
+            rotated = client.post(auth + "refresh", headers=csrf(client))
+            assert rotated.status_code == 200, rotated.text
+            validate_schema("AuthenticatedSession", rotated.json())
+            assert rotated.json()["refresh_expires_at"] == response.json()["refresh_expires_at"]
+            new = snapshot(client)
+            assert all(new[k] != first[k] for k in first)
+            with TestClient(app, base_url=svc.origin) as replay:
+                assert (
+                    replay.get(
+                        "/api/v1/organizations",
+                        headers={
+                            "Cookie": explicit_cookie(first),
+                        },
+                    ).status_code
+                    == 401
+                )
+                old = replay.post(
+                    auth + "refresh",
+                    headers={
+                        **origin,
+                        "X-CSRF-Token": first["axora_csrf"],
+                        "Cookie": explicit_cookie(first),
+                    },
+                )
+                assert old.status_code == 401
+            assert client.get("/api/v1/organizations").status_code == 401
+            # Login allowance: five attempts per email incl. unverified and wrong password.
+            assert client.post(auth + "login", json=login_body, headers=origin).status_code == 200
+            final = client.post(auth + "logout", headers=csrf(client))
+            assert final.status_code == 204 and len(final.headers.get_list("set-cookie")) == 3
+            assert all("Max-Age=0" in cookie for cookie in final.headers.get_list("set-cookie"))
+            assert client.get("/api/v1/organizations").status_code == 401
+        with admin.begin() as conn:
+            conn.execute(
+                text("""
+                INSERT INTO iam.mfa_factors(id,user_id,kind,secret_ref,verified_at)
+                VALUES (:id,:user,'TOTP','test-secret-ref',now())
+            """),
+                {"id": uuid7(), "user": pending.workspace.user_id},
+            )
+            assert is_active_ordinary_session(
+                conn, user_id=other, session_id=foreign_session.session_id
+            )
+        monkeypatch.setattr("axora_api.identity.registration.monotonic", lambda: 180.0)
+        with TestClient(app, base_url=svc.origin) as mfa:
+            result = mfa.post(auth + "login", headers=origin, json=login_body)
+            assert result.status_code == 401 and "set-cookie" not in result.headers
+        with svc_engine.begin() as conn:
+            for relation, column, privilege in [
+                ("iam.auth_challenges", "secret_hash", "SELECT"),
+                ("iam.mfa_factors", "secret_ref", "SELECT"),
+                ("iam.users", "status", "UPDATE"),
+                ("iam.sessions", "mfa_verified_at", "UPDATE"),
+                ("iam.user_roles", "role_code", "INSERT"),
+                ("commerce.credit_ledger_entries", "id", "INSERT"),
+            ]:
+                assert not conn.execute(
+                    text("SELECT has_column_privilege(current_user,:r,:c,:p)"),
+                    {"r": relation, "c": column, "p": privilege},
+                ).scalar_one()
+        with admin.begin() as conn:
+            conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+            assert not conn.execute(
+                text(
+                    "SELECT has_column_privilege(current_user,'iam.sessions',"
+                    "'refresh_token_hash','SELECT')"
+                )
+            ).scalar_one()
+    finally:
+        svc_engine.dispose()

@@ -334,3 +334,28 @@ def consume_email_verification(connection: Connection, *, token: SecretStr) -> b
         {"now": now, "user": user_id},
     )
     return True
+
+
+def session_csrf_matches(
+    connection: Connection,
+    *,
+    user_id: UUID,
+    session_id: UUID,
+    csrf_cookie: SecretStr,
+    csrf_header: SecretStr,
+) -> bool:
+    """Require both presented values and the current persisted session binding."""
+    _require_transaction(connection)
+    cookie_hash, header_hash = _digest(csrf_cookie), _digest(csrf_header)
+    if not cookie_hash or not header_hash or not hmac.compare_digest(cookie_hash, header_hash):
+        return False
+    if not is_active_ordinary_session(connection, user_id=user_id, session_id=session_id):
+        return False
+    stored = connection.execute(
+        text("""
+        SELECT csrf_token_hash FROM iam.sessions WHERE id=:id AND user_id=:user
+          AND revoked_at IS NULL AND rotated_at IS NULL
+    """),
+        {"id": session_id, "user": user_id},
+    ).scalar_one_or_none()
+    return isinstance(stored, str) and hmac.compare_digest(stored, cookie_hash)
