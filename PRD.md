@@ -1826,7 +1826,8 @@ Actual launch may be image-only or include validated video capabilities dependin
 
 ### Phase 5 — Backend Development
 
-- [ ] D-101 design, versioned contract and target schema validation before normal backend work resumes; implement consent, preference domain and retention hooks in Phases 5–10. Activation gated on actual auth, licensing, UI and security QA.
+- [x] D-101 design, versioned contract and target schema validated in disposable CI; owner review/resume pending.
+- [ ] Implement consent, preference domain and retention hooks in Phases 5–10. Activation gated on actual auth, licensing, UI and security QA.
 
 - [ ] Backend foundation
 - [ ] Database integration
