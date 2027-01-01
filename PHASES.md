@@ -106,8 +106,9 @@
 - [x] D-104 registration/verify/resend implementation validated with restricted DB role and explicit test-mail adapter, 30/30 tests, Ruff/mypy and Compose restore passed ([CI 53168728308](https://github.com/joyskr/Axora/actions/runs/53168728308)). Legacy register inactive; no session before verification.
 - [ ] Production registration activation: shared limits, trusted edge/body limit, durable delivery/timing hardening, real provider and production role review; frontend integration pending.
 - [x] Ordinary login/refresh/logout/list/revoke and real cookie/CSRF principal validated with test-injected restricted identity service; 32/32 tests, Ruff/mypy and independent Compose restore passed ([CI 53170455866](https://github.com/joyskr/Axora/actions/runs/53170455866)). MFA-required accounts fail closed; real personal tenant reads and mutations tested.
-- [ ] Production authentication activation, shared rate limits/key rotation and browser cross-tab refresh integration; MFA/staff paths pending.
-- [ ] Recovery/MFA and granular RBAC implementation candidate: six frozen endpoints, all 52 mappings, test vault/mail, audited role assignment; local Ruff passes, independent PostgreSQL CI pending. Production privilege review, vault/delivery and frontend integration pending.
+- [ ] Production authentication activation, shared rate limits/key rotation and browser cross-tab refresh integration; MFA/staff session paths implemented with test vault; real activation remains pending.
+- [x] Recovery/MFA and granular RBAC backend: six frozen endpoints, all 52 mappings verified across all staff roles plus no-role/multi-role cases, isolated test vault/mail, audited role assignment and session invalidation; 36/36 tests, Ruff/mypy, Compose restore passed ([CI 53173114906](https://github.com/joyskr/Axora/actions/runs/53173114906)).
+- [ ] Production privilege review, secret vault and recovery mail configuration/activation, challenge cleanup and final security validation; remaining admin domain operations in planned phases.
 - [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion.
 
 ## Development phases
