@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closed via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and [PR #10](https://github.com/joyskr/Axora/pull/10) to main. Phase 5 foundation owner-approved 2027-01-01, closure effective on successful approved PR integration; Phases 6–17 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closed via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and [PR #10](https://github.com/joyskr/Axora/pull/10) to main. Phase 5 foundation owner-approved 2027-01-01, closed via [PR #11](https://github.com/joyskr/Axora/pull/11) and [PR #12](https://github.com/joyskr/Axora/pull/12). Phase 6 active; Phases 7–17 pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -98,6 +98,14 @@
 - [x] D-102 strategy approved (documentation only).
 - [x] D-103 MVP design, additive v1.2.0 interface and data design approved; local contract checks passed; [decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [data model](docs/database/PROMPT-ASSISTANT.md). Independent CI required on integration; runtime remains OFF.
 
+## Phase 6 — Authentication & RBAC (IN PROGRESS)
+- [x] Owner authorized Phase 6 start; branch `feature/phase-6-auth` from approved Phase 5 tree. No changes to frozen API or migrations.
+- [ ] Trusted identity session/challenge persistence: one-time email verification, hashed refresh/CSRF, fixed family deadline, serialized rotation and replay revocation, scoped revocation and MFA/staff fail-closed; code and three PostgreSQL integration scenarios prepared, local static checks passed; independent CI pending.
+- [ ] Argon2id password hashing, rate limits, trusted Origin and verification-email delivery adapter; public registration/verify/resend.
+- [ ] JWT access cookie, refresh/CSRF boundary, login/logout/session management; actual authentication and tenant enforcement.
+- [ ] Password recovery, MFA setup/verification and staff RBAC/audit, production privilege review.
+- [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion.
+
 ## Development phases
 
 **Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 and the approved additive D-101 v1.1.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real hosted model APIs are the D-102 initial launch route; all paid provider deployment remains separately gated. GPU scheduler retained; rented/owned GPU activation deferred.
@@ -106,7 +114,7 @@
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [x] **Phase 4 — Frontend:** mock-integrated landing, studios, hybrid workspace and dashboard; automated QA and consolidated owner approval complete, closure effective on approved PR integration.
 - [x] **Phase 5 — Backend foundation:** 27 scoped business operations, 109 migrated tables, private media and local restore verified; owner closure approved, effective upon successful integration.
-- [ ] **Phase 6 — Auth & RBAC:** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
+- [ ] **Phase 6 — Auth & RBAC (in progress):** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
 - [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
 - [ ] **Phase 8 — Hybrid execution scheduler & queue:** Actual queue, common dispatch and hosted/GPU adapter boundaries; simulated capacity, budget and recovery tests; GPU cold-start applies only to GPU routes.
 - [ ] **Phase 9 — Mock inference:** Actual backend end-to-end image/video job lifecycle, progress, cancellation and credit restoration; simulated inference worker and test media, frontend integration; D-103 prompt task service/test adapter and authenticated UI.
@@ -221,3 +229,5 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2027-01-01 | D-102 launch strategy approval | [Decision](docs/decisions/D-102-api-first-progressive-hybrid.md) · [Technical impact review](docs/database/API-FIRST-IMPACT.md) · PRD v1.5 / Architecture v1.2 | API-first launch, later hybrid GPU routes; documentation-only. Frozen contracts and migrations unchanged; technical successor, provider trials, paid spend and Phase 5 closure remain gated. |
 
 | 2027-01-01 | D-103 and Phase 5 closure authorization | [Decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [Data design](docs/database/PROMPT-ASSISTANT.md) · [contract](contracts/README.md) · [backend CI 53146888230](https://github.com/joyskr/Axora/actions/runs/53146888230) | 27 scoped operations, 109 tables; backend code unchanged since 18/18 PostgreSQL tests and separate Compose restore passed. Local additive composition (143 operations) and 22 payload examples passed. Owner approved foundation closure effective on successful CI/PR integration; D-103 runtime OFF, later gates remain pending. |
+
+| 2027-01-01 | Phase 5 integration and Phase 6 start | [PR #11](https://github.com/joyskr/Axora/pull/11) · [PR #12](https://github.com/joyskr/Axora/pull/12) · [session store](apps/api/src/axora_api/identity/session_store.py) | Phase 5 final integration verified; owner authorized Phase 6. Internal session/email challenge primitives and three PostgreSQL scenarios prepared; local Ruff and syntax checks pass, CI pending. No HTTP auth routes, live email, JWT signing, Argon2id, MFA or production grants yet. |

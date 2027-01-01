@@ -25,6 +25,14 @@ from axora_api.identity.provisioning import (
     ProvisioningConflict,
     provision_personal_workspace,
 )
+from axora_api.identity.session_store import (
+    consume_email_verification,
+    is_active_ordinary_session,
+    issue_email_verification,
+    revoke_own_family,
+    rotate_ordinary_session,
+    start_verified_ordinary_session,
+)
 from axora_api.main import create_app
 
 pytestmark = pytest.mark.postgres
@@ -1411,4 +1419,185 @@ def test_runtime_lock_serializes_media_lifecycle(database):
                 {"id": asset},
             ).scalar_one()
             == "ACTIVE"
+        )
+
+
+def test_phase6_email_verification_challenge(database):
+    _, engine = database
+    user_id = uuid7()
+    with engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO iam.users(id,email_normalized,status) VALUES (:id,:email,'ACTIVE')"),
+            {"id": user_id, "email": f"{user_id}@example.invalid"},
+        )
+        assert start_verified_ordinary_session(conn, authenticated_user_id=user_id) is None
+        old = issue_email_verification(conn, user_id=user_id)
+        assert old is not None
+        new = issue_email_verification(conn, user_id=user_id)
+        assert new is not None and old.challenge_id != new.challenge_id
+        stored = conn.execute(
+            text("SELECT secret_hash FROM iam.auth_challenges WHERE id=:id"),
+            {"id": new.challenge_id},
+        ).scalar_one()
+        assert len(stored) == 64 and stored not in new.token.get_secret_value()
+        assert not consume_email_verification(conn, token=old.token)
+        assert not consume_email_verification(conn, token=SecretStr("malformed"))
+        assert not consume_email_verification(
+            conn, token=SecretStr(f"{new.challenge_id}.{'A' * 43}")
+        )
+        assert consume_email_verification(conn, token=new.token)
+        assert not consume_email_verification(conn, token=new.token)
+        assert issue_email_verification(conn, user_id=user_id) is None
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM iam.sessions WHERE user_id=:id"), {"id": user_id}
+            ).scalar_one()
+            == 0
+        )
+        session = start_verified_ordinary_session(conn, authenticated_user_id=user_id)
+        assert session is not None
+        assert is_active_ordinary_session(conn, user_id=user_id, session_id=session.session_id)
+        expired_user = uuid7()
+        conn.execute(
+            text("INSERT INTO iam.users(id,email_normalized,status) VALUES (:id,:email,'ACTIVE')"),
+            {"id": expired_user, "email": f"{expired_user}@example.invalid"},
+        )
+        expired = issue_email_verification(conn, user_id=expired_user)
+        assert expired is not None
+        conn.execute(
+            text(
+                "UPDATE iam.auth_challenges SET expires_at=clock_timestamp()-interval '1 second' "
+                "WHERE id=:id"
+            ),
+            {"id": expired.challenge_id},
+        )
+        assert not consume_email_verification(conn, token=expired.token)
+        assert start_verified_ordinary_session(conn, authenticated_user_id=expired_user) is None
+
+
+def test_phase6_session_rotation_revocation_and_mfa_gate(database):
+    _, engine = database
+    user, other = uuid7(), uuid7()
+    with engine.begin() as conn:
+        for uid in (user, other):
+            conn.execute(
+                text("""
+                INSERT INTO iam.users(id,email_normalized,status,email_verified_at)
+                VALUES (:id,:email,'ACTIVE',clock_timestamp())
+                """),
+                {"id": uid, "email": f"{uid}@example.invalid"},
+            )
+        original = start_verified_ordinary_session(conn, authenticated_user_id=user)
+        independent = start_verified_ordinary_session(conn, authenticated_user_id=user)
+        assert original is not None and independent is not None
+        row = conn.execute(
+            text("SELECT refresh_token_hash,csrf_token_hash FROM iam.sessions WHERE id=:id"),
+            {"id": original.session_id},
+        ).one()
+        assert len(row[0]) == len(row[1]) == 64
+        assert row[0] != original.refresh.get_secret_value()
+        assert row[1] != original.csrf.get_secret_value()
+        assert not revoke_own_family(conn, user_id=other, session_id=original.session_id)
+        denied = rotate_ordinary_session(
+            conn, refresh=original.refresh, csrf_cookie=original.csrf, csrf_header=independent.csrf
+        )
+        assert denied.status == "DENIED"
+        rotated = rotate_ordinary_session(
+            conn, refresh=original.refresh, csrf_cookie=original.csrf, csrf_header=original.csrf
+        )
+        new = rotated.credentials
+        assert rotated.status == "ROTATED" and new is not None
+        assert new.family_id == original.family_id
+        assert new.family_expires_at == original.family_expires_at
+        assert new.refresh.get_secret_value() != original.refresh.get_secret_value()
+        assert new.csrf.get_secret_value() != original.csrf.get_secret_value()
+        assert not is_active_ordinary_session(conn, user_id=user, session_id=original.session_id)
+        assert is_active_ordinary_session(conn, user_id=user, session_id=new.session_id)
+        assert not is_active_ordinary_session(conn, user_id=other, session_id=new.session_id)
+        denied = rotate_ordinary_session(
+            conn, refresh=original.refresh, csrf_cookie=new.csrf, csrf_header=new.csrf
+        )
+        assert denied.status == "DENIED"
+        assert is_active_ordinary_session(conn, user_id=user, session_id=new.session_id)
+        replay = rotate_ordinary_session(
+            conn, refresh=original.refresh, csrf_cookie=original.csrf, csrf_header=original.csrf
+        )
+        assert replay.status == "REPLAY_REVOKED" and replay.credentials is None
+        assert not is_active_ordinary_session(conn, user_id=user, session_id=new.session_id)
+        assert is_active_ordinary_session(conn, user_id=user, session_id=independent.session_id)
+        assert revoke_own_family(conn, user_id=user, session_id=independent.session_id)
+        assert not is_active_ordinary_session(conn, user_id=user, session_id=independent.session_id)
+        before_mfa = start_verified_ordinary_session(conn, authenticated_user_id=user)
+        assert before_mfa is not None
+        conn.execute(
+            text("""
+                INSERT INTO iam.mfa_factors(id,user_id,kind,secret_ref,verified_at)
+                VALUES (:id,:user,'TOTP','synthetic-test-reference',clock_timestamp())
+                """),
+            {"id": uuid7(), "user": user},
+        )
+        assert start_verified_ordinary_session(conn, authenticated_user_id=user) is None
+        assert not is_active_ordinary_session(conn, user_id=user, session_id=before_mfa.session_id)
+        assert (
+            rotate_ordinary_session(
+                conn,
+                refresh=before_mfa.refresh,
+                csrf_cookie=before_mfa.csrf,
+                csrf_header=before_mfa.csrf,
+            ).status
+            == "DENIED"
+        )
+        conn.execute(
+            text("INSERT INTO iam.roles(code) VALUES ('TECHNICAL_ADMIN') ON CONFLICT DO NOTHING")
+        )
+        conn.execute(
+            text("INSERT INTO iam.user_roles(user_id,role_code) VALUES (:id,'TECHNICAL_ADMIN')"),
+            {"id": other},
+        )
+        assert start_verified_ordinary_session(conn, authenticated_user_id=other) is None
+
+
+def test_phase6_concurrent_refresh_replay(database):
+    _, engine = database
+    uid = uuid7()
+    with engine.begin() as conn:
+        conn.execute(
+            text("""
+            INSERT INTO iam.users(id,email_normalized,status,email_verified_at)
+            VALUES (:id,:email,'ACTIVE',clock_timestamp())
+            """),
+            {"id": uid, "email": f"{uid}@example.invalid"},
+        )
+        session = start_verified_ordinary_session(conn, authenticated_user_id=uid)
+        assert session is not None
+    gate = Barrier(2)
+
+    def rotate():
+        with engine.begin() as conn:
+            gate.wait(timeout=10)
+            return rotate_ordinary_session(
+                conn, refresh=session.refresh, csrf_cookie=session.csrf, csrf_header=session.csrf
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(rotate)
+        second = pool.submit(rotate)
+        results = [first.result(timeout=20), second.result(timeout=20)]
+    assert sorted(result.status for result in results) == ["REPLAY_REVOKED", "ROTATED"]
+    with engine.begin() as conn:
+        assert (
+            conn.execute(
+                text("""
+            SELECT count(*) FROM iam.sessions WHERE family_id=:family AND revoked_at IS NULL
+            """),
+                {"family": session.family_id},
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM iam.sessions WHERE family_id=:family"),
+                {"family": session.family_id},
+            ).scalar_one()
+            == 2
         )
