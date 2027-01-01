@@ -1,0 +1,14 @@
+version: 1.2.0
+operations:
+  getPromptAssistantAvailability: active authenticated PERSONAL OWNER, actor-bound;
+    entitlement and policy checked server-side; no role bypass
+  createPromptAssistantTask: active authenticated PERSONAL OWNER, actor-bound; entitlement
+    and policy checked server-side; no role bypass
+  getPromptAssistantTask: active authenticated PERSONAL OWNER, actor-bound; entitlement
+    and policy checked server-side; no role bypass
+  adminGetPromptAssistantPolicy: technical.flags.manage + fresh admin MFA; audited;
+    no content access
+  adminPublishPromptAssistantPolicy: technical.flags.manage + fresh admin MFA; audited;
+    no content access
+service: prompt assistance domain only; feature disabled by default; no new permission;
+  no raw content access for admins or workers

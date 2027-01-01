@@ -3,12 +3,13 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.5  
+**Version:** 1.6  
 **Date:** 1 January 2027  
-**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy + D-103 multilingual prompt assistance  
 **Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
 **D-101 amendment:** Owner authorized 2027-01-01; optional consent-based preference architecture, no training or live collection yet.  
 **D-102 amendment:** Owner approved 2027-01-01; API-first commercial launch, progressive hybrid infrastructure.  
+**D-103 amendment:** Owner approved MVP multilingual prompt assistance and additive contract on 2027-01-01; runtime activation deferred.  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -114,7 +115,7 @@ These references establish product positioning and do not represent a verified c
 
 ## 5. Product Scope and MVP
 
-The MVP contains 37 approved feature requirements.
+The MVP contains 38 approved feature requirements (37 original plus D-103 WRK-10).
 
 Feature inclusion in the software architecture does not guarantee immediate commercial activation. Actual availability depends on validated model capabilities, infrastructure, licensing and economics.
 
@@ -137,7 +138,7 @@ Feature inclusion in the software architecture does not guarantee immediate comm
 - [ ] VID-05 — Camera movement controls
 - [ ] VID-06 — Duration and aspect ratio selection
 
-### 5.3 Creative Workspace — 9 features
+### 5.3 Creative Workspace — 10 features
 
 - [ ] WRK-01 — Simple Mode
 - [ ] WRK-02 — Advanced Mode
@@ -148,6 +149,7 @@ Feature inclusion in the software architecture does not guarantee immediate comm
 - [ ] WRK-07 — Favorites
 - [ ] WRK-08 — Generated media downloads
 - [ ] WRK-09 — Job progress and cancellation
+- [ ] WRK-10 — Multilingual AI Prompt Assistant (D-103)
 
 ### 5.4 Account and Commerce — 7 features
 
@@ -170,7 +172,7 @@ Feature inclusion in the software architecture does not guarantee immediate comm
 - [ ] ADM-07 — Content moderation
 - [ ] ADM-08 — Feature enable/disable controls
 
-**Total MVP features: 37**
+**Total MVP features: 38**
 
 Supporting security, financial, account lifecycle and infrastructure requirements defined throughout this PRD are mandatory even where they are not separately counted as user-facing features.
 
@@ -268,6 +270,10 @@ Controls must be dynamically generated from validated model capabilities.
 Unsupported parameters must not be presented as functional.
 
 Advanced Mode will not be exclusively restricted to paid subscribers, although individual models and capabilities may have entitlement restrictions.
+
+### 8.3.1 Multilingual AI Prompt Assistant (D-103)
+
+In Simple and Advanced Mode, offer explicit Translate and Enhance actions for Hindi, Hinglish and other supported languages, producing editable English suggestions and optional negative prompts only where supported. Preserve intent; do not invent unsupported controls, silently replace prompts/model choices, submit generation or debit generation credits. User reviews and applies/edits suggestions; manual prompting always works. Use a provider-independent LLM adapter (OpenAI candidate), separate configurable Free/eligible paid-credit/subscriber daily allowances, bounded tokens, moderation and independent vendor spending limits. No extra purchased-credit deduction approved. Exact quotas, models, rates and budgets deferred. Disclose external processing before submission; short-lived private tasks; no raw prompt logging or automatic learning. D-101 consent OFF, optional lineage requires reviewed rights/retention and explicit consent. [Decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [data design](docs/database/PROMPT-ASSISTANT.md).
 
 ### 8.4 Generation experience
 
@@ -1831,12 +1837,10 @@ Actual API-first launch may be image-only or include validated video capabilitie
 - [x] D-101 design, versioned contract and target schema validated in disposable CI; owner approved and authorized Phase 5 resume.
 - [ ] Implement consent, preference domain and retention hooks in Phases 5–10. Activation gated on actual auth, licensing, UI and security QA.
 
-- [ ] Backend foundation
-- [ ] Database integration
-- [ ] Domain modules
-- [ ] Media management
-- [ ] API implementation
-- [ ] Backend testing and approval
+- [x] Backend foundation and scoped PostgreSQL integration (109 tables)
+- [x] Foundation domain modules and private local media infrastructure
+- [x] 27 scoped operations; actual auth, billing, dispatch, public media mutations and admin deferred
+- [x] Foundation testing and owner closure approval, effective on approved integration
 
 ### Phase 6 — Authentication and Authorization
 
@@ -1882,6 +1886,7 @@ Actual API-first launch may be image-only or include validated video capabilitie
 - [ ] Cancellation simulation
 - [ ] Credit settlement simulation
 - [ ] End-to-end workflow validation
+- [ ] D-103 prompt service, test adapter and authenticated frontend integration
 
 ### Phase 10 — Administration and Analytics
 
@@ -1893,6 +1898,7 @@ Actual API-first launch may be image-only or include validated video capabilitie
 - [ ] Moderation administration
 - [ ] Analytics
 - [ ] Audit logs
+- [ ] D-103 quota policy, flags and independent spending controls
 
 ### Phase 11 — Security and System Testing
 
@@ -1903,7 +1909,7 @@ Actual API-first launch may be image-only or include validated video capabilitie
 - [ ] Security testing
 - [ ] Financial concurrency testing
 - [ ] Backup and recovery testing
-- [ ] Privacy validation
+- [ ] Privacy validation including D-103 task isolation, prompt safety, expiry, quota abuse and reconciliation
 
 ### Phase 12 — Hosted AI API Benchmarking
 
@@ -1911,7 +1917,7 @@ Actual API-first launch may be image-only or include validated video capabilitie
 - [ ] Hosted provider evaluation (Wan/LTX and image candidates; no selection yet)
 - [ ] Image/video quality, capabilities, latency, availability and limits
 - [ ] Actual billable usage, failure/cancellation costs and unit economics
-- [ ] Owner approval of provider candidates, budget and benchmark results
+- [ ] Owner approval of provider candidates, budget and benchmark results, including multilingual LLM quality/rights/cost
 
 ### Phase 13 — Real Hosted Inference API Integration
 
@@ -1919,6 +1925,7 @@ Actual API-first launch may be image-only or include validated video capabilitie
 - [ ] Versioned execution route, secure adapter, request identity and provider reconciliation
 - [ ] Provider spend caps, retry/cancellation, output ingestion, moderation and credit settlement
 - [ ] Actual approved image/video generation, failure recovery and scoped frontend integration
+- [ ] D-103 live LLM adapter after separate approval
 
 ### Phase 14 — Performance and Commercial Validation
 
@@ -2082,6 +2089,7 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-087–090 | Central cleanup, controlled batch retry and settlement, single promotional output, storage-eligible downgrade |
 | D-101 | [Consent-based human preference collection and AI learning architecture](docs/decisions/D-101-consent-based-preference-learning.md); additive API v1.1.0 |
 | D-102 | [API-first commercial launch + progressive hybrid infrastructure](docs/decisions/D-102-api-first-progressive-hybrid.md); provider-neutral launch, no GPU purchase/rental required, technical extension pending review |
+| D-103 | [Multilingual AI Prompt Assistant](docs/decisions/D-103-multilingual-prompt-assistant.md); WRK-10, additive API v1.2.0 |
 
 Full Phase 2 design decisions: [D-057–D-090](docs/decisions/PHASE-2.md).
 
@@ -2192,17 +2200,17 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 ## 42. Document Approval
 
-**Document version:** 1.5
+**Document version:** 1.6
 
 **Business decision status:** D-057–D-090, consolidated Phase 2 contract v1.0.0 and PRD v1.3 approved 30 December 2026
 
 **Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained. v1.4 adds D-101 consent-based preference architecture and additive API v1.1.0. v1.5 adds D-102 API-first launch and progressive hybrid execution; unchanged MVP scope and financial policies.
+**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained. v1.4 adds D-101 consent-based preference architecture and additive API v1.1.0. v1.5 adds D-102 API-first launch and progressive hybrid execution. v1.6 adds D-103 WRK-10 (38 total features); generation credit and payment policies unchanged.
 
 **Repository status:** Phases 0–2 approved design baselines; closure evidence and integration tracked in PHASES.md and the promotion PRs.
 
-**Current phase:** Phase 5 — actual backend (owner closure pending); Phase 6 follows approved closure. D-102 strategy is approved; technical implementation, provider selection and cost authorization remain gated.
+**Current phase:** Phase 5 foundation closure owner-approved, effective upon successful integration; Phase 6 auth/RBAC next, not started. D-102/D-103 technical implementation, provider selection and cost authorization remain gated.
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 

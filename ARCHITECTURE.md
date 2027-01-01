@@ -1,4 +1,4 @@
-# Axora — System Architecture v1.2
+# Axora — System Architecture v1.3
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
@@ -7,7 +7,7 @@
 **Market:** India-first, internationally extensible B2C + B2B  
 **Amendments:** D-101 consent architecture approved and backend resumed 2027-01-01; D-102 API-first commercial launch + progressive hybrid infrastructure approved 2027-01-01.
 
-This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) control wire interfaces. Material changes require owner approval. Architecture supports all 37 MVP requirements without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
+This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) control wire interfaces. Material changes require owner approval. Architecture supports the original 37 MVP requirements plus D-103 WRK-10 (38 total), without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
 
 ## 1. Approved decision register
 
@@ -25,6 +25,7 @@ This document implements the approved architectural direction D-046–D-056. It 
 | [D-055](docs/decisions/D-055-portable-deployment.md) | Portable containerized hybrid deployment |
 | [D-056](docs/decisions/D-056-observability-recovery.md) | Progressive hybrid observability and disaster recovery |
 | [D-102](docs/decisions/D-102-api-first-progressive-hybrid.md) | API-first commercial launch; progressive hybrid execution |
+| [D-103](docs/decisions/D-103-multilingual-prompt-assistant.md) | Multilingual prompt assistant; provider-independent LLM |
 
 ## 2. System topology and service boundaries
 
@@ -34,6 +35,8 @@ flowchart TD
   API --> PG["PostgreSQL: authoritative jobs and ledger"]
   API --> Obj["Private S3-compatible media"]
   API --> Pay["Payment provider adapters"]
+  API --> Prompt["Prompt assistant domain: quota / task / review"]
+  Prompt --> LLM["Provider-independent LLM adapter: approved text-only API"]
   Pay -->|Verified webhook| API
   PG --> Outbox["Transactional outbox dispatcher"]
   Outbox --> Redis["Redis dispatch / coordination"]
@@ -297,3 +300,7 @@ Independent learning domain in the modular monolith, separate from diagnostics, 
 ## D-102 — API-first execution and hybrid evolution
 
 The shared core accepts a quoted, authorized job, reserves credits and storage, persists an attempt and dispatches through a provider-neutral execution route. A hosted adapter submits, polls or consumes verified callbacks, reconciles ambiguous submissions and imports results into private storage for validation/moderation and core-controlled publication/settlement. Do not impersonate a GPU worker or use GPU cold-start/provisioning statuses for opaque API queues; unknown progress remains unknown. Model capabilities, route and pricing are versioned, with independent vendor spend reservations/reconciliation and customer credit accounting. No silent model substitution or double submission after timeout; stop dispatch when caps, provider rights or availability fail. API provider secrets, task references and remote media URLs remain internal. Provider licensing, customer asset retention, processing regions, transfer and learning rights require explicit verification; D-101 remains OFF by default. See [technical impact review](docs/database/API-FIRST-IMPACT.md) for precise prospective data/contract changes. This is an approved strategy, not approval of an unreviewed DDL or API successor. Existing v1.0.0 and v1.1.0 remain frozen, no vendor activated.
+
+## D-103 — Multilingual prompt assistance (approved 2027-01-01)
+
+Core-owned independent quota and cost admission, durable async task with scoped status polling, versioned model-aware prompt templates, validated structured output, server-only LLM adapter. No GPU requirement, generation job, automatic credit debit or client secrets. Do not send media, hidden account data or tools; treat text as untrusted, moderate input/output, reconcile uncertain upstream requests. Admin policy uses existing technical.flags.manage + MFA; feature flag default OFF; separate verified spend caps and approved provider route. User reviews and applies suggestions to existing quote/submit. Short-lived private content; D-101 optional lineage requires consent, both route rights and reviewed purge; no automatic preference capture or training. [Decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [database design](docs/database/PROMPT-ASSISTANT.md) · [API successor](contracts/README.md). Auth/entitlements prerequisites Phases 6–7; actual service/test adapter/UI Phase 9, admin Phase 10, security Phase 11, provider benchmark/activation Phases 12–13 only with separate spend approval.
