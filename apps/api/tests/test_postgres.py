@@ -789,3 +789,178 @@ def test_concurrent_upload_reservations(database):
             ).scalar_one()
             == 1
         )
+
+
+def test_workspace_associations_and_presets(database):
+    from axora_api.identity.auth_boundary import require_mutation_principal
+
+    url, engine = database
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            user, org = _insert_project_owner(connection)
+            other, other_org = _insert_project_owner(connection)
+            project, other_project = uuid7(), uuid7()
+            for p, o, u in [(project, org, user), (other_project, other_org, other)]:
+                connection.execute(
+                    text("""
+                    INSERT INTO assets.projects(id,org_id,name,created_by)
+                    VALUES (:p,:o,'Fixture',:u)
+                """),
+                    {"p": p, "o": o, "u": u},
+                )
+            asset, second, expired, quarantined, upload, foreign = [uuid7() for _ in range(6)]
+            for a, o, origin, status, days in [
+                (asset, org, "GENERATED", "ACTIVE", 1),
+                (second, org, "GENERATED", "ACTIVE", 1),
+                (expired, org, "GENERATED", "ACTIVE", -1),
+                (quarantined, org, "UPLOAD", "QUARANTINED", 1),
+                (upload, org, "UPLOAD", "ACTIVE", 1),
+                (foreign, other_org, "GENERATED", "ACTIVE", 1),
+            ]:
+                connection.execute(
+                    text("""
+                    INSERT INTO assets.media_assets(id,org_id,kind,origin,status,expires_at)
+                    VALUES (:a,:o,'IMAGE',:origin,:status,now()+:days*interval '1 day')
+                """),
+                    {"a": a, "o": o, "origin": origin, "status": status, "days": days},
+                )
+            connection.execute(
+                text("""
+                INSERT INTO assets.storage_usage(org_id,used_bytes,reserved_bytes,quota_bytes)
+                VALUES (:org,20,0,100)
+            """),
+                {"org": org},
+            )
+            original_expiry = connection.execute(
+                text("""
+                SELECT expires_at FROM assets.media_assets WHERE id=:id
+            """),
+                {"id": asset},
+            ).scalar_one()
+
+            def test_session():
+                with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+                    yield session
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            app.dependency_overrides[require_mutation_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            headers = {"X-CSRF-Token": "fixture", "Idempotency-Key": "link-fixture-01"}
+            project_path = f"{prefix}/projects/{project}/assets"
+            with TestClient(app) as client:
+                for bad in (foreign, expired, quarantined):
+                    assert (
+                        client.put(f"{prefix}/favorites/{bad}", headers=headers).status_code == 404
+                    )
+                    assert (
+                        client.post(
+                            project_path, json={"asset_id": str(bad)}, headers=headers
+                        ).status_code
+                        == 404
+                    )
+                assert client.put(f"{prefix}/library/{upload}", headers=headers).status_code == 409
+                assert (
+                    client.post(
+                        f"{prefix}/projects/{other_project}/assets",
+                        json={"asset_id": str(asset)},
+                        headers=headers,
+                    ).status_code
+                    == 404
+                )
+                for _ in range(2):
+                    for kind in ("favorites", "library"):
+                        reply = client.put(f"{prefix}/{kind}/{asset}", headers=headers)
+                        assert reply.status_code == 204, reply.text
+                    reply = client.post(
+                        project_path, json={"asset_id": str(asset)}, headers=headers
+                    )
+                    assert reply.status_code == 204, reply.text
+                conflict = client.post(
+                    project_path, json={"asset_id": str(second)}, headers=headers
+                )
+                assert conflict.status_code == 409, conflict.text
+                assert conflict.json()["code"] == "IDEMPOTENCY_CONFLICT"
+                for path in (f"{prefix}/favorites", f"{prefix}/library", project_path):
+                    reply = client.get(path)
+                    assert reply.status_code == 200, reply.text
+                    validate_schema("MediaPage", reply.json())
+                    assert [item["id"] for item in reply.json()["items"]] == [str(asset)]
+                    assert reply.json()["items"][0]["saved"]
+                    assert reply.json()["items"][0]["favorite"]
+                connection.execute(
+                    text("""
+                    UPDATE assets.storage_usage SET quota_bytes=10 WHERE org_id=:org
+                """),
+                    {"org": org},
+                )
+                reply = client.put(f"{prefix}/library/{second}", headers=headers)
+                assert reply.status_code == 409, reply.text
+                assert reply.json()["code"] == "STORAGE_QUOTA_EXCEEDED"
+                for kind in ("favorites", "library"):
+                    assert (
+                        client.delete(f"{prefix}/{kind}/{asset}", headers=headers).status_code
+                        == 204
+                    )
+                assert client.delete(f"{project_path}/{asset}", headers=headers).status_code == 204
+                # Replay must not recreate an explicitly removed link.
+                assert (
+                    client.post(
+                        project_path, json={"asset_id": str(asset)}, headers=headers
+                    ).status_code
+                    == 204
+                )
+                assert client.get(project_path).json()["items"] == []
+                assert client.get(f"{prefix}/library").json()["items"] == []
+                assert client.get(f"{prefix}/favorites").json()["items"] == []
+                # Presets store only owner metadata; arbitrary JSON is not executed.
+                body = {"name": "Fixture", "settings": {"prompt": "sample", "nested": {"seed": 1}}}
+                created = client.post(f"{prefix}/presets", json=body, headers=headers)
+                assert created.status_code == 201, created.text
+                validate_schema("Preset", created.json())
+                preset_id = created.json()["id"]
+                body["name"] = "Updated"
+                reply = client.patch(f"{prefix}/presets/{preset_id}", json=body, headers=headers)
+                assert reply.status_code == 200, reply.text
+                assert reply.json()["name"] == "Updated"
+                reply = client.get(f"{prefix}/presets")
+                validate_schema("PresetPage", reply.json())
+                assert len(reply.json()["items"]) == 1
+                assert client.get(f"/api/v1/organizations/{other_org}/presets").status_code == 404
+                assert (
+                    client.delete(f"{prefix}/presets/{preset_id}", headers=headers).status_code
+                    == 204
+                )
+                assert client.get(f"{prefix}/presets").json()["items"] == []
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT expires_at FROM assets.media_assets WHERE id=:id
+                """),
+                        {"id": asset},
+                    ).scalar_one()
+                    == original_expiry
+                )
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT used_bytes FROM assets.storage_usage WHERE org_id=:org
+                """),
+                        {"org": org},
+                    ).scalar_one()
+                    == 20
+                )
+                connection.execute(
+                    text("""
+                    UPDATE iam.organization_members SET active=false WHERE org_id=:org
+                """),
+                    {"org": org},
+                )
+                assert client.get(f"{prefix}/favorites").status_code == 404
+                assert (
+                    client.post(f"{prefix}/presets", json=body, headers=headers).status_code == 404
+                )
+        finally:
+            tx.rollback()

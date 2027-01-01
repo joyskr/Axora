@@ -12,6 +12,7 @@ from .errors import install_errors
 from .identity.organizations import router
 from .media.routes import router as media_router
 from .projects.routes import router as project_router
+from .workspace.routes import router as workspace_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(project_router)
     app.include_router(media_router)
+    app.include_router(workspace_router)
 
     # Operational probes only; not customer API v1 operations.
     @app.get("/healthz", include_in_schema=False)

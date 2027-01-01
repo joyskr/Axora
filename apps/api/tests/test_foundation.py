@@ -66,6 +66,10 @@ def test_contract_paths_auth_boundary_and_operational_probes():
             f"/api/v1/organizations/{uuid7()}/media",
             f"/api/v1/organizations/{uuid7()}/media/{uuid7()}",
             f"/api/v1/organizations/{uuid7()}/storage",
+            f"/api/v1/organizations/{uuid7()}/presets",
+            f"/api/v1/organizations/{uuid7()}/favorites",
+            f"/api/v1/organizations/{uuid7()}/library",
+            f"/api/v1/organizations/{uuid7()}/projects/{uuid7()}/assets",
         ]:
             response = client.get(path)
             assert response.status_code == 401
@@ -108,6 +112,14 @@ def test_contract_paths_auth_boundary_and_operational_probes():
         "/api/v1/organizations/{org_id}/media",
         "/api/v1/organizations/{org_id}/media/{asset_id}",
         "/api/v1/organizations/{org_id}/storage",
+        "/api/v1/organizations/{org_id}/presets",
+        "/api/v1/organizations/{org_id}/presets/{preset_id}",
+        "/api/v1/organizations/{org_id}/favorites",
+        "/api/v1/organizations/{org_id}/favorites/{asset_id}",
+        "/api/v1/organizations/{org_id}/library",
+        "/api/v1/organizations/{org_id}/library/{asset_id}",
+        "/api/v1/organizations/{org_id}/projects/{project_id}/assets",
+        "/api/v1/organizations/{org_id}/projects/{project_id}/assets/{asset_id}",
     }
     for path, operations in implemented.items():
         for method, operation in operations.items():
