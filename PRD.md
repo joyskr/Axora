@@ -3,11 +3,12 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.4  
+**Version:** 1.5  
 **Date:** 1 January 2027  
-**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy  
 **Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
 **D-101 amendment:** Owner authorized 2027-01-01; optional consent-based preference architecture, no training or live collection yet.  
+**D-102 amendment:** Owner approved 2027-01-01; API-first commercial launch, progressive hybrid infrastructure.  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -27,7 +28,7 @@ The platform will be designed to operate without dependency on a single AI model
 
 Initial software development will proceed independently of actual GPU availability through simulated workers, mock inference and controlled testing environments.
 
-Actual commercial generation capabilities will be enabled only after technical benchmarking, commercial licensing verification, infrastructure validation and profitability assessment.
+Actual commercial generation capabilities will be enabled only after technical benchmarking, commercial licensing verification, infrastructure validation and profitability assessment. D-102 makes hosted inference APIs the initial commercial execution route; rented or owned GPU availability is not a launch prerequisite. Preserve provider-neutral GPU orchestration for later hybrid execution.
 
 ## 2. Product Vision
 
@@ -303,7 +304,7 @@ Future revenue channels may include:
 
 Users must be able to purchase credits without purchasing a subscription.
 
-Commercial pricing will not be finalized before GPU and AI model benchmarking.
+Commercial pricing will not be finalized before hosted API quality, verified rates, usage, failure/cancellation cost and unit-economics benchmarking for the initial release; GPU benchmarking gates subsequent GPU activation.
 
 ## 10. Subscription Management
 
@@ -725,11 +726,12 @@ Automatic selection must not silently increase the customer's authorized generat
 
 ### 16.4 Inference engines
 
-ComfyUI is the initial candidate inference engine.
+Hosted inference APIs are the initial commercial execution route (D-102); Wan and LTX are evaluation candidates only. ComfyUI remains the candidate self-managed inference engine for later rented/owned GPU execution.
 
 The architecture must support:
 
 - Mock inference engine
+- Hosted inference API adapters
 - ComfyUI integration
 - Custom Python inference pipelines
 - Additional inference engines
@@ -745,7 +747,7 @@ GPU scheduling is a mandatory platform capability and must not depend on manual 
 
 ### 17.1 Infrastructure strategy
 
-Initial deployment may use cloud GPU providers.
+Initial commercial deployment uses approved hosted inference APIs, without provisioning customer-job GPUs. Retain the GPU scheduler and worker interfaces, test them with simulated capacity, and validate rented/owned GPU routes separately after the API-first launch or in parallel only with separately approved resources.
 
 Future deployment must support:
 
@@ -1334,7 +1336,7 @@ Axora will follow a Python-first, Java-migration-ready architecture.
 | Queue infrastructure | Redis-backed queue |
 | GPU scheduler | Python |
 | GPU workers | Python |
-| Initial inference engine | ComfyUI candidate |
+| Initial inference engine | Approved hosted inference APIs; ComfyUI candidate for later self-managed GPU |
 | Object storage | S3-compatible storage |
 | API contract | OpenAPI 3.1 |
 | Authentication | JWT-based access and refresh architecture |
@@ -1396,7 +1398,7 @@ Potential initial deployment:
 | Database | Managed PostgreSQL |
 | Queue | Managed Redis or compatible service |
 | Object storage | S3-compatible provider, including R2 candidate |
-| GPU inference | Mock workers during development |
+| Inference | Mock workers during development; approved hosted APIs for initial commercial release |
 | CI/CD | GitHub Actions |
 
 Actual free-tier availability, limits and commercial eligibility have not been verified.
@@ -1752,7 +1754,7 @@ Axora will follow a controlled phased launch.
 
 Image and video workflows will be architecturally supported from development.
 
-Actual launch may be image-only or include validated video capabilities depending on benchmarking, GPU availability and commercial feasibility.
+Actual API-first launch may be image-only or include validated video capabilities, depending on API quality, availability, commercial rights, costs and operational feasibility. Enable only verified capabilities via feature flags. No rented/owned GPU requirement for launch; no mandatory provider or rate is selected.
 
 ## 35. Development Roadmap
 
@@ -1859,13 +1861,13 @@ Actual launch may be image-only or include validated video capabilities dependin
 - [ ] Financial reconciliation
 - [ ] Financial integrity testing
 
-### Phase 8 — GPU Scheduler and Job Queue
+### Phase 8 — Job Queue and Hybrid Execution Scheduler
 
 - [ ] Durable queue
 - [ ] Job lifecycle
 - [ ] Worker registry
 - [ ] GPU scheduling logic
-- [ ] Provider adapter interfaces
+- [ ] Provider-neutral execution routing and hosted API/GPU adapter interfaces (mock only until approved)
 - [ ] Budget controls
 - [ ] Cancellation and retry handling
 - [ ] Scheduler testing
@@ -1903,26 +1905,20 @@ Actual launch may be image-only or include validated video capabilities dependin
 - [ ] Backup and recovery testing
 - [ ] Privacy validation
 
-### Phase 12 — AI Model and GPU Benchmarking
+### Phase 12 — Hosted AI API Benchmarking
 
-- [ ] Model license verification
-- [ ] GPU provider evaluation
-- [ ] Image model benchmarking
-- [ ] Video model benchmarking
-- [ ] VRAM and RAM measurement
-- [ ] Quality assessment
-- [ ] Cost measurement
-- [ ] Benchmark approval
+- [ ] Commercial license, resale, data handling and exact model-version verification
+- [ ] Hosted provider evaluation (Wan/LTX and image candidates; no selection yet)
+- [ ] Image/video quality, capabilities, latency, availability and limits
+- [ ] Actual billable usage, failure/cancellation costs and unit economics
+- [ ] Owner approval of provider candidates, budget and benchmark results
 
-### Phase 13 — Real GPU and Inference Integration
+### Phase 13 — Real Hosted Inference API Integration
 
-- [ ] Approved GPU provider integration
-- [ ] ComfyUI or approved engine integration
-- [ ] Real model deployment
-- [ ] Model loading optimization
-- [ ] Worker autoscaling
-- [ ] Real media generation
-- [ ] Failure recovery validation
+- [ ] Approve additive schema and contract changes before implementation (D-102 impact review)
+- [ ] Versioned execution route, secure adapter, request identity and provider reconciliation
+- [ ] Provider spend caps, retry/cancellation, output ingestion, moderation and credit settlement
+- [ ] Actual approved image/video generation, failure recovery and scoped frontend integration
 
 ### Phase 14 — Performance and Commercial Validation
 
@@ -1936,7 +1932,7 @@ Actual launch may be image-only or include validated video capabilities dependin
 - [ ] Legal review
 - [ ] Commercial feasibility approval
 
-### Phase 15 — Beta and Commercial Launch
+### Phase 15 — API-first Beta and Commercial Launch
 
 - [ ] Internal alpha
 - [ ] Invite-only beta
@@ -1945,6 +1941,18 @@ Actual launch may be image-only or include validated video capabilities dependin
 - [ ] Production readiness review
 - [ ] Final launch approval
 - [ ] Commercial launch
+
+### Phase 16 — Rented GPU Benchmarking and Hybrid Execution
+
+- [ ] Separately authorize GPU spend; benchmark capacity, quality, VRAM/RAM, latency, failure and all-in cost against hosted APIs
+- [ ] Approve and activate compatible ComfyUI/worker routes; retain API fallback subject to exact capability, rights and quote
+- [ ] Validate hybrid dispatch, capacity limits, scaling and recovery
+
+### Phase 17 — Owned GPU Infrastructure and Optimization
+
+- [ ] Validate sustained demand, utilization, total ownership cost and hosting/power/maintenance feasibility
+- [ ] Separate hardware investment approval, secure deployment and recovery tests
+- [ ] Optimize model loading, workloads and hybrid overflow; optional future model research subject to rights and separate approval
 
 ## 36. Development Governance
 
@@ -2073,6 +2081,7 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-084–085 | Atomic finalization boundary, dedicated moderation review and appeals |
 | D-087–090 | Central cleanup, controlled batch retry and settlement, single promotional output, storage-eligible downgrade |
 | D-101 | [Consent-based human preference collection and AI learning architecture](docs/decisions/D-101-consent-based-preference-learning.md); additive API v1.1.0 |
+| D-102 | [API-first commercial launch + progressive hybrid infrastructure](docs/decisions/D-102-api-first-progressive-hybrid.md); provider-neutral launch, no GPU purchase/rental required, technical extension pending review |
 
 Full Phase 2 design decisions: [D-057–D-090](docs/decisions/PHASE-2.md).
 
@@ -2111,8 +2120,7 @@ Still to validate during implementation and commercial preparation: transaction-
 
 - Final AI models and versions
 - Commercial model licenses
-- GPU providers
-- GPU configurations
+- Hosted inference providers and exact endpoint capabilities, rates, rights, regional processing and cancellation/reconciliation limits
 - Generation speed
 - Maximum generation resolution
 - Maximum video duration
@@ -2128,6 +2136,8 @@ Still to validate during implementation and commercial preparation: transaction-
 - Payment gateway selection
 - Tax and accounting treatment
 - Legal compliance
+
+GPU providers, configurations, VRAM/RAM, utilization and self-managed cost/quality benchmarking remain deferred to Phases 16–17. See [D-102 technical impact review](docs/database/API-FIRST-IMPACT.md) for additive schema/contract design before implementation.
 
 ### 39.5 Deferred branding
 
@@ -2182,17 +2192,17 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 ## 42. Document Approval
 
-**Document version:** 1.3
+**Document version:** 1.5
 
 **Business decision status:** D-057–D-090, consolidated Phase 2 contract v1.0.0 and PRD v1.3 approved 30 December 2026
 
 **Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained.
+**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained. v1.4 adds D-101 consent-based preference architecture and additive API v1.1.0. v1.5 adds D-102 API-first launch and progressive hybrid execution; unchanged MVP scope and financial policies.
 
 **Repository status:** Phases 0–2 approved design baselines; closure evidence and integration tracked in PHASES.md and the promotion PRs.
 
-**Next phase:** Phase 3 — UI/UX Design (not started; requires approved scope)
+**Current phase:** Phase 5 — actual backend (owner closure pending); Phase 6 follows approved closure. D-102 strategy is approved; technical implementation, provider selection and cost authorization remain gated.
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 

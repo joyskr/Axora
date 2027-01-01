@@ -98,7 +98,7 @@
 
 ## Development phases
 
-**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 and the approved additive D-101 v1.1.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real GPU/model and paid provider deployment remain separately gated.
+**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 and the approved additive D-101 v1.1.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real hosted model APIs are the D-102 initial launch route; all paid provider deployment remains separately gated. GPU scheduler retained; rented/owned GPU activation deferred.
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
@@ -106,14 +106,18 @@
 - [ ] **Phase 5 — Backend (in progress):** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
 - [ ] **Phase 6 — Auth & RBAC:** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
 - [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
-- [ ] **Phase 8 — GPU scheduler & queue:** Actual scheduling, queue and provider adapters; budgets, cold-start, recovery and simulated external scaling tested.
+- [ ] **Phase 8 — Hybrid execution scheduler & queue:** Actual queue, common dispatch and hosted/GPU adapter boundaries; simulated capacity, budget and recovery tests; GPU cold-start applies only to GPU routes.
 - [ ] **Phase 9 — Mock inference:** Actual backend end-to-end image/video job lifecycle, progress, cancellation and credit restoration; simulated inference worker and test media, frontend integration.
 - [ ] **Phase 10 — Admin & analytics:** Actual admin services and frontend integration: moderation, users, model flags, workers, usage and financial reporting.
 - [ ] **Phase 11 — Security & integrated testing:** auth, storage, abuse limits, concurrency, recovery and CI.
-- [ ] **Phase 12 — Model benchmarking:** quality, licenses, VRAM, speed and unit economics verified.
-- [ ] **Phase 13 — Real GPU integration:** approved cloud provisioning, ComfyUI/engine adapters, production job trials.
-- [ ] **Phase 14 — Performance & pricing:** load testing, costs, subscription limits, margins and launch readiness.
-- [ ] **Phase 15 — Controlled launch:** internal alpha, invite beta, limited public beta, commercial release and region expansion gates.
+- [ ] **Phase 12 — Hosted API benchmarking:** exact model and provider rights, quality, latency, limits, availability, cost and unit economics; approval before paid trials.
+- [ ] **Phase 13 — Real hosted API integration:** reviewed additive design; secure adapter, durable request reconciliation, vendor spend caps, credit settlement, private output and failure/cancellation trials.
+- [ ] **Phase 14 — Performance & commercial validation:** load testing, effective costs including provider failures, subscription limits, margins, tax/payment/legal and launch readiness.
+- [ ] **Phase 15 — API-first controlled launch:** internal alpha, invite beta, limited public beta, commercial release and region expansion gates.
+- [ ] **Phase 16 — Rented GPU benchmarking & hybrid execution:** separately approved rented capacity, ComfyUI, measured cost/quality, hybrid dispatch/fallback and recovery.
+- [ ] **Phase 17 — Owned GPU infrastructure & optimization:** demand/utilization and TCO evidence, separate hardware approval, secure owned capacity, hybrid overflow and optimization.
+
+D-102 is approved; Phase 5 remains active pending owner closure. [Decision](docs/decisions/D-102-api-first-progressive-hybrid.md) · [technical impact review](docs/database/API-FIRST-IMPACT.md). Technical successor and actual provider selection/spend not approved.
 
 ## Completion log
 | Date | Phase/task | Evidence | Notes |
@@ -211,3 +215,5 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2027-01-01 | Phase 5 model catalog/history foundation | [CI 53146053072](https://github.com/joyskr/Axora/actions/runs/53146053072) · [source](https://github.com/joyskr/Axora/commit/f17c81ad77c35e7e8491fefcc22fe073624e72ba) | 16/16 tests passed, no skips; PostgreSQL paid snapshot filtering, verified license revocation, capability restriction, canonical credit/progress/output snapshot, keyset pagination, tenant and expired/quarantined output isolation. No commercial models activated or job mutations. |
 
 | 2027-01-01 | Phase 5 runtime and local recovery hardening | [CI 53146888230](https://github.com/joyskr/Axora/actions/runs/53146888230) · [source](https://github.com/joyskr/Axora/commit/63854d8fca1bb15b5c1e76f60675c8be253fe6ea) | 18/18 backend tests, no skips; consolidated restricted role, scope and actual row-lock concurrency; independent Compose build, migration twice, healthy restricted login, unauthorized response, 109-table logical restore and ACL/owner verification passed. Production/grant review and owner closure pending. |
+
+| 2027-01-01 | D-102 launch strategy approval | [Decision](docs/decisions/D-102-api-first-progressive-hybrid.md) · [Technical impact review](docs/database/API-FIRST-IMPACT.md) · PRD v1.5 / Architecture v1.2 | API-first launch, later hybrid GPU routes; documentation-only. Frozen contracts and migrations unchanged; technical successor, provider trials, paid spend and Phase 5 closure remain gated. |
