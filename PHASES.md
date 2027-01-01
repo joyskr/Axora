@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development is in progress on its feature branch. Phases 5–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closure is effective after approved promotion via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and subsequent main integration. Phases 5–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -59,7 +59,7 @@
 - [x] [D-100 — Comprehensive UI Validation, Accessibility & Developer Handoff](docs/decisions/D-100-ui-validation-accessibility-handoff.md) approved; design-level responsive, automated accessibility and keyboard verification plus frozen-contract mapping completed; [developer handoff](design/phase-3/HANDOFF.md). 340 reflow checks, 136 axe scans, six interactive-state scans, 34 desktop/mobile smoke routes, regression/compatibility checks passed; final small copy/shadow focused replay passed. Actual cross-browser/physical device, human assistive-technology and production accessibility verification deferred to implementation QA (not certified).
 - [x] Consolidated design approval granted 2026-12-31; promotion via feature → develop → main authorized. Completed via [PR #7](https://github.com/joyskr/Axora/pull/7) and [PR #8](https://github.com/joyskr/Axora/pull/8); main merge `44f3fa9c8a55de57c1a4fa1737e1effa92471d8f`.
 
-## Phase 4 — Frontend Development (IN PROGRESS)
+## Phase 4 — Frontend Development (COMPLETE on approved integration)
 - [x] Scaffold approved React 19 / TypeScript / Vite 8 / Tailwind CSS 4 web application under `apps/web`; lock dependencies and validate build/lint/types/tests.
 - [x] Initial responsive design-system and public/workspace/admin shells; 34 route destinations and dark/light/system theme, preserving Phase 3 prototype separately. Feature implementation and full accessibility review remain pending.
 - [x] Initial contract-generated browser types, schema-valid fixture adapter and mock-only workspace demo integration; authenticated scope/CSRF/error simulation under frozen API v1.0.0. 126 typed browser operations, 148 schemas, 144 reusable validators, 19 implemented fixture operations; remaining operation-specific fixtures and workflows are pending the feature milestone.
@@ -73,8 +73,8 @@
 - [x] Performance optimization: nine lazy validator modules, lazy public/workspace routes, bundle budgets, and reduced background refresh. All 144 validation roots retained; 62 unit tests, cold-route payload checks and full local Chromium workflow regressions passed.
 - [x] Final automated accessibility and local frontend QA: 340 reflow checks, 148 axe scans (zero detected violations), 62 unit tests and existing browser/contract/performance regressions passed. [QA details](apps/web/README.md#final-frontend-qa-2027-01-01).
 - [x] [Phase 4 Netlify review preview](https://axora-ui-preview.netlify.app/) published from verified static build; ready deploy `6b375df66e74561b8bbd8420`, SPA deep links, noindex/CSP headers and all 27 deployed asset bytes verified; live Image Studio quote and mock generation checked.
-- [ ] Consolidated owner review/sign-off, approved feature → develop → main promotion and phase closure.
-- [ ] Real inference, payment, auth and GPU services remain deferred; source video upscale explicitly gated pending approved capability/contract representation.
+- [x] Consolidated owner review/sign-off: owner accepted the deployed snapshot and authorized phase closure and feature → develop → main promotion on 2027-01-01. Closure applies on successful PR integration.
+**Deferred to later phases (not Phase 4 acceptance criteria):** real inference, payment, auth, GPU and production storage; source video upscale gated pending approved capability/contract representation. D-057 single-member organization remains approved; additional organization detail UI visibility can be integrated with actual account/organization services; multi-member team functionality remains post-MVP.
 
 ## Development phases
 
@@ -82,7 +82,7 @@
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
-- [ ] **Phase 4 — Frontend:** landing, studios, hybrid workspace, dashboard; mock-integrated, automated QA passed and Netlify review ready; owner approval/promotion pending.
+- [x] **Phase 4 — Frontend:** mock-integrated landing, studios, hybrid workspace and dashboard; automated QA and consolidated owner approval complete, closure effective on approved PR integration.
 - [ ] **Phase 5 — Backend:** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
 - [ ] **Phase 6 — Auth & RBAC:** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
 - [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
@@ -167,3 +167,5 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2027-01-01 | Phase 4 performance optimization and backend-first implementation sequence | [Web performance checks](apps/web/README.md), [cold-route tests](apps/web/tests/performance.py) | 62 Vitest tests, frozen contract checks and four compatibility tests; 102 route/viewport smoke checks, public/admin and all studio/workspace/billing/media workflows passed under strict local CSP. Cold raw JS loaded: landing 295→276 kB, workspace 1304→709 kB, Image Studio 1321→721 kB, billing 1319→764 kB, admin 1302→719 kB. Image Studio estimated gzip 175→140 kB. All JS chunks below 500 kB; 3,312 representative validator comparisons equivalent. Real network/device timing and final accessibility QA pending. Owner-approved actual backend integration sequence recorded; no contract changes or paid resources. |
 
 | 2027-01-01 | Phase 4 consolidated frontend QA and hosted review | [QA report and test instructions](apps/web/README.md#final-frontend-qa-2027-01-01), [accessibility test](apps/web/tests/accessibility.py), [Netlify preview](https://axora-ui-preview.netlify.app/) | 34 route destinations, 340 reflow checks, 148 axe scans with zero detected violations, 62 Vitest tests, four compatibility checks and all built-browser workflow/performance regressions passed. Static deploy `6b375df66e74561b8bbd8420` ready; live image quote and completed mock generation verified. Actual cross-browser, human accessibility and backend integration remain deferred. Await owner sign-off; no promotion. |
+
+| 2027-01-01 | Phase 4 owner approval and closure | [Approved Netlify snapshot](https://6b375df66e74561b8bbd8420--axora-ui-preview.netlify.app/), [tested source ad0cdeb](https://github.com/joyskr/Axora/commit/ad0cdeb4fb79fd16c5e43e7c4241da07e6f10c80), [PR #9](https://github.com/joyskr/Axora/pull/9) | Owner approved the existing frontend and instructed merge/closure. D-057 unchanged; no further mock business expansion. Completion effective on successful feature → develop → main promotion. Phase 5 actual backend is next, not started. |
