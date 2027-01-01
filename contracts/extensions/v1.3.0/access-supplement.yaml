@@ -1,0 +1,4 @@
+version: 1.3.0
+operations:
+  createRegistrationRequest: unauthenticated same-origin browser; trusted Origin, server-side terms, rate/concurrency limits and uniform acknowledgement; no session or account disclosure
+service: trusted identity domain only; no added platform permission or auth bypass; no paid email or production activation until explicitly approved

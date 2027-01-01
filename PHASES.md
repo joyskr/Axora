@@ -102,14 +102,15 @@
 - [x] Owner authorized Phase 6 start; branch `feature/phase-6-auth` from approved Phase 5 tree. No changes to frozen API or migrations.
 - [x] Trusted identity session/challenge persistence: one-time email verification, hashed refresh/CSRF, fixed family deadline, serialized rotation and replay revocation, scoped revocation and MFA/staff fail-closed; three PostgreSQL integration scenarios validated, 21/21 tests, Ruff/mypy and Compose restore passed ([CI 53154742195](https://github.com/joyskr/Axora/actions/runs/53154742195)).
 - [x] Argon2id/password-login and JWT foundation: library lock, bounded verification and secure cookie helpers, internal pending-email registration and database-bound access; local nine tests/static gates passed; 26/26 CI tests and Compose restore passed ([CI 53155723635](https://github.com/joyskr/Axora/actions/runs/53155723635)).
-- [ ] Resolve frozen registration response mismatch (pending email verification absent); rate limits, trusted Origin and delivery adapter; public registration/verify/resend. No contract change without approval.
+- [x] D-104 verification-first registration design approved; additive v1.3.0 (144 total operations, prior interfaces unchanged, 12 payload checks passed locally); [decision](docs/decisions/D-104-verification-first-registration.md). Independent CI pending.
+- [ ] Implement public registration/verify/resend, trusted Origin, rate limits and delivery adapter; validate identity grants and generic acknowledgements. Legacy register inactive.
 - [ ] JWT access cookie, refresh/CSRF boundary, login/logout/session management; actual authentication and tenant enforcement.
 - [ ] Password recovery, MFA setup/verification and staff RBAC/audit, production privilege review.
 - [ ] Frontend authentication integration, user/session/cross-tab/CSRF/accessibility tests; final review and promotion.
 
 ## Development phases
 
-**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 and the approved additive D-101 v1.1.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real hosted model APIs are the D-102 initial launch route; all paid provider deployment remains separately gated. GPU scheduler retained; rented/owned GPU activation deferred.
+**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 and approved additive D-101 v1.1.0, D-103 v1.2.0 and D-104 v1.3.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real hosted model APIs are the D-102 initial launch route; all paid provider deployment remains separately gated. GPU scheduler retained; rented/owned GPU activation deferred.
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
