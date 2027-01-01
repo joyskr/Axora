@@ -8,7 +8,7 @@
 6. Before declaring completion, run available lint, typecheck, tests, and build checks; report what actually ran and what remains unverified. Never claim a mocked feature is production-ready.
 7. After **each completed, approved task/phase**, update `PROJECT_CONTEXT.md` with decisions, architecture, blockers, and next step; update `PHASES.md` checkboxes with evidence/commit or PR. Do not tick incomplete work.
 8. Use feature branches, then PR to `develop`, then approved promotion to `main` once branches exist. Avoid direct feature work on `main`; foundation docs may initialize it.
-9. Keep documentation concise and in sync. `PRD.md` (v1.7) and `ARCHITECTURE.md` (v1.4) are approved baselines; version and obtain owner approval for material changes. Distinguish deferred decisions from approved requirements.
+9. Keep documentation concise and in sync. `PRD.md` (v1.8) and `ARCHITECTURE.md` (v1.4) are approved baselines; version and obtain owner approval for material changes. Distinguish deferred decisions from approved requirements.
 
 10. D-101: keep learning consent OFF by default; require explicit opt-in, tenant/actor scope, verified rights, finite retention and revocation/purge. No raw content in logs, no training/export, no paid infrastructure. Validate both immutable v1.0.0 and additive v1.1.0 contracts.
 

@@ -244,3 +244,9 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2027-01-01 | Phase 6 credential and access-token primitives | [identity service](apps/api/src/axora_api/identity/credentials.py) · [registration contract review](docs/database/AUTH-REGISTRATION-REVIEW.md) | Argon2id, normalized email, internal registration/login, fixed-algorithm JWT and secure cookies; 9 local tests pass, 17 PostgreSQL tests deferred to CI. No route exposed, no frozen contract/migration changes. Registration pending-email response gap requires owner review. |
 
 | 2027-01-01 | Phase 6 credential/access foundation verified | [implementation 5143fe7](https://github.com/joyskr/Axora/commit/5143fe7db982c91b16d225e0b3b7f41fc1c87e8f) · [fixture correction dea7eff](https://github.com/joyskr/Axora/commit/dea7eff3021a67df28b86bb79feedf3a8fb96c14) · [CI 53155723635](https://github.com/joyskr/Axora/actions/runs/53155723635) | 26/26 tests, no skips, one existing warning. Initial CI failed only on duplicate Free-plan fixture; corrected setup reuses existing published plan. Four authentication unit scenarios, real pending-registration/password-login/JWT revocation scenario, Ruff/mypy and independent Compose restore passed. Three frozen baseline checks pass locally; registration response gap open, public routes OFF. |
+
+## Phase 7 launch incentives
+
+- [x] Owner approved [D-105](docs/decisions/D-105-controlled-trial-coupons-referrals.md) and PRD v1.8.
+- [ ] Review schema and additive API needs, implement trial eligibility and budget reservations, coupon settlement and idempotent referral rewards. Validate concurrent admissions, expiry, duplicate payment events and promotional segregation.
+- [ ] Benchmark provider costs and set campaign values before activation.

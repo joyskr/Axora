@@ -3,9 +3,9 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.7  
-**Date:** 1 January 2027  
-**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy + D-103 multilingual prompt assistance + D-104 registration  
+**Version:** 1.8  
+**Date:** 2 January 2027  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy + D-103 multilingual prompt assistance + D-104 registration + D-105 launch incentives  
 **Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
 **D-101 amendment:** Owner authorized 2027-01-01; optional consent-based preference architecture, no training or live collection yet.  
 **D-102 amendment:** Owner approved 2027-01-01; API-first commercial launch, progressive hybrid infrastructure.  
@@ -2222,3 +2222,7 @@ This document is the authoritative product requirements baseline. Subsequent mod
 ---
 
 **END OF DOCUMENT**
+
+## D-105 launch policy
+
+[D-105](docs/decisions/D-105-controlled-trial-coupons-referrals.md) governs launch configuration for D-027/D-028. Each verified new user can activate one low-cost image generation within a 24-hour trial window, subject to the monthly trial API budget. Coupons discount purchases. The first successful qualifying referral payment grants both parties segregated promotional credits. Monetary settings follow API benchmarking.
