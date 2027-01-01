@@ -88,6 +88,7 @@
 - [x] Actual tenant-scoped personal organization reads; cross-tenant/missing/business/inactive membership denial and invalid cursor/limit passed via PostgreSQL API tests with test-only principal injection. Real auth deferred to Phase 6.
 - [x] Internal transaction-safe account/personal workspace provisioning: effective Free config, zero balance and quota, one owner, audit, fail-closed missing config, rollback, concurrent duplicate prevention; [8/8 CI tests](https://github.com/joyskr/Axora/actions/runs/53126269735). Public auth deferred to Phase 6.
 - [x] Five frozen project metadata operations plus restricted workspace runtime role: actual PostgreSQL 17 scoped CRUD, safe link deletion, denied credential access, revocation and concurrent idempotency verified ([CI 53127978744](https://github.com/joyskr/Axora/actions/runs/53127978744), 10/10 tests). Production assignment and real auth/CSRF pending.
+- [ ] Private storage foundation: three frozen metadata reads, real private local bytes, reservation/quarantine and expired OPEN upload cleanup; local validation passed; PostgreSQL CI pending. Public transfer, scan, active retention and scheduler pending.
 - [ ] Remaining local deployment/runtime privileges and safe migration/backup procedures; project asset links/presets, domain repositories, private storage and authorization boundaries. No commercial deployment.
 - [ ] Real frontend integration when authenticated service prerequisites are ready; consolidated owner review and promotion.
 

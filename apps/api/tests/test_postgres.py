@@ -617,3 +617,175 @@ def test_concurrent_project_idempotency(database):
             ).scalar_one()
             == 1
         )
+
+
+def test_private_media_lifecycle_and_read_role(database, tmp_path):
+    from hashlib import sha256
+
+    from axora_api.errors import ApiError
+    from axora_api.media.lifecycle import (
+        UploadPolicy,
+        complete_upload,
+        expire_abandoned_upload,
+        ingest_upload,
+        reserve_upload,
+    )
+    from axora_api.media.storage import LocalPrivateStorage, ObjectRef, StorageFailure
+
+    url, engine = database
+    sql = (API / "deployment/media_read_runtime_grants.sql").read_text()
+    body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
+    with engine.begin() as connection:
+        for _ in range(2):
+            with connection.connection.driver_connection.cursor() as cursor:
+                cursor.execute(body, prepare=False)
+    storage = LocalPrivateStorage(tmp_path / "private")
+    policy = UploadPolicy({"image/png": "IMAGE"}, 10, 3600)
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            user, org = _insert_project_owner(connection)
+            _, other_org = _insert_project_owner(connection)
+            connection.execute(
+                text("INSERT INTO assets.storage_usage VALUES (:org,0,0,10,0)"), {"org": org}
+            )
+
+            def test_session():
+                with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+                    yield session
+
+            def reserve(size):
+                with (
+                    Session(bind=connection, join_transaction_mode="create_savepoint") as s,
+                    s.begin(),
+                ):
+                    return reserve_upload(s, user, org, "IMAGE", "image/png", size, None, policy)
+
+            first = reserve(6)
+            with pytest.raises(ApiError, match="Insufficient storage quota"):
+                reserve(5)
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                ingest_upload(s, storage, user, org, first.upload_id, [b"abc", b"def"])
+            with pytest.raises(ApiError, match="Object verification failed"):
+                with (
+                    Session(bind=connection, join_transaction_mode="create_savepoint") as s,
+                    s.begin(),
+                ):
+                    complete_upload(s, storage, user, org, first.upload_id, "0" * 64)
+            for _ in range(2):
+                with (
+                    Session(bind=connection, join_transaction_mode="create_savepoint") as s,
+                    s.begin(),
+                ):
+                    assert (
+                        complete_upload(
+                            s, storage, user, org, first.upload_id, sha256(b"abcdef").hexdigest()
+                        )
+                        == first.asset_id
+                    )
+            second = reserve(4)
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                ingest_upload(s, storage, user, org, second.upload_id, [b"test"])
+                assert not expire_abandoned_upload(s, storage, org, second.upload_id)
+            connection.execute(
+                text(
+                    "UPDATE assets.upload_sessions SET expires_at=now()-interval '1 second' "
+                    "WHERE id=:id"
+                ),
+                {"id": second.upload_id},
+            )
+            hold = uuid7()
+            connection.execute(
+                text("""INSERT INTO ops.retention_holds
+                    (id,org_id,target_type,target_id,reason,authorized_by)
+                    VALUES (:id,:org,'MEDIA',:asset,'test',:user)"""),
+                {"id": hold, "org": org, "asset": second.asset_id, "user": user},
+            )
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                assert not expire_abandoned_upload(s, storage, org, second.upload_id)
+            connection.execute(
+                text("UPDATE ops.retention_holds SET released_at=now() WHERE id=:id"), {"id": hold}
+            )
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                assert expire_abandoned_upload(s, storage, org, second.upload_id)
+                assert not expire_abandoned_upload(s, storage, org, second.upload_id)
+            with pytest.raises(StorageFailure):
+                storage.inspect(ObjectRef(org, second.asset_id), 4)
+            connection.execute(text("SET LOCAL ROLE axora_media_read_runtime"))
+            assert not connection.execute(
+                text("""
+                SELECT has_column_privilege(
+                    current_user,'assets.media_objects','object_key','SELECT')
+            """)
+            ).scalar_one()
+            assert not connection.execute(
+                text("""
+                SELECT has_table_privilege(current_user,'assets.storage_usage','UPDATE')
+            """)
+            ).scalar_one()
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            with TestClient(app) as client:
+                reply = client.get(prefix + "/media")
+                assert reply.status_code == 200, reply.text
+                validate_schema("MediaPage", reply.json())
+                assert [r["id"] for r in reply.json()["items"]] == [str(first.asset_id)]
+                reply = client.get(prefix + f"/media/{first.asset_id}")
+                assert reply.status_code == 200, reply.text
+                validate_schema("Media", reply.json())
+                assert reply.json()["status"] == "QUARANTINED"
+                assert reply.json()["size_bytes"] == 6
+                assert "object_key" not in reply.json()
+                assert client.get(prefix + f"/media/{second.asset_id}").status_code == 404
+                assert client.get(f"/api/v1/organizations/{other_org}/media").status_code == 404
+                reply = client.get(prefix + "/storage")
+                assert reply.status_code == 200, reply.text
+                validate_schema("StorageUsage", reply.json())
+                assert reply.json()["used_bytes"] == 6
+                assert reply.json()["reserved_bytes"] == 0
+        finally:
+            tx.rollback()
+
+
+def test_concurrent_upload_reservations(database):
+    from axora_api.errors import ApiError
+    from axora_api.media.lifecycle import UploadPolicy, reserve_upload
+
+    _, engine = database
+    policy = UploadPolicy({"image/png": "IMAGE"}, 10, 3600)
+    with engine.begin() as connection:
+        user, org = _insert_project_owner(connection)
+        connection.execute(
+            text("INSERT INTO assets.storage_usage VALUES (:org,0,0,10,0)"), {"org": org}
+        )
+    barrier = Barrier(2)
+
+    def submit():
+        try:
+            with Session(engine) as session, session.begin():
+                barrier.wait(timeout=10)
+                reserve_upload(session, user, org, "IMAGE", "image/png", 6, None, policy)
+            return True
+        except ApiError as err:
+            assert err.code == "STORAGE_QUOTA_EXCEEDED"
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        assert sorted(f.result(timeout=30) for f in futures) == [False, True]
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT reserved_bytes FROM assets.storage_usage WHERE org_id=:org"),
+                {"org": org},
+            ).scalar_one()
+            == 6
+        )
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM assets.upload_sessions WHERE org_id=:org"), {"org": org}
+            ).scalar_one()
+            == 1
+        )
