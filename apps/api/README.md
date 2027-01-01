@@ -39,4 +39,8 @@ Production role grants, secret management, deployment and network boundaries mus
 
 ## Validation
 
-Python 3.14.11, locked dependencies, static checks and the DB-independent foundation tests were executed locally. PostgreSQL 17 is not installed locally; the CI integration workflow runs the migration twice on disposable PostgreSQL 17, verifies table count and readiness, exercises real organization queries, tenant isolation, invalid cursor/limit and membership revocation. [CI run 53121030349](https://github.com/joyskr/Axora/actions/runs/53121030349) passed: Python 3.14.10, PostgreSQL 17, Ruff/mypy, all 5 tests (no skips), 104 tables, repeat migration and actual tenant isolation. One Starlette TestClient/HTTPX deprecation warning; no production validation. Local frozen structural/semantic checks and four compatibility tests passed.
+Python 3.14.11, locked dependencies, static checks and the DB-independent foundation tests were executed locally. PostgreSQL 17 is not installed locally; the CI integration workflow runs the migration twice on disposable PostgreSQL 17, verifies table count and readiness, exercises real organization queries, tenant isolation, invalid cursor/limit and membership revocation. CI success must be observed before claiming runtime validation.
+
+## D-101 pause and successor
+
+Normal backend work paused for owner-authorized [learning amendment](../../docs/decisions/D-101-consent-based-preference-learning.md). Future reviewed Alembic forward migration must use additive learning SQL (do not modify 0001_phase2). No endpoints or collector yet; default OFF. Proceed with normal provisioning and add runtime D-101 hooks only after contract/design review.

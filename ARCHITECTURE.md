@@ -1,11 +1,11 @@
-# Axora — System Architecture v1.0
+# Axora — System Architecture v1.1
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
 **Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.3](PRD.md) consolidates owner-approved Phase 2 policy amendments (30 December 2026).  
 **Repository:** joyskr/Axora  
 **Market:** India-first, internationally extensible B2C + B2B  
-**Next:** Phase 3 — UI/UX Design (not started)
+**Amendment:** D-101 owner authorized 2027-01-01 during Phase 5; normal backend work paused pending extension validation.
 
 This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) control wire interfaces. Material changes require owner approval. Architecture supports all 37 MVP requirements without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
 
@@ -281,3 +281,7 @@ D-057 organization-first ownership places all MVP customers in a single-member p
 
 ### Owner-approved Phase 2 technical refinements
 The five contract-level corrections were approved on 30 December 2026. Browser cookie JWT/refresh with session-bound CSRF (same-origin proxy if separately hosted) is the MVP client transport; internal service bearer auth remains isolated. Fenced durable attempt-output assignments, downgrade storage previews, domain-owned immutable publication metadata, GPU budget-policy provenance and financial/identity checks are specified in [Phase 2 lifecycle invariants](docs/database/LIFECYCLES.md). No architecture boundary, product scope or billing policy change; public developer/API-token issuance remains deferred. The approved v1.0.0 baseline governs implementation and future contract changes.
+
+## D-101 — Preference intelligence (additive architecture)
+
+Independent learning domain in the modular monolith, separate from diagnostics, billing, moderation and worker APIs. Authoritative PostgreSQL stores consent epochs, verified execution-route rights, eligible job references, explicit/implicit preference events and prompt revision links. Reference operational lineage without duplicating customer content. Server-side consent/eligibility checks and scheduled purge are required; feature flag default OFF. No model training, dataset export, extra public token endpoints or worker DB access. [Decision](docs/decisions/D-101-consent-based-preference-learning.md) · [Lifecycle](docs/database/LEARNING.md) · [API successor](contracts/README.md). Original architecture and immutable migration remain intact.

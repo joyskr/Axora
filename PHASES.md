@@ -1,6 +1,6 @@
 # Axora — Phase Checklist
 
-**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closed via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and [PR #10](https://github.com/joyskr/Axora/pull/10) to main. Phase 5 is active on its own feature branch; Phases 6–15 remain pending.
+**Legend:** [x] approved/completed deliverable · [ ] pending. Check a phase only when acceptance criteria and tests are verified. Phases 0 and 1 are complete (approved planning/design deliverables); [PRD v1.0](PRD.md) and [Architecture v1.0](ARCHITECTURE.md) approved by the owner on 2026-12-29. Phase 2 is owner-approved with frozen API v1.0.0 and local regression validation; this closure revision is promoted only after successful CI and approved PR integration. Phase 3 design and owner review complete; PR #7 merged into develop and PR #8 merged into main. Phase 4 — Frontend Development received consolidated owner approval on 2027-01-01; closed via [PR #9](https://github.com/joyskr/Axora/pull/9) to develop and [PR #10](https://github.com/joyskr/Axora/pull/10) to main. Phase 5 is paused on its own feature branch for D-101; Phases 6–15 remain pending.
 
 ## Phase 0 — Product discovery (COMPLETE)
 - [x] Brand, audience, positioning and image/video-ready scope agreed.
@@ -76,8 +76,11 @@
 - [x] Consolidated owner review/sign-off: owner accepted the deployed snapshot and authorized phase closure and feature → develop → main promotion on 2027-01-01. Closure applies on successful PR integration.
 **Deferred to later phases (not Phase 4 acceptance criteria):** real inference, payment, auth, GPU and production storage; source video upscale gated pending approved capability/contract representation. D-057 single-member organization remains approved; additional organization detail UI visibility can be integrated with actual account/organization services; multi-member team functionality remains post-MVP.
 
-## Phase 5 — Actual Backend Development (IN PROGRESS)
+## Phase 5 — Actual Backend Development (PAUSED FOR D-101)
 - [x] Start owner-authorized Phase 5 on `feature/phase-5-backend`; freeze frontend mock behavior and approved contract v1.0.0.
+- [x] D-101 owner-authorized design amendment: [decision](docs/decisions/D-101-consent-based-preference-learning.md), PRD v1.4, architecture v1.1, additive API v1.1.0, [five-table SQL target](docs/database/learning-v1.1.0.sql); local contract checks passed.
+- [ ] Independent CI validation and amendment review before normal backend resumes.
+- [ ] D-101 actual forward migration, consent/rights checks, scoped preference hooks, deletion/revocation and service integration; frontend consent/feedback controls after real auth. Feature OFF until QA and rights review; no training/export.
 - [x] Python 3.14 FastAPI/SQLAlchemy/Alembic/Psycopg foundation, uv lock, secret-aware configuration, infrastructure probes and fail-closed auth seam; local lint, format, mypy and three foundation tests passed.
 - [x] Exact Phase 2 baseline applied as initial Alembic migration on disposable PostgreSQL 17; second upgrade, 104-table inventory and readiness passed ([CI](https://github.com/joyskr/Axora/actions/runs/53121030349)).
 - [x] Actual tenant-scoped personal organization reads; cross-tenant/missing/business/inactive membership denial and invalid cursor/limit passed via PostgreSQL API tests with test-only principal injection. Real auth deferred to Phase 6.
@@ -86,12 +89,12 @@
 
 ## Development phases
 
-**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real GPU/model and paid provider deployment remain separately gated.
+**Approved implementation sequence (2027-01-01):** freeze Phase 4 mock business behavior after frontend QA. Develop actual backend services and progressively integrate frontend modules against frozen API v1.0.0 and the approved additive D-101 v1.1.0 during Phases 5–10. Simulate only external dependencies as necessary and use test doubles in tests; do not build a second mock business API. Real GPU/model and paid provider deployment remain separately gated.
 - [x] **Phase 1 — System architecture:** architecture, trust boundaries, data flows, cloud-neutral scheduler and interfaces approved.
 - [x] **Phase 2 — Database & API contract:** schema, versioned OpenAPI spec, credit ledger/job state machine and compatibility tests approved.
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [x] **Phase 4 — Frontend:** mock-integrated landing, studios, hybrid workspace and dashboard; automated QA and consolidated owner approval complete, closure effective on approved PR integration.
-- [ ] **Phase 5 — Backend (in progress):** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
+- [ ] **Phase 5 — Backend (paused for D-101):** Actual API, services, PostgreSQL persistence, storage and validation; progressively integrate ready frontend modules.
 - [ ] **Phase 6 — Auth & RBAC:** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
 - [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
 - [ ] **Phase 8 — GPU scheduler & queue:** Actual scheduling, queue and provider adapters; budgets, cold-start, recovery and simulated external scaling tested.
@@ -181,3 +184,5 @@ Update this log and both project docs **after each approved completed task**; ne
 | 2027-01-01 | Phase 5 backend foundation start | [API README](apps/api/README.md), [backend CI](.github/workflows/phase5-backend.yml) | Owner authorized Phase 5. Python 3.14.11 locked environment, Ruff/mypy and three local foundation tests passed. Initial migration and actual organization read integration tests passed on PostgreSQL 17 (5/5 total tests, zero skips; [CI](https://github.com/joyskr/Axora/actions/runs/53121030349)). Frozen structural/semantic checks and four compatibility tests passed locally. No contract modifications, real auth or paid providers. |
 
 | 2027-01-01 | Phase 5 foundation runtime validation | [CI run 53121030349](https://github.com/joyskr/Axora/actions/runs/53121030349), [foundation source d2c9c9c](https://github.com/joyskr/Axora/commit/d2c9c9c1d4be003169d3a0238bf6166bab6a085c) | Python 3.14.10 CI, PostgreSQL 17 service, Ruff/mypy and 5/5 tests passed, no skips. Alembic exact snapshot created 104 domain tables, repeat upgrade and readiness passed. Real tenant-scoped query tests passed; no auth bypass in runtime. One test-client dependency deprecation warning; actual sessions, production least privilege and later domains pending. |
+
+| 2027-01-01 | D-101 preference learning amendment | [D-101](docs/decisions/D-101-consent-based-preference-learning.md), [API](contracts/README.md), [lifecycle](docs/database/LEARNING.md) | Owner authorized normal backend pause; additive design/contract and target schema prepared; local contract tests pass; CI and runtime implementation pending. No production data or paid services. |

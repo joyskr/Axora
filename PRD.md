@@ -3,10 +3,11 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.3  
-**Date:** 30 December 2026  
-**Phase:** Phase 0 baseline + Phase 2 policy amendments  
+**Version:** 1.4  
+**Date:** 1 January 2027  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension  
 **Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
+**D-101 amendment:** Owner authorized 2027-01-01; optional consent-based preference architecture, no training or live collection yet.  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -1470,7 +1471,7 @@ Customer media must be private by default.
 
 Access by authorized personnel must be limited to justified operational, support, moderation or legal requirements and must be auditable.
 
-Customer content must not be used for model training without explicit opt-in consent.
+Customer content must not be used for model training without explicit opt-in consent. D-101 adds optional consented preference collection subject to [rights, retention, revocation and activation gates](docs/decisions/D-101-consent-based-preference-learning.md). No training or datasets/export are approved; no impact on ordinary service, billing or retention.
 
 ## 30. Performance and Reliability
 
@@ -1825,6 +1826,8 @@ Actual launch may be image-only or include validated video capabilities dependin
 
 ### Phase 5 — Backend Development
 
+- [ ] D-101 design, versioned contract and target schema validation before normal backend work resumes; implement consent, preference domain and retention hooks in Phases 5–10. Activation gated on actual auth, licensing, UI and security QA.
+
 - [ ] Backend foundation
 - [ ] Database integration
 - [ ] Domain modules
@@ -2068,6 +2071,7 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-080–082 | Manual funding selection, stage timeouts, subscription-first settlement |
 | D-084–085 | Atomic finalization boundary, dedicated moderation review and appeals |
 | D-087–090 | Central cleanup, controlled batch retry and settlement, single promotional output, storage-eligible downgrade |
+| D-101 | [Consent-based human preference collection and AI learning architecture](docs/decisions/D-101-consent-based-preference-learning.md); additive API v1.1.0 |
 
 Full Phase 2 design decisions: [D-057–D-090](docs/decisions/PHASE-2.md).
 
