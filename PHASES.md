@@ -91,7 +91,8 @@
 - [x] Private storage foundation: three frozen metadata reads, real private local bytes, reservation/quarantine and expired OPEN upload cleanup; [14/14 CI tests](https://github.com/joyskr/Axora/actions/runs/53129113563), no skips. Public transfer, scan, active retention and scheduler pending.
 - [x] Workspace association/preset milestone: 13 frozen operations, active media scope, quota/expiry, project link replay and metadata audit; [15/15 CI tests](https://github.com/joyskr/Axora/actions/runs/53136618928), no skips. Saved upload policy and generated publication pending.
 - [x] Model catalog/history foundation: four frozen read operations, entitlement/license/workflow and output visibility gates; [16/16 CI tests](https://github.com/joyskr/Axora/actions/runs/53146053072), no skips. Admin mutations, quote/job execution, activation and grants pending.
-- [ ] Remaining local deployment/runtime privileges and safe migration/backup procedures; domain repositories, private storage and authorization boundaries. No commercial deployment.
+- [ ] Hardened local runtime role, container deployment, safe migration and synthetic restore rehearsal; CI pending.
+- [ ] Production-specific permissions, encrypted backup/PITR, object recovery and later domain/service integration. No commercial deployment.
 - [ ] Real frontend integration when authenticated service prerequisites are ready; consolidated owner review and promotion.
 
 ## Development phases

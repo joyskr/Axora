@@ -73,6 +73,17 @@ def database():
             env=env,
             check=True,
         )
+    for _ in range(2):
+        for script in (
+            "workspace_runtime_grants.sql",
+            "media_read_runtime_grants.sql",
+            "api_runtime_grants.sql",
+        ):
+            sql = (API / "deployment" / script).read_text()
+            body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
+            with engine.begin() as conn:
+                with conn.connection.driver_connection.cursor() as cursor:
+                    cursor.execute(body, prepare=False)
     yield url, engine
     engine.dispose()
 
@@ -840,8 +851,14 @@ def test_workspace_associations_and_presets(database):
             ).scalar_one()
 
             def test_session():
-                with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
-                    yield session
+                connection.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(
+                        bind=connection, join_transaction_mode="create_savepoint"
+                    ) as session:
+                        yield session
+                finally:
+                    connection.execute(text("RESET ROLE"))
 
             app = create_app(Settings(database_url=SecretStr(url)))
             app.dependency_overrides[get_session] = test_session
@@ -1219,8 +1236,12 @@ def test_catalog_and_generation_history(database):
                 )
 
             def test_session():
-                with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
-                    yield session
+                conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
+                        yield session
+                finally:
+                    conn.execute(text("RESET ROLE"))
 
             app = create_app(Settings(database_url=SecretStr(url)))
             app.dependency_overrides[get_session] = test_session
@@ -1287,3 +1308,107 @@ def test_catalog_and_generation_history(database):
                 assert client.get(prefix + "/generations").status_code == 404
         finally:
             tx.rollback()
+
+
+def test_consolidated_api_privileges(database):
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            user, org = _insert_project_owner(conn)
+            other, other_org = _insert_project_owner(conn)
+            asset = uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO assets.media_assets(id,org_id,kind,origin,status)
+                VALUES (:id,:org,'IMAGE','UPLOAD','QUARANTINED')
+            """),
+                {"id": asset, "org": org},
+            )
+            conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+            for relation, column, privilege in [
+                ("iam.users", "password_hash", "SELECT"),
+                ("assets.media_objects", "object_key", "SELECT"),
+                ("catalog.model_workflows", "workflow_ref", "SELECT"),
+                ("jobs.generation_quotes", "spec", "SELECT"),
+                ("assets.media_assets", "status", "UPDATE"),
+                ("assets.media_assets", "created_at", "UPDATE"),
+                ("assets.storage_usage", "quota_bytes", "UPDATE"),
+                ("assets.storage_usage", "revision", "UPDATE"),
+                ("commerce.credit_ledger_entries", "id", "INSERT"),
+            ]:
+                assert not conn.execute(
+                    text("""
+                    SELECT has_column_privilege(current_user,:r,:c,:p)
+                """),
+                    {"r": relation, "c": column, "p": privilege},
+                ).scalar_one()
+            assert not conn.execute(
+                text("""
+                SELECT has_schema_privilege(current_user,'learning','USAGE')
+                    OR has_schema_privilege(current_user,'assets','CREATE')
+                    OR pg_has_role(current_user,'axora_lock_executor','MEMBER')
+            """)
+            ).scalar_one()
+            assert conn.execute(
+                text("""
+                SELECT assets.runtime_lock_media(:org,:actor,:asset)
+            """),
+                {"org": org, "actor": user, "asset": asset},
+            ).scalar_one()
+            assert not conn.execute(
+                text("""
+                SELECT assets.runtime_lock_media(:org,:actor,:asset)
+            """),
+                {"org": org, "actor": other, "asset": asset},
+            ).scalar_one()
+            assert not conn.execute(
+                text("""
+                SELECT assets.runtime_lock_storage(:org,:actor)
+            """),
+                {"org": other_org, "actor": user},
+            ).scalar_one()
+        finally:
+            tx.rollback()
+
+
+def test_runtime_lock_serializes_media_lifecycle(database):
+    _, engine = database
+    with engine.begin() as conn:
+        user, org = _insert_project_owner(conn)
+        asset = uuid7()
+        conn.execute(
+            text("""
+            INSERT INTO assets.media_assets(id,org_id,kind,origin,status)
+            VALUES (:id,:org,'IMAGE','UPLOAD','QUARANTINED')
+        """),
+            {"id": asset, "org": org},
+        )
+    with engine.begin() as locker:
+        locker.execute(text("SET LOCAL ROLE axora_api_runtime"))
+        assert locker.execute(
+            text("""
+            SELECT assets.runtime_lock_media(:org,:actor,:asset)
+        """),
+            {"org": org, "actor": user, "asset": asset},
+        ).scalar_one()
+        with pytest.raises(SQLAlchemyError) as rejected:
+            with engine.begin() as writer:
+                writer.execute(text("SET LOCAL lock_timeout='100ms'"))
+                writer.execute(
+                    text("""
+                    UPDATE assets.media_assets SET status='ACTIVE' WHERE id=:id
+                """),
+                    {"id": asset},
+                )
+        assert getattr(rejected.value.orig, "sqlstate", None) == "55P03"
+    with engine.begin() as writer:
+        assert (
+            writer.execute(
+                text("""
+            UPDATE assets.media_assets SET status='ACTIVE' WHERE id=:id RETURNING status
+        """),
+                {"id": asset},
+            ).scalar_one()
+            == "ACTIVE"
+        )

@@ -122,6 +122,11 @@ def change_association(
     params = {"org": org, "actor": actor, "asset": asset, "project": project}
     # Serialize with media lifecycle; newer operations must use the same lock.
     # Removal can unlink expired assets but can never touch another tenant.
+    locked = session.execute(
+        text("SELECT assets.runtime_lock_media(:org,:actor,:asset)"), params
+    ).scalar_one()
+    if not locked:
+        raise ApiError(404, "NOT_FOUND", "Media not found.")
     row = (
         session.execute(
             text(
@@ -129,7 +134,6 @@ def change_association(
            expires_at>clock_timestamp() AS unexpired
            FROM assets.media_assets WHERE org_id=:org AND id=:asset AND """
                 + _OWNER
-                + " FOR UPDATE"
             ),
             params,
         )
@@ -197,10 +201,15 @@ def change_association(
             raise ApiError(409, "STATE_CONFLICT", "Saved reference policy unavailable.")
         if row["expires_at"] is None:
             raise ApiError(409, "STATE_CONFLICT", "Generated retention unavailable.")
+        locked_quota = session.execute(
+            text("SELECT assets.runtime_lock_storage(:org,:actor)"), params
+        ).scalar_one()
+        if not locked_quota:
+            raise ApiError(409, "STORAGE_QUOTA_EXCEEDED", "Storage quota unavailable.")
         quota = session.execute(
             text("""
             SELECT used_bytes::numeric+reserved_bytes::numeric<=quota_bytes
-            FROM assets.storage_usage WHERE org_id=:org FOR UPDATE
+            FROM assets.storage_usage WHERE org_id=:org
         """),
             params,
         ).scalar_one_or_none()

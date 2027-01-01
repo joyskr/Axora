@@ -80,3 +80,25 @@ Four frozen read APIs: listModels/getModel and listGenerations/getGeneration. Ca
 History reads canonical persisted job, reservation, active attempt/stage progress, output and sanitized error metadata in one statement. Missing reservation fails closed, no internal attempt refs, raw prompts or signed URLs; only terminal successful generated outputs with live expiry and active media can expose an asset ID. Cancellation stays false until atomic cancellation/settlement is implemented. No job creation, queue publishing, metering, learning event capture, actual inference or provider calls. Auth still fails closed, CI fixture role only; production metadata/read grants require review. Local checks passed; real PostgreSQL CI pending.
 
 Validation: [CI 53146053072](https://github.com/joyskr/Axora/actions/runs/53146053072) passed 16/16 tests (zero skips, existing TestClient deprecation warning). PostgreSQL 17 catalog and generation-history integration fixture passed; Ruff/mypy and frozen gates passed. No model was activated.
+
+## Local backend hardening (development only)
+
+The combined operator-run API role inherits the existing metadata/project grants and adds exact column grants for implemented association/preset/catalog/history operations. It cannot mutate asset state, quotas, financial ledger, licensing, jobs or learning tables, read credentials, object keys, workflow refs or raw generation prompts. PostgreSQL row locks require an UPDATE privilege, so two boolean-only fixed SQL lock helpers are owned by a dedicated NOLOGIN non-inherited lock executor, not the API login. They verify owner/tenant and acquire row locks, never write rows. Reapplication requires a trusted DB administrator; verify helper ownership, fixed search_path, grants and no PUBLIC execute. This is not RLS; application authorization stays mandatory, and provisioning/storage writes remain separate trusted future roles.
+
+Linux Docker Compose (local only, no cloud resources):
+
+```sh
+cd apps/api
+python deployment/prepare_local.py
+export AXORA_LOCAL_UID=$(id -u) AXORA_LOCAL_GID=$(id -g)
+docker compose up -d --wait db
+docker compose run --rm --build migrate
+docker compose up -d --build --wait api
+curl http://127.0.0.1:8000/readyz
+```
+
+Run as a non-root host user. Compose reads random secrets from ignored .secrets files; never share these or put secrets into build arguments. The database is not published, API binds localhost, API container has only its runtime secret and runs with non-root UID, read-only filesystem and no Linux capabilities. Migrate one-shot uses distinct local admin secret and rerunnable role grants. Docker Desktop/Windows host UID and file permissions may differ; WSL/Linux recommended for this development configuration. No auth bypass or seeded commercial config. Stop with docker compose down (data retained); down -v is destructive, only for disposable volumes.
+
+Backup rehearsal: sh deployment/restore_rehearsal.sh only in a disposable Compose stack. It inserts a synthetic marker, pg_dump custom-format, restores into a new isolated database (refuses an existing target), reapplies ACLs/security-definer ownership and checks 109 tables, revision, marker and privileges. No real customer data. Do not serve the restored database or copy secrets from backups. Production requires encrypted offsite daily backups, PITR, verified object-store recovery, access/retention controls, job/credit/payment reconciliation, and timed disaster-recovery exercises; no production restore performed. Frozen migration snapshots remain immutable, destructive downgrade disabled.
+
+CI now includes restricted role verification and actual local Compose build/probe/logical restore rehearsal. Not yet independently production-hardened, no commercial launch.
