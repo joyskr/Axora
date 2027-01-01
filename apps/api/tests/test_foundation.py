@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from pydantic import SecretStr, ValidationError
 
 from axora_api.config import Settings
+from axora_api.identity.auth_boundary import Principal, require_principal
 from axora_api.main import create_app
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -60,6 +61,8 @@ def test_contract_paths_auth_boundary_and_operational_probes():
         for path in [
             "/api/v1/organizations",
             f"/api/v1/organizations/{uuid7()}",
+            f"/api/v1/organizations/{uuid7()}/projects",
+            f"/api/v1/organizations/{uuid7()}/projects/{uuid7()}",
         ]:
             response = client.get(path)
             assert response.status_code == 401
@@ -71,10 +74,34 @@ def test_contract_paths_auth_boundary_and_operational_probes():
             )
             assert response.status_code == 401
             validate_schema("Error", response.json())
+        path = f"/api/v1/organizations/{uuid7()}/projects"
+        response = client.post(
+            path,
+            json={"name": "Test"},
+            headers={
+                "X-CSRF-Token": "forged",
+                "Idempotency-Key": "test-key-123",
+            },
+        )
+        assert response.status_code == 401
+        validate_schema("Error", response.json())
+        app.dependency_overrides[require_principal] = lambda: Principal(uuid7())
+        # Authenticating alone must not authorize mutation before the CSRF seam is implemented.
+        response = client.post(
+            path,
+            json={"name": "Test"},
+            headers={
+                "X-CSRF-Token": "forged",
+                "Idempotency-Key": "test-key-123",
+            },
+        )
+        assert response.status_code == 403
     implemented = app.openapi()["paths"]
     assert set(implemented) == {
         "/api/v1/organizations",
         "/api/v1/organizations/{org_id}",
+        "/api/v1/organizations/{org_id}/projects",
+        "/api/v1/organizations/{org_id}/projects/{project_id}",
     }
     for path, operations in implemented.items():
         for method, operation in operations.items():

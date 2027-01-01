@@ -87,7 +87,8 @@
 - [x] Exact Phase 2 baseline applied as initial Alembic migration on disposable PostgreSQL 17; second upgrade, 104-table inventory and readiness passed ([CI](https://github.com/joyskr/Axora/actions/runs/53121030349)).
 - [x] Actual tenant-scoped personal organization reads; cross-tenant/missing/business/inactive membership denial and invalid cursor/limit passed via PostgreSQL API tests with test-only principal injection. Real auth deferred to Phase 6.
 - [x] Internal transaction-safe account/personal workspace provisioning: effective Free config, zero balance and quota, one owner, audit, fail-closed missing config, rollback, concurrent duplicate prevention; [8/8 CI tests](https://github.com/joyskr/Axora/actions/runs/53126269735). Public auth deferred to Phase 6.
-- [ ] Local development deployment/runtime privileges and safe migration/backup procedures; actual domain repositories, private storage and authorization boundaries. Scope details validated incrementally; no commercial deployment.
+- [ ] Project metadata CRUD and restricted workspace runtime role implemented; disposable PostgreSQL validation pending.
+- [ ] Remaining local deployment/runtime privileges and safe migration/backup procedures; project asset links/presets, domain repositories, private storage and authorization boundaries. No commercial deployment.
 - [ ] Real frontend integration when authenticated service prerequisites are ready; consolidated owner review and promotion.
 
 ## Development phases

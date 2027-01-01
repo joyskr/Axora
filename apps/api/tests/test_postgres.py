@@ -389,3 +389,231 @@ def test_concurrent_duplicate_identity(database):
             ).scalar_one()
             == 1
         )
+
+
+def _install_workspace_role(engine):
+    sql = (API / "deployment/workspace_runtime_grants.sql").read_text()
+    body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
+    with engine.begin() as connection:
+        for _ in range(2):
+            with connection.connection.driver_connection.cursor() as cursor:
+                cursor.execute(body, prepare=False)
+
+
+def _insert_project_owner(connection):
+    user, org = uuid7(), uuid7()
+    connection.execute(
+        text("INSERT INTO iam.users(id,email_normalized,status) VALUES (:id,:email,'ACTIVE')"),
+        {"id": user, "email": f"{user}@example.invalid"},
+    )
+    connection.execute(
+        text("""
+        INSERT INTO iam.organizations(id,owner_user_id,kind,name,status)
+        VALUES (:org,:user,'PERSONAL','Fixture','ACTIVE')
+        """),
+        {"org": org, "user": user},
+    )
+    connection.execute(
+        text(
+            "INSERT INTO iam.organization_members(org_id,user_id,role) VALUES (:org,:user,'OWNER')"
+        ),
+        {"org": org, "user": user},
+    )
+    return user, org
+
+
+def test_workspace_role_and_project_lifecycle(database):
+    from axora_api.identity.auth_boundary import require_mutation_principal
+
+    url, engine = database
+    _install_workspace_role(engine)
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            user, org = _insert_project_owner(connection)
+            other, other_org = _insert_project_owner(connection)
+            other_project, asset = uuid7(), uuid7()
+            connection.execute(
+                text("""INSERT INTO assets.projects(id,org_id,name,created_by)
+                    VALUES (:id,:org,'Other tenant',:user)"""),
+                {"id": other_project, "org": other_org, "user": other},
+            )
+            connection.execute(
+                text("""INSERT INTO assets.media_assets(id,org_id,kind,origin,status)
+                    VALUES (:id,:org,'IMAGE','UPLOAD','ACTIVE')"""),
+                {"id": asset, "org": org},
+            )
+            connection.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+            for table, privilege in (
+                ("iam.users", "INSERT"),
+                ("assets.projects", "DELETE"),
+                ("assets.media_assets", "DELETE"),
+                ("commerce.credit_ledger_entries", "INSERT"),
+                ("learning.consent_grants", "SELECT"),
+                ("ops.audit_logs", "SELECT"),
+            ):
+                assert not connection.execute(
+                    text("""SELECT has_table_privilege(current_user,c.oid,:privilege)
+                        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                        WHERE n.nspname || '.' || c.relname=:table"""),
+                    {"table": table, "privilege": privilege},
+                ).scalar_one()
+            assert not connection.execute(
+                text("""
+                SELECT has_column_privilege(current_user,'iam.users','password_hash','SELECT')
+                """)
+            ).scalar_one()
+            assert connection.execute(
+                text("""
+                SELECT has_column_privilege(current_user,'assets.projects','name','UPDATE')
+                """)
+            ).scalar_one()
+            # Confirm actual SQL denial, not just introspection.
+            with pytest.raises(SQLAlchemyError), connection.begin_nested():
+                connection.execute(text("SELECT password_hash FROM iam.users"))
+            app = create_app(Settings(database_url=SecretStr(url)))
+
+            def test_session():
+                with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+                    yield session
+
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            app.dependency_overrides[require_mutation_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}/projects"
+            headers = {"X-CSRF-Token": "synthetic", "Idempotency-Key": "project-create-001"}
+            with TestClient(app) as client:
+                reply = client.post(prefix, json={"name": "Campaign"}, headers=headers)
+                assert reply.status_code == 201, reply.text
+                first = reply.json()
+                validate_schema("Project", first)
+                assert (
+                    client.post(prefix, json={"name": "Campaign"}, headers=headers).json() == first
+                )
+                conflict = client.post(prefix, json={"name": "Different"}, headers=headers)
+                assert conflict.status_code == 409
+                assert conflict.json()["code"] == "IDEMPOTENCY_CONFLICT"
+                project_id = first["id"]
+                second = client.post(
+                    prefix,
+                    json={"name": "Second"},
+                    headers={**headers, "Idempotency-Key": "project-create-002"},
+                ).json()
+                page = client.get(prefix + "?limit=1").json()
+                validate_schema("ProjectPage", page)
+                assert len(page["items"]) == 1 and page["next_cursor"]
+                next_page = client.get(prefix + "?limit=1&cursor=" + page["next_cursor"]).json()
+                assert next_page["items"] == [second] and next_page["next_cursor"] is None
+                assert client.get(prefix + "?cursor=bad").status_code == 422
+                assert client.get(prefix + "/" + str(other_project)).status_code == 404
+                assert client.get(f"/api/v1/organizations/{other_org}/projects").status_code == 404
+                assert (
+                    client.post(
+                        f"/api/v1/organizations/{other_org}/projects",
+                        json={"name": "Unauthorized"},
+                        headers=headers,
+                    ).status_code
+                    == 404
+                )
+                path = prefix + "/" + project_id
+                assert client.get(path).json() == first
+                changed = client.patch(path, json={"name": "Renamed"}, headers=headers)
+                assert changed.status_code == 200 and changed.json()["name"] == "Renamed"
+                # Project delete removes links without deleting media or touching quota.
+                connection.execute(text("RESET ROLE"))
+                connection.execute(
+                    text("""INSERT INTO assets.project_assets(org_id,project_id,asset_id)
+                        VALUES (:org,:project,:asset)"""),
+                    {"org": org, "project": project_id, "asset": asset},
+                )
+                connection.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+                assert client.delete(path, headers=headers).status_code == 204
+                assert client.get(path).status_code == 404
+                assert (
+                    client.post(prefix, json={"name": "Campaign"}, headers=headers).status_code
+                    == 404
+                )
+                assert client.get(prefix).json()["items"] == [second]
+                connection.execute(text("RESET ROLE"))
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT count(*) FROM assets.project_assets WHERE project_id=:id
+                    """),
+                        {"id": project_id},
+                    ).scalar_one()
+                    == 0
+                )
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT status FROM assets.media_assets WHERE id=:asset
+                    """),
+                        {"asset": asset},
+                    ).scalar_one()
+                    == "ACTIVE"
+                )
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT count(*) FROM ops.audit_logs WHERE org_id=:org AND target_type='PROJECT'
+                    """),
+                        {"org": org},
+                    ).scalar_one()
+                    == 4
+                )
+                connection.execute(
+                    text("UPDATE iam.organization_members SET active=false WHERE org_id=:org"),
+                    {"org": org},
+                )
+                connection.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+                assert client.get(prefix).status_code == 404
+                assert (
+                    client.post(
+                        prefix,
+                        json={"name": "Second"},
+                        headers={**headers, "Idempotency-Key": "project-create-002"},
+                    ).status_code
+                    == 404
+                )
+        finally:
+            tx.rollback()
+
+
+def test_concurrent_project_idempotency(database):
+    from axora_api.projects.routes import ProjectWrite, create_project
+
+    _, engine = database
+    _install_workspace_role(engine)
+    with engine.begin() as connection:
+        user, org = _insert_project_owner(connection)
+    barrier = Barrier(2)
+
+    def submit():
+        with Session(engine) as session, session.begin():
+            session.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+            barrier.wait(timeout=10)
+            return create_project(
+                session, user, org, ProjectWrite(name="Concurrent"), "same-key-123"
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        results = [future.result(timeout=30) for future in futures]
+    assert results[0] == results[1]
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM assets.projects WHERE org_id=:org"), {"org": org}
+            ).scalar_one()
+            == 1
+        )
+        assert (
+            connection.execute(
+                text("""
+            SELECT count(*) FROM ops.audit_logs WHERE org_id=:org AND action='PROJECT_CREATED'
+            """),
+                {"org": org},
+            ).scalar_one()
+            == 1
+        )
