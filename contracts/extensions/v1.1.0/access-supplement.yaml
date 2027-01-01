@@ -1,0 +1,11 @@
+version: 1.1.0
+operations:
+  getLearningConsent: active authenticated PERSONAL OWNER, actor-bound; server-side
+    source eligibility, no platform role bypass
+  setLearningConsent: active authenticated PERSONAL OWNER, actor-bound; server-side
+    source eligibility, no platform role bypass
+  recordLearningFeedback: active authenticated PERSONAL OWNER, actor-bound; server-side
+    source eligibility, no platform role bypass
+  recordLearningPromptRevision: active authenticated PERSONAL OWNER, actor-bound;
+    server-side source eligibility, no platform role bypass
+service: learning domain only; no worker/admin sample access; no added platform permissions

@@ -1,0 +1,1414 @@
+"""Integration tests against a dedicated disposable PostgreSQL 17 database only."""
+
+import json
+import os
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Barrier
+from uuid import uuid7
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from test_foundation import validate_schema
+
+from axora_api.config import Settings
+from axora_api.db import get_session
+from axora_api.identity.auth_boundary import Principal, require_principal
+from axora_api.identity.provisioning import (
+    FreePlanUnavailable,
+    ProvisionedWorkspace,
+    ProvisioningConflict,
+    provision_personal_workspace,
+)
+from axora_api.main import create_app
+
+pytestmark = pytest.mark.postgres
+API = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def database():
+    url = os.getenv("AXORA_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set AXORA_TEST_DATABASE_URL to a disposable PostgreSQL 17 database")
+    # Prevent mistaken use of a normal application database, including on local runs.
+    from sqlalchemy.engine import make_url
+
+    assert make_url(url).database == "axora_test", "Integration DB must be named axora_test"
+    engine = create_engine(url, hide_parameters=True)
+    with engine.connect() as connection:
+        version = int(connection.exec_driver_sql("SHOW server_version_num").scalar_one())
+        assert 170000 <= version < 180000
+    env = {**os.environ, "AXORA_MIGRATION_DATABASE_URL": url}
+    # Exercise the exact baseline first on a fresh disposable DB, then forward migrate.
+    with engine.connect() as conn:
+        fresh = (
+            conn.execute(text("SELECT to_regclass('public.alembic_version')")).scalar_one() is None
+        )
+    if fresh:
+        subprocess.run(
+            [os.sys.executable, "-m", "alembic", "upgrade", "0001_phase2"],
+            cwd=API,
+            env=env,
+            check=True,
+        )
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT to_regnamespace('learning')")).scalar_one() is None
+            conn.execute(
+                text(
+                    "INSERT INTO iam.users(id,email_normalized,status) "
+                    "VALUES (:id,'migration-preservation@example.invalid','ACTIVE')"
+                ),
+                {"id": uuid7()},
+            )
+    for _ in range(2):
+        subprocess.run(
+            [os.sys.executable, "-m", "alembic", "upgrade", "head"],
+            cwd=API,
+            env=env,
+            check=True,
+        )
+    for _ in range(2):
+        for script in (
+            "workspace_runtime_grants.sql",
+            "media_read_runtime_grants.sql",
+            "api_runtime_grants.sql",
+        ):
+            sql = (API / "deployment" / script).read_text()
+            body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
+            with engine.begin() as conn:
+                with conn.connection.driver_connection.cursor() as cursor:
+                    cursor.execute(body, prepare=False)
+    yield url, engine
+    engine.dispose()
+
+
+def test_baseline_migration_and_readiness(database):
+    url, engine = database
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("""
+            SELECT count(*) FROM information_schema.tables
+            WHERE table_schema IN ('iam','commerce','catalog','assets','jobs','compute','ops')
+              AND table_type = 'BASE TABLE'
+        """)
+        ).scalar_one()
+        assert rows == 104
+        assert (
+            connection.execute(
+                text(
+                    "SELECT count(*) FROM information_schema.tables "
+                    "WHERE table_schema='learning' AND table_type='BASE TABLE'"
+                )
+            ).scalar_one()
+            == 5
+        )
+        assert (
+            connection.execute(text("SELECT count(*) FROM learning.consent_grants")).scalar_one()
+            == 0
+        )
+        assert (
+            connection.execute(
+                text(
+                    "SELECT count(*) FROM iam.users "
+                    "WHERE email_normalized='migration-preservation@example.invalid'"
+                )
+            ).scalar_one()
+            == 1
+        )
+        assert (
+            connection.execute(text("SELECT version_num FROM public.alembic_version")).scalar_one()
+            == "0002_d101_learning"
+        )
+    with TestClient(create_app(Settings(database_url=SecretStr(url)))) as client:
+        assert client.get("/readyz").json() == {"status": "ready"}
+
+
+def test_real_organization_reads_and_tenant_isolation(database):
+    url, engine = database
+    user_a, user_b, org_a, org_b, business = (uuid7() for _ in range(5))
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            for user in (user_a, user_b):
+                connection.execute(
+                    text("""
+                    INSERT INTO iam.users(id,email_normalized,status)
+                    VALUES (:id,:email,'ACTIVE')
+                """),
+                    {"id": user, "email": f"{user}@example.invalid"},
+                )
+            for org, user, kind in (
+                (org_a, user_a, "PERSONAL"),
+                (org_b, user_b, "PERSONAL"),
+                (business, user_a, "BUSINESS"),
+            ):
+                connection.execute(
+                    text("""
+                    INSERT INTO iam.organizations(id,owner_user_id,kind,name,status)
+                    VALUES (:org,:user,:kind,'Synthetic test organization','ACTIVE')
+                """),
+                    {"org": org, "user": user, "kind": kind},
+                )
+                connection.execute(
+                    text("""
+                    INSERT INTO iam.organization_members(org_id,user_id,role)
+                    VALUES (:org,:user,'OWNER')
+                """),
+                    {"org": org, "user": user},
+                )
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+
+            # Test-only dependency overrides: real DB reads, injected trusted principal.
+            # No HTTP test header, token or production bypass is implemented.
+            def test_session():
+                with Session(bind=connection) as session:
+                    yield session
+
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user_a)
+            with TestClient(app) as client:
+                prefix = "/api/v1/organizations"
+                response = client.get(prefix)
+                assert response.status_code == 200
+                validate_schema("OrganizationPage", response.json())
+                assert [r["id"] for r in response.json()["items"]] == [str(org_a)]
+                assert response.json()["next_cursor"] is None
+                response = client.get(f"{prefix}/{org_a}")
+                assert response.status_code == 200
+                validate_schema("Organization", response.json())
+                for forbidden in (org_b, business, uuid7()):
+                    response = client.get(f"{prefix}/{forbidden}")
+                    assert response.status_code == 404
+                    validate_schema("Error", response.json())
+                for query in ("?cursor=bad", "?limit=101"):
+                    response = client.get(prefix + query)
+                    assert response.status_code == 422
+                    validate_schema("Error", response.json())
+                response = client.get(prefix + "?limit=1&cursor=" + str(org_a))
+                assert response.json() == {"items": [], "next_cursor": None}
+                connection.execute(
+                    text("UPDATE iam.organization_members SET active=false WHERE org_id=:org"),
+                    {"org": org_a},
+                )
+                assert client.get(f"{prefix}/{org_a}").status_code == 404
+                assert client.get(prefix).json()["items"] == []
+        finally:
+            tx.rollback()
+
+
+def _published_free_plan(connection, *, quota=12345):
+    plan, version = uuid7(), uuid7()
+    entitlements = {
+        "model_version_ids": [],
+        "generator_types": [],
+        "max_concurrent_jobs": 1,
+        "max_paid_outputs": 1,
+        "storage_quota_bytes": quota,
+        "media_retention_seconds": 86400,
+        "queue_weight": 1,
+        "max_resolution_pixels": 1,
+        "max_video_duration_ms": 1,
+    }
+    validate_schema("Entitlements", entitlements)
+    connection.execute(
+        text(
+            "INSERT INTO commerce.subscription_plans(id,code,name) VALUES (:p,'FREE','CI fixture')"
+        ),
+        {"p": plan},
+    )
+    connection.execute(
+        text("""
+            INSERT INTO commerce.plan_versions
+              (id,plan_id,version,display_name,entitlements,allocation_frequency,allocation_units,
+               status)
+            VALUES (:v,:p,1,'CI fixture',CAST(:entitlements AS jsonb),'MONTHLY',0,'DRAFT')
+        """),
+        {"p": plan, "v": version, "entitlements": json.dumps(entitlements)},
+    )
+    connection.execute(
+        text("""UPDATE commerce.plan_versions SET status='PUBLISHED',
+             effective_at=CURRENT_TIMESTAMP,published_at=CURRENT_TIMESTAMP WHERE id=:v"""),
+        {"v": version},
+    )
+    return version
+
+
+def _provision(connection, email):
+    return provision_personal_workspace(
+        connection,
+        email=email,
+        password_hash=SecretStr("synthetic-prehashed-test-value"),
+        display_name=None,
+        terms_version="test-only",
+        region="IN",
+        currency="INR",
+        request_id=uuid7(),
+    )
+
+
+def test_provisioning_requires_effective_free_plan(database):
+    _, engine = database
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            with pytest.raises(FreePlanUnavailable):
+                _provision(connection, "missing-free@example.invalid")
+            assert (
+                connection.execute(
+                    text(
+                        "SELECT count(*) FROM iam.users "
+                        "WHERE email_normalized='missing-free@example.invalid'"
+                    )
+                ).scalar_one()
+                == 0
+            )
+        finally:
+            tx.rollback()
+
+
+def test_provisioning_atomic_scope_and_default_consent(database):
+    _, engine = database
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            version = _published_free_plan(connection)
+            workspace = _provision(connection, "  Provisioning@Example.invalid ")
+            assert workspace.free_plan_version_id == version
+            for id_ in (
+                workspace.user_id,
+                workspace.org_id,
+                workspace.wallet_id,
+                workspace.billing_account_id,
+            ):
+                assert id_.version == 7
+            params = {"org": workspace.org_id, "user": workspace.user_id}
+            row = (
+                connection.execute(
+                    text("""
+                    SELECT u.email_normalized,u.email_verified_at,o.kind,m.role,b.currency,
+                        w.id AS wallet_id,s.quota_bytes,s.used_bytes,s.reserved_bytes,
+                        pref.consent_version,pref.consent_at
+                    FROM iam.users u JOIN iam.organizations o ON o.owner_user_id=u.id
+                    JOIN iam.organization_members m ON m.org_id=o.id AND m.user_id=u.id
+                    JOIN commerce.billing_accounts b ON b.org_id=o.id
+                    JOIN commerce.credit_wallets w ON w.org_id=o.id
+                    JOIN assets.storage_usage s ON s.org_id=o.id
+                    JOIN iam.user_preferences pref ON pref.user_id=u.id
+                    WHERE u.id=:user AND o.id=:org
+                """),
+                    params,
+                )
+                .mappings()
+                .one()
+            )
+            assert row["email_normalized"] == "provisioning@example.invalid"
+            assert row["kind"] == "PERSONAL" and row["role"] == "OWNER"
+            assert row["currency"] == "INR" and row["wallet_id"] == workspace.wallet_id
+            assert (row["quota_bytes"], row["used_bytes"], row["reserved_bytes"]) == (12345, 0, 0)
+            assert row["email_verified_at"] is None
+            assert row["consent_version"] is None and row["consent_at"] is None
+            for table in (
+                "commerce.credit_allocations",
+                "commerce.subscriptions",
+                "learning.consent_grants",
+            ):
+                assert (
+                    connection.execute(
+                        text(f"SELECT count(*) FROM {table} WHERE org_id=:org"), params
+                    ).scalar_one()
+                    == 0
+                )
+            assert connection.execute(
+                text(
+                    "SELECT metadata->>'free_plan_version_id' FROM ops.audit_logs WHERE org_id=:org"
+                ),
+                params,
+            ).scalar_one() == str(version)
+            with pytest.raises(ProvisioningConflict):
+                _provision(connection, "PROVISIONING@example.invalid")
+            assert (
+                connection.execute(
+                    text("SELECT count(*) FROM iam.organizations WHERE owner_user_id=:user"), params
+                ).scalar_one()
+                == 1
+            )
+            # A failure at the final audit write must roll back ALL earlier inserts,
+            # including when the caller catches the error inside the outer transaction.
+            connection.execute(
+                text("""ALTER TABLE ops.audit_logs
+                    ADD CONSTRAINT ci_reject_provision
+                    CHECK (action <> 'ACCOUNT_PROVISIONED') NOT VALID""")
+            )
+            counts = {
+                table: connection.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
+                for table in (
+                    "iam.users",
+                    "iam.organizations",
+                    "iam.organization_members",
+                    "commerce.billing_accounts",
+                    "commerce.credit_wallets",
+                    "assets.storage_usage",
+                    "iam.user_preferences",
+                )
+            }
+            with pytest.raises(SQLAlchemyError):
+                _provision(connection, "late-failure@example.invalid")
+            for table, previous in counts.items():
+                assert (
+                    connection.execute(text(f"SELECT count(*) FROM {table}")).scalar_one()
+                    == previous
+                )
+        finally:
+            tx.rollback()
+
+
+def test_concurrent_duplicate_identity(database):
+    _, engine = database
+    # Disposable CI DB only; commit catalog fixture and run two real transactions.
+    with engine.begin() as connection:
+        _published_free_plan(connection)
+    barrier = Barrier(2)
+
+    def submit():
+        with engine.begin() as connection:
+            barrier.wait(timeout=10)
+            try:
+                return _provision(connection, "concurrent-provision@example.invalid")
+            except ProvisioningConflict:
+                return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        results = [future.result(timeout=30) for future in futures]
+    assert sum(isinstance(result, ProvisionedWorkspace) for result in results) == 1
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("""
+            SELECT count(*) FROM iam.users u
+            JOIN iam.organizations o ON o.owner_user_id=u.id
+            JOIN commerce.credit_wallets w ON w.org_id=o.id
+            WHERE u.email_normalized='concurrent-provision@example.invalid'
+        """)
+            ).scalar_one()
+            == 1
+        )
+
+
+def _install_workspace_role(engine):
+    sql = (API / "deployment/workspace_runtime_grants.sql").read_text()
+    body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
+    with engine.begin() as connection:
+        for _ in range(2):
+            with connection.connection.driver_connection.cursor() as cursor:
+                cursor.execute(body, prepare=False)
+
+
+def _insert_project_owner(connection):
+    user, org = uuid7(), uuid7()
+    connection.execute(
+        text("INSERT INTO iam.users(id,email_normalized,status) VALUES (:id,:email,'ACTIVE')"),
+        {"id": user, "email": f"{user}@example.invalid"},
+    )
+    connection.execute(
+        text("""
+        INSERT INTO iam.organizations(id,owner_user_id,kind,name,status)
+        VALUES (:org,:user,'PERSONAL','Fixture','ACTIVE')
+        """),
+        {"org": org, "user": user},
+    )
+    connection.execute(
+        text(
+            "INSERT INTO iam.organization_members(org_id,user_id,role) VALUES (:org,:user,'OWNER')"
+        ),
+        {"org": org, "user": user},
+    )
+    return user, org
+
+
+def test_workspace_role_and_project_lifecycle(database):
+    from axora_api.identity.auth_boundary import require_mutation_principal
+
+    url, engine = database
+    _install_workspace_role(engine)
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            user, org = _insert_project_owner(connection)
+            other, other_org = _insert_project_owner(connection)
+            other_project, asset = uuid7(), uuid7()
+            connection.execute(
+                text("""INSERT INTO assets.projects(id,org_id,name,created_by)
+                    VALUES (:id,:org,'Other tenant',:user)"""),
+                {"id": other_project, "org": other_org, "user": other},
+            )
+            connection.execute(
+                text("""INSERT INTO assets.media_assets(id,org_id,kind,origin,status)
+                    VALUES (:id,:org,'IMAGE','UPLOAD','ACTIVE')"""),
+                {"id": asset, "org": org},
+            )
+            connection.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+            for table, privilege in (
+                ("iam.users", "INSERT"),
+                ("assets.projects", "DELETE"),
+                ("assets.media_assets", "DELETE"),
+                ("commerce.credit_ledger_entries", "INSERT"),
+                ("learning.consent_grants", "SELECT"),
+                ("ops.audit_logs", "SELECT"),
+            ):
+                assert not connection.execute(
+                    text("""SELECT has_table_privilege(current_user,c.oid,:privilege)
+                        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                        WHERE n.nspname || '.' || c.relname=:table"""),
+                    {"table": table, "privilege": privilege},
+                ).scalar_one()
+            assert not connection.execute(
+                text("""
+                SELECT has_column_privilege(current_user,'iam.users','password_hash','SELECT')
+                """)
+            ).scalar_one()
+            assert connection.execute(
+                text("""
+                SELECT has_column_privilege(current_user,'assets.projects','name','UPDATE')
+                """)
+            ).scalar_one()
+            # Confirm actual SQL denial, not just introspection.
+            with pytest.raises(SQLAlchemyError), connection.begin_nested():
+                connection.execute(text("SELECT password_hash FROM iam.users"))
+            app = create_app(Settings(database_url=SecretStr(url)))
+
+            def test_session():
+                with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+                    yield session
+
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            app.dependency_overrides[require_mutation_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}/projects"
+            headers = {"X-CSRF-Token": "synthetic", "Idempotency-Key": "project-create-001"}
+            with TestClient(app) as client:
+                reply = client.post(prefix, json={"name": "Campaign"}, headers=headers)
+                assert reply.status_code == 201, reply.text
+                first = reply.json()
+                validate_schema("Project", first)
+                assert (
+                    client.post(prefix, json={"name": "Campaign"}, headers=headers).json() == first
+                )
+                conflict = client.post(prefix, json={"name": "Different"}, headers=headers)
+                assert conflict.status_code == 409
+                assert conflict.json()["code"] == "IDEMPOTENCY_CONFLICT"
+                project_id = first["id"]
+                second = client.post(
+                    prefix,
+                    json={"name": "Second"},
+                    headers={**headers, "Idempotency-Key": "project-create-002"},
+                ).json()
+                page = client.get(prefix + "?limit=1").json()
+                validate_schema("ProjectPage", page)
+                assert len(page["items"]) == 1 and page["next_cursor"]
+                next_page = client.get(prefix + "?limit=1&cursor=" + page["next_cursor"]).json()
+                assert next_page["items"] == [second] and next_page["next_cursor"] is None
+                assert client.get(prefix + "?cursor=bad").status_code == 422
+                assert client.get(prefix + "/" + str(other_project)).status_code == 404
+                assert client.get(f"/api/v1/organizations/{other_org}/projects").status_code == 404
+                assert (
+                    client.post(
+                        f"/api/v1/organizations/{other_org}/projects",
+                        json={"name": "Unauthorized"},
+                        headers=headers,
+                    ).status_code
+                    == 404
+                )
+                path = prefix + "/" + project_id
+                assert client.get(path).json() == first
+                changed = client.patch(path, json={"name": "Renamed"}, headers=headers)
+                assert changed.status_code == 200 and changed.json()["name"] == "Renamed"
+                # Project delete removes links without deleting media or touching quota.
+                connection.execute(text("RESET ROLE"))
+                connection.execute(
+                    text("""INSERT INTO assets.project_assets(org_id,project_id,asset_id)
+                        VALUES (:org,:project,:asset)"""),
+                    {"org": org, "project": project_id, "asset": asset},
+                )
+                connection.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+                assert client.delete(path, headers=headers).status_code == 204
+                assert client.get(path).status_code == 404
+                assert (
+                    client.post(prefix, json={"name": "Campaign"}, headers=headers).status_code
+                    == 404
+                )
+                assert client.get(prefix).json()["items"] == [second]
+                connection.execute(text("RESET ROLE"))
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT count(*) FROM assets.project_assets WHERE project_id=:id
+                    """),
+                        {"id": project_id},
+                    ).scalar_one()
+                    == 0
+                )
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT status FROM assets.media_assets WHERE id=:asset
+                    """),
+                        {"asset": asset},
+                    ).scalar_one()
+                    == "ACTIVE"
+                )
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT count(*) FROM ops.audit_logs WHERE org_id=:org AND target_type='PROJECT'
+                    """),
+                        {"org": org},
+                    ).scalar_one()
+                    == 4
+                )
+                connection.execute(
+                    text("UPDATE iam.organization_members SET active=false WHERE org_id=:org"),
+                    {"org": org},
+                )
+                connection.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+                assert client.get(prefix).status_code == 404
+                assert (
+                    client.post(
+                        prefix,
+                        json={"name": "Second"},
+                        headers={**headers, "Idempotency-Key": "project-create-002"},
+                    ).status_code
+                    == 404
+                )
+        finally:
+            tx.rollback()
+
+
+def test_concurrent_project_idempotency(database):
+    from axora_api.projects.routes import ProjectWrite, create_project
+
+    _, engine = database
+    _install_workspace_role(engine)
+    with engine.begin() as connection:
+        user, org = _insert_project_owner(connection)
+    barrier = Barrier(2)
+
+    def submit():
+        with Session(engine) as session, session.begin():
+            session.execute(text("SET LOCAL ROLE axora_workspace_runtime"))
+            barrier.wait(timeout=10)
+            return create_project(
+                session, user, org, ProjectWrite(name="Concurrent"), "same-key-123"
+            )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        results = [future.result(timeout=30) for future in futures]
+    assert results[0] == results[1]
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM assets.projects WHERE org_id=:org"), {"org": org}
+            ).scalar_one()
+            == 1
+        )
+        assert (
+            connection.execute(
+                text("""
+            SELECT count(*) FROM ops.audit_logs WHERE org_id=:org AND action='PROJECT_CREATED'
+            """),
+                {"org": org},
+            ).scalar_one()
+            == 1
+        )
+
+
+def test_private_media_lifecycle_and_read_role(database, tmp_path):
+    from hashlib import sha256
+
+    from axora_api.errors import ApiError
+    from axora_api.media.lifecycle import (
+        UploadPolicy,
+        complete_upload,
+        expire_abandoned_upload,
+        ingest_upload,
+        reserve_upload,
+    )
+    from axora_api.media.storage import LocalPrivateStorage, ObjectRef, StorageFailure
+
+    url, engine = database
+    sql = (API / "deployment/media_read_runtime_grants.sql").read_text()
+    body = sql.split("\nBEGIN;\n", 1)[1].rsplit("\nCOMMIT;", 1)[0]
+    with engine.begin() as connection:
+        for _ in range(2):
+            with connection.connection.driver_connection.cursor() as cursor:
+                cursor.execute(body, prepare=False)
+    storage = LocalPrivateStorage(tmp_path / "private")
+    policy = UploadPolicy({"image/png": "IMAGE"}, 10, 3600)
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            user, org = _insert_project_owner(connection)
+            _, other_org = _insert_project_owner(connection)
+            connection.execute(
+                text("INSERT INTO assets.storage_usage VALUES (:org,0,0,10,0)"), {"org": org}
+            )
+
+            def test_session():
+                with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+                    yield session
+
+            def reserve(size):
+                with (
+                    Session(bind=connection, join_transaction_mode="create_savepoint") as s,
+                    s.begin(),
+                ):
+                    return reserve_upload(s, user, org, "IMAGE", "image/png", size, None, policy)
+
+            first = reserve(6)
+            with pytest.raises(ApiError, match="Insufficient storage quota"):
+                reserve(5)
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                ingest_upload(s, storage, user, org, first.upload_id, [b"abc", b"def"])
+            with pytest.raises(ApiError, match="Object verification failed"):
+                with (
+                    Session(bind=connection, join_transaction_mode="create_savepoint") as s,
+                    s.begin(),
+                ):
+                    complete_upload(s, storage, user, org, first.upload_id, "0" * 64)
+            for _ in range(2):
+                with (
+                    Session(bind=connection, join_transaction_mode="create_savepoint") as s,
+                    s.begin(),
+                ):
+                    assert (
+                        complete_upload(
+                            s, storage, user, org, first.upload_id, sha256(b"abcdef").hexdigest()
+                        )
+                        == first.asset_id
+                    )
+            second = reserve(4)
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                ingest_upload(s, storage, user, org, second.upload_id, [b"test"])
+                assert not expire_abandoned_upload(s, storage, org, second.upload_id)
+            connection.execute(
+                text(
+                    "UPDATE assets.upload_sessions SET expires_at=now()-interval '1 second' "
+                    "WHERE id=:id"
+                ),
+                {"id": second.upload_id},
+            )
+            hold = uuid7()
+            connection.execute(
+                text("""INSERT INTO ops.retention_holds
+                    (id,org_id,target_type,target_id,reason,authorized_by)
+                    VALUES (:id,:org,'MEDIA',:asset,'test',:user)"""),
+                {"id": hold, "org": org, "asset": second.asset_id, "user": user},
+            )
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                assert not expire_abandoned_upload(s, storage, org, second.upload_id)
+            connection.execute(
+                text("UPDATE ops.retention_holds SET released_at=now() WHERE id=:id"), {"id": hold}
+            )
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as s, s.begin():
+                assert expire_abandoned_upload(s, storage, org, second.upload_id)
+                assert not expire_abandoned_upload(s, storage, org, second.upload_id)
+            with pytest.raises(StorageFailure):
+                storage.inspect(ObjectRef(org, second.asset_id), 4)
+            connection.execute(text("SET LOCAL ROLE axora_media_read_runtime"))
+            assert not connection.execute(
+                text("""
+                SELECT has_column_privilege(
+                    current_user,'assets.media_objects','object_key','SELECT')
+            """)
+            ).scalar_one()
+            assert not connection.execute(
+                text("""
+                SELECT has_table_privilege(current_user,'assets.storage_usage','UPDATE')
+            """)
+            ).scalar_one()
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            with TestClient(app) as client:
+                reply = client.get(prefix + "/media")
+                assert reply.status_code == 200, reply.text
+                validate_schema("MediaPage", reply.json())
+                assert [r["id"] for r in reply.json()["items"]] == [str(first.asset_id)]
+                reply = client.get(prefix + f"/media/{first.asset_id}")
+                assert reply.status_code == 200, reply.text
+                validate_schema("Media", reply.json())
+                assert reply.json()["status"] == "QUARANTINED"
+                assert reply.json()["size_bytes"] == 6
+                assert "object_key" not in reply.json()
+                assert client.get(prefix + f"/media/{second.asset_id}").status_code == 404
+                assert client.get(f"/api/v1/organizations/{other_org}/media").status_code == 404
+                reply = client.get(prefix + "/storage")
+                assert reply.status_code == 200, reply.text
+                validate_schema("StorageUsage", reply.json())
+                assert reply.json()["used_bytes"] == 6
+                assert reply.json()["reserved_bytes"] == 0
+        finally:
+            tx.rollback()
+
+
+def test_concurrent_upload_reservations(database):
+    from axora_api.errors import ApiError
+    from axora_api.media.lifecycle import UploadPolicy, reserve_upload
+
+    _, engine = database
+    policy = UploadPolicy({"image/png": "IMAGE"}, 10, 3600)
+    with engine.begin() as connection:
+        user, org = _insert_project_owner(connection)
+        connection.execute(
+            text("INSERT INTO assets.storage_usage VALUES (:org,0,0,10,0)"), {"org": org}
+        )
+    barrier = Barrier(2)
+
+    def submit():
+        try:
+            with Session(engine) as session, session.begin():
+                barrier.wait(timeout=10)
+                reserve_upload(session, user, org, "IMAGE", "image/png", 6, None, policy)
+            return True
+        except ApiError as err:
+            assert err.code == "STORAGE_QUOTA_EXCEEDED"
+            return False
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit) for _ in range(2)]
+        assert sorted(f.result(timeout=30) for f in futures) == [False, True]
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                text("SELECT reserved_bytes FROM assets.storage_usage WHERE org_id=:org"),
+                {"org": org},
+            ).scalar_one()
+            == 6
+        )
+        assert (
+            connection.execute(
+                text("SELECT count(*) FROM assets.upload_sessions WHERE org_id=:org"), {"org": org}
+            ).scalar_one()
+            == 1
+        )
+
+
+def test_workspace_associations_and_presets(database):
+    from axora_api.identity.auth_boundary import require_mutation_principal
+
+    url, engine = database
+    with engine.connect() as connection:
+        tx = connection.begin()
+        try:
+            user, org = _insert_project_owner(connection)
+            other, other_org = _insert_project_owner(connection)
+            project, other_project = uuid7(), uuid7()
+            for p, o, u in [(project, org, user), (other_project, other_org, other)]:
+                connection.execute(
+                    text("""
+                    INSERT INTO assets.projects(id,org_id,name,created_by)
+                    VALUES (:p,:o,'Fixture',:u)
+                """),
+                    {"p": p, "o": o, "u": u},
+                )
+            asset, second, expired, quarantined, upload, foreign = [uuid7() for _ in range(6)]
+            for a, o, origin, status, days in [
+                (asset, org, "GENERATED", "ACTIVE", 1),
+                (second, org, "GENERATED", "ACTIVE", 1),
+                (expired, org, "GENERATED", "ACTIVE", -1),
+                (quarantined, org, "UPLOAD", "QUARANTINED", 1),
+                (upload, org, "UPLOAD", "ACTIVE", 1),
+                (foreign, other_org, "GENERATED", "ACTIVE", 1),
+            ]:
+                connection.execute(
+                    text("""
+                    INSERT INTO assets.media_assets(id,org_id,kind,origin,status,expires_at)
+                    VALUES (:a,:o,'IMAGE',:origin,:status,now()+:days*interval '1 day')
+                """),
+                    {"a": a, "o": o, "origin": origin, "status": status, "days": days},
+                )
+            connection.execute(
+                text("""
+                INSERT INTO assets.storage_usage(org_id,used_bytes,reserved_bytes,quota_bytes)
+                VALUES (:org,20,0,100)
+            """),
+                {"org": org},
+            )
+            original_expiry = connection.execute(
+                text("""
+                SELECT expires_at FROM assets.media_assets WHERE id=:id
+            """),
+                {"id": asset},
+            ).scalar_one()
+
+            def test_session():
+                connection.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(
+                        bind=connection, join_transaction_mode="create_savepoint"
+                    ) as session:
+                        yield session
+                finally:
+                    connection.execute(text("RESET ROLE"))
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            app.dependency_overrides[require_mutation_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            headers = {"X-CSRF-Token": "fixture", "Idempotency-Key": "link-fixture-01"}
+            project_path = f"{prefix}/projects/{project}/assets"
+            with TestClient(app) as client:
+                for bad in (foreign, expired, quarantined):
+                    assert (
+                        client.put(f"{prefix}/favorites/{bad}", headers=headers).status_code == 404
+                    )
+                    assert (
+                        client.post(
+                            project_path, json={"asset_id": str(bad)}, headers=headers
+                        ).status_code
+                        == 404
+                    )
+                assert client.put(f"{prefix}/library/{upload}", headers=headers).status_code == 409
+                assert (
+                    client.post(
+                        f"{prefix}/projects/{other_project}/assets",
+                        json={"asset_id": str(asset)},
+                        headers=headers,
+                    ).status_code
+                    == 404
+                )
+                for _ in range(2):
+                    for kind in ("favorites", "library"):
+                        reply = client.put(f"{prefix}/{kind}/{asset}", headers=headers)
+                        assert reply.status_code == 204, reply.text
+                    reply = client.post(
+                        project_path, json={"asset_id": str(asset)}, headers=headers
+                    )
+                    assert reply.status_code == 204, reply.text
+                conflict = client.post(
+                    project_path, json={"asset_id": str(second)}, headers=headers
+                )
+                assert conflict.status_code == 409, conflict.text
+                assert conflict.json()["code"] == "IDEMPOTENCY_CONFLICT"
+                for path in (f"{prefix}/favorites", f"{prefix}/library", project_path):
+                    reply = client.get(path)
+                    assert reply.status_code == 200, reply.text
+                    validate_schema("MediaPage", reply.json())
+                    assert [item["id"] for item in reply.json()["items"]] == [str(asset)]
+                    assert reply.json()["items"][0]["saved"]
+                    assert reply.json()["items"][0]["favorite"]
+                connection.execute(
+                    text("""
+                    UPDATE assets.storage_usage SET quota_bytes=10 WHERE org_id=:org
+                """),
+                    {"org": org},
+                )
+                reply = client.put(f"{prefix}/library/{second}", headers=headers)
+                assert reply.status_code == 409, reply.text
+                assert reply.json()["code"] == "STORAGE_QUOTA_EXCEEDED"
+                for kind in ("favorites", "library"):
+                    assert (
+                        client.delete(f"{prefix}/{kind}/{asset}", headers=headers).status_code
+                        == 204
+                    )
+                assert client.delete(f"{project_path}/{asset}", headers=headers).status_code == 204
+                # Replay must not recreate an explicitly removed link.
+                assert (
+                    client.post(
+                        project_path, json={"asset_id": str(asset)}, headers=headers
+                    ).status_code
+                    == 204
+                )
+                assert client.get(project_path).json()["items"] == []
+                assert client.get(f"{prefix}/library").json()["items"] == []
+                assert client.get(f"{prefix}/favorites").json()["items"] == []
+                # Presets store only owner metadata; arbitrary JSON is not executed.
+                body = {"name": "Fixture", "settings": {"prompt": "sample", "nested": {"seed": 1}}}
+                created = client.post(f"{prefix}/presets", json=body, headers=headers)
+                assert created.status_code == 201, created.text
+                validate_schema("Preset", created.json())
+                preset_id = created.json()["id"]
+                body["name"] = "Updated"
+                reply = client.patch(f"{prefix}/presets/{preset_id}", json=body, headers=headers)
+                assert reply.status_code == 200, reply.text
+                assert reply.json()["name"] == "Updated"
+                reply = client.get(f"{prefix}/presets")
+                validate_schema("PresetPage", reply.json())
+                assert len(reply.json()["items"]) == 1
+                assert client.get(f"/api/v1/organizations/{other_org}/presets").status_code == 404
+                assert (
+                    client.delete(f"{prefix}/presets/{preset_id}", headers=headers).status_code
+                    == 204
+                )
+                assert client.get(f"{prefix}/presets").json()["items"] == []
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT expires_at FROM assets.media_assets WHERE id=:id
+                """),
+                        {"id": asset},
+                    ).scalar_one()
+                    == original_expiry
+                )
+                assert (
+                    connection.execute(
+                        text("""
+                    SELECT used_bytes FROM assets.storage_usage WHERE org_id=:org
+                """),
+                        {"org": org},
+                    ).scalar_one()
+                    == 20
+                )
+                connection.execute(
+                    text("""
+                    UPDATE iam.organization_members SET active=false WHERE org_id=:org
+                """),
+                    {"org": org},
+                )
+                assert client.get(f"{prefix}/favorites").status_code == 404
+                assert (
+                    client.post(f"{prefix}/presets", json=body, headers=headers).status_code == 404
+                )
+        finally:
+            tx.rollback()
+
+
+def test_catalog_and_generation_history(database):
+    url, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            user, org = _insert_project_owner(conn)
+            other, other_org = _insert_project_owner(conn)
+            caps = [
+                {
+                    "generation_type": "TEXT_TO_IMAGE",
+                    "parameter_schema": {"type": "object"},
+                    "max_outputs": 4,
+                    "independent_outputs": True,
+                    "active_cancellation_supported": False,
+                },
+                {
+                    "generation_type": "TEXT_TO_VIDEO",
+                    "parameter_schema": {},
+                    "max_outputs": 1,
+                    "independent_outputs": False,
+                    "active_cancellation_supported": False,
+                },
+            ]
+
+            def model_fixture(code):
+                model, version, workflow, license_id = [uuid7() for _ in range(4)]
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.ai_models(id,code,name,enabled)
+                    VALUES (:m,:code,'Fixture',true)
+                """),
+                    {"m": model, "code": code},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_versions
+                    (id,model_id,version,config_version,display_name,capabilities,parameter_schema,
+                     enabled)
+                    VALUES (:v,:m,'fixture',1,'Fixture',CAST(:caps AS jsonb),'{}',true)
+                """),
+                    {"v": version, "m": model, "caps": json.dumps(caps)},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_workflows
+                    (id,model_version_id,version,adapter,workflow_ref,sha256,enabled)
+                    VALUES (:w,:v,1,'fixture','private-ref',:hash,true)
+                """),
+                    {"w": workflow, "v": version, "hash": "a" * 64},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_resource_profiles
+                    (id,model_version_id,workflow_id,min_vram_bytes,min_ram_bytes,constraints_json)
+                    VALUES (:id,:v,:w,1,1,'{}')
+                """),
+                    {"id": uuid7(), "v": version, "w": workflow},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO catalog.model_licenses
+                    (id,model_version_id,source_uri,license_name,restrictions,approval_status,
+                     verified_at,verified_by)
+                    VALUES (:id,:v,'https://example.invalid/license','Fixture','{}',
+                            'APPROVED',CURRENT_TIMESTAMP,:actor)
+                """),
+                    {"id": license_id, "v": version, "actor": user},
+                )
+                conn.execute(
+                    text("""
+                    UPDATE catalog.model_versions SET status='PUBLISHED',
+                    published_at=CURRENT_TIMESTAMP,effective_at=CURRENT_TIMESTAMP
+                    WHERE id=:v
+                """),
+                    {"v": version},
+                )
+                return model, version, workflow, license_id
+
+            model, version, workflow, license_id = model_fixture("ci-valid")
+            _, rejected, _, revoked = model_fixture("ci-revoked")
+            conn.execute(
+                text("""
+                UPDATE catalog.model_licenses SET approval_status='REVOKED' WHERE id=:id
+            """),
+                {"id": revoked},
+            )
+            plan, plan_version, billing, subscription, wallet = [uuid7() for _ in range(5)]
+            entitlements = {
+                "model_version_ids": [str(version), str(rejected)],
+                "generator_types": ["TEXT_TO_IMAGE"],
+                "max_concurrent_jobs": 1,
+                "max_paid_outputs": 2,
+                "storage_quota_bytes": 1000,
+                "media_retention_seconds": 86400,
+                "queue_weight": 1,
+                "max_resolution_pixels": 1000000,
+                "max_video_duration_ms": 1000,
+            }
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscription_plans(id,code,name)
+                VALUES (:id,'CI_PAID','Fixture')
+            """),
+                {"id": plan},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.plan_versions(id,plan_id,version,display_name,entitlements,
+                    allocation_frequency,allocation_units)
+                VALUES (:id,:plan,1,'Fixture',CAST(:e AS jsonb),'MONTHLY',10)
+            """),
+                {"id": plan_version, "plan": plan, "e": json.dumps(entitlements)},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.billing_accounts(id,org_id,region,currency)
+                VALUES (:id,:org,'IN','INR')
+            """),
+                {"id": billing, "org": org},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscriptions
+                    (id,org_id,billing_account_id,status,billing_anchor)
+                VALUES (:id,:org,:billing,'ACTIVE',CURRENT_TIMESTAMP)
+            """),
+                {"id": subscription, "org": org, "billing": billing},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscription_periods
+                (id,org_id,subscription_id,plan_version_id,starts_at,ends_at,billing_interval,
+                 charge_minor,currency,entitlement_snapshot)
+                VALUES (:id,:org,:sub,:plan,now()-interval '1 day',now()+interval '1 day',
+                        'MONTHLY',100,'INR',CAST(:e AS jsonb))
+            """),
+                {
+                    "id": uuid7(),
+                    "org": org,
+                    "sub": subscription,
+                    "plan": plan_version,
+                    "e": json.dumps(entitlements),
+                },
+            )
+            conn.execute(
+                text("INSERT INTO commerce.credit_wallets(id,org_id) VALUES (:id,:org)"),
+                {"id": wallet, "org": org},
+            )
+            pricing, pricing_version = uuid7(), uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO catalog.pricing_rules(id,model_version_id,code)
+                VALUES (:id,:v,'ci-pricing')
+            """),
+                {"id": pricing, "v": version},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO catalog.pricing_rule_versions(id,rule_id,version,rules)
+                VALUES (:id,:rule,1,'{}')
+            """),
+                {"id": pricing_version, "rule": pricing},
+            )
+
+            def job_fixture(owner, tenant, status):
+                quote, job = uuid7(), uuid7()
+                conn.execute(
+                    text("""
+                    INSERT INTO jobs.generation_quotes
+                    (id,org_id,requester_id,model_version_id,workflow_id,pricing_version_id,
+                     funding_class,generation_type,output_count,max_units,spec,entitlement_snapshot,
+                     retention_snapshot,estimated_storage_bytes,expires_at,created_at)
+                    VALUES (:q,:org,:user,:v,:w,:p,'PAID','TEXT_TO_IMAGE',1,10,
+                            '{"prompt":"private fixture"}','{}','{}',1,now()+interval '5 min',now())
+                """),
+                    {
+                        "q": quote,
+                        "org": tenant,
+                        "user": owner,
+                        "v": version,
+                        "w": workflow,
+                        "p": pricing_version,
+                    },
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO jobs.generation_jobs
+                    (id,org_id,quote_id,requester_id,status,deadline,accepted_at,
+                     terminal_at,settled_units)
+                    VALUES (:id,:org,:q,:user,:status,now()+interval '1 hour',now(),
+                    CASE WHEN :status='COMPLETED' THEN now() END,
+                    CASE WHEN :status='COMPLETED' THEN 7 END)
+                """),
+                    {"id": job, "org": tenant, "q": quote, "user": owner, "status": status},
+                )
+                return job
+
+            job = job_fixture(user, org, "IN_PROGRESS")
+            done = job_fixture(user, org, "COMPLETED")
+            foreign = job_fixture(other, other_org, "QUEUED")
+            conn.execute(
+                text("""
+                INSERT INTO commerce.credit_reservations
+                (id,org_id,job_id,wallet_id,status,reserved_units,created_at,deadline)
+                VALUES (:id,:org,:job,:wallet,'ACTIVE',10,now(),now()+interval '1 hour')
+            """),
+                {"id": uuid7(), "org": org, "job": job, "wallet": wallet},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.credit_reservations
+                (id,org_id,job_id,wallet_id,status,reserved_units,created_at,deadline)
+                VALUES (:id,:org,:job,:wallet,'SETTLED',10,now(),now()+interval '1 hour')
+            """),
+                {"id": uuid7(), "org": org, "job": done, "wallet": wallet},
+            )
+            attempt = uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO jobs.generation_attempts(id,org_id,job_id,attempt_no,status,stage)
+                VALUES (:id,:org,:job,1,'RUNNING','INFERENCE')
+            """),
+                {"id": attempt, "org": org, "job": job},
+            )
+            conn.execute(
+                text("""
+                INSERT INTO jobs.job_progress_events(id,org_id,attempt_id,sequence,stage,
+                                                     progress,occurred_at)
+                VALUES (:id,:org,:a,1,'INFERENCE',42,now())
+            """),
+                {"id": uuid7(), "org": org, "a": attempt},
+            )
+            visible, quarantined = uuid7(), uuid7()
+            for asset, status, job_id in [
+                (visible, "ACTIVE", done),
+                (quarantined, "QUARANTINED", job),
+            ]:
+                conn.execute(
+                    text("""
+                    INSERT INTO assets.media_assets(id,org_id,kind,origin,status,expires_at)
+                    VALUES (:id,:org,'IMAGE','GENERATED',:status,now()+interval '1 day')
+                """),
+                    {"id": asset, "org": org, "status": status},
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO jobs.job_outputs(id,org_id,job_id,output_no,asset_id,status)
+                    VALUES (:id,:org,:job,0,:asset,'SUCCEEDED')
+                """),
+                    {"id": uuid7(), "org": org, "job": job_id, "asset": asset},
+                )
+
+            def test_session():
+                conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
+                        yield session
+                finally:
+                    conn.execute(text("RESET ROLE"))
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            with TestClient(app) as client:
+                reply = client.get(prefix + "/models")
+                assert reply.status_code == 200, reply.text
+                validate_schema("ModelPage", reply.json())
+                assert len(reply.json()["items"]) == 1
+                result = reply.json()["items"][0]
+                assert result["id"] == str(model) and result["version_id"] == str(version)
+                assert result["capabilities"][0]["max_outputs"] == 2
+                assert len(result["capabilities"]) == 1 and not result["available"]
+                assert client.get(prefix + f"/models/{rejected}").status_code == 404
+                assert client.get(prefix + f"/models/{version}").status_code == 200
+                conn.execute(
+                    text("""
+                    UPDATE catalog.model_licenses SET approval_status='REVOKED' WHERE id=:id
+                """),
+                    {"id": license_id},
+                )
+                assert client.get(prefix + "/models").json()["items"] == []
+                reply = client.get(prefix + f"/generations/{job}")
+                assert reply.status_code == 200, reply.text
+                validate_schema("Job", reply.json())
+                assert reply.json()["stage"] == "INFERENCE"
+                assert reply.json()["progress_percent"] == 42
+                assert reply.json()["reserved_credit_units"] == 10
+                assert reply.json()["outputs"][0]["asset_id"] is None
+                assert not reply.json()["can_cancel"]
+                reply = client.get(prefix + f"/generations/{done}")
+                assert reply.status_code == 200, reply.text
+                assert reply.json()["charged_credit_units"] == 7
+                assert reply.json()["outputs"][0]["asset_id"] == str(visible)
+                reply = client.get(prefix + "/generations?limit=1")
+                validate_schema("JobPage", reply.json())
+                assert reply.json()["items"][0]["id"] == str(done)
+                page = client.get(
+                    prefix + "/generations?limit=1&cursor=" + reply.json()["next_cursor"]
+                )
+                assert page.json()["items"][0]["id"] == str(job)
+                assert client.get(prefix + f"/generations/{foreign}").status_code == 404
+                assert (
+                    client.get(f"/api/v1/organizations/{other_org}/generations").status_code == 404
+                )
+                conn.execute(
+                    text("""
+                    UPDATE assets.media_assets SET expires_at=now()-interval '1 second'
+                    WHERE id=:id
+                """),
+                    {"id": visible},
+                )
+                assert (
+                    client.get(prefix + f"/generations/{done}").json()["outputs"][0]["asset_id"]
+                    is None
+                )
+                conn.execute(
+                    text("""
+                    UPDATE iam.organization_members SET active=false WHERE org_id=:org
+                """),
+                    {"org": org},
+                )
+                assert client.get(prefix + "/generations").status_code == 404
+        finally:
+            tx.rollback()
+
+
+def test_consolidated_api_privileges(database):
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            user, org = _insert_project_owner(conn)
+            other, other_org = _insert_project_owner(conn)
+            asset = uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO assets.media_assets(id,org_id,kind,origin,status)
+                VALUES (:id,:org,'IMAGE','UPLOAD','QUARANTINED')
+            """),
+                {"id": asset, "org": org},
+            )
+            conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+            for relation, column, privilege in [
+                ("iam.users", "password_hash", "SELECT"),
+                ("assets.media_objects", "object_key", "SELECT"),
+                ("catalog.model_workflows", "workflow_ref", "SELECT"),
+                ("jobs.generation_quotes", "spec", "SELECT"),
+                ("assets.media_assets", "status", "UPDATE"),
+                ("assets.media_assets", "created_at", "UPDATE"),
+                ("assets.storage_usage", "quota_bytes", "UPDATE"),
+                ("assets.storage_usage", "revision", "UPDATE"),
+                ("commerce.credit_ledger_entries", "id", "INSERT"),
+            ]:
+                assert not conn.execute(
+                    text("""
+                    SELECT has_column_privilege(current_user,:r,:c,:p)
+                """),
+                    {"r": relation, "c": column, "p": privilege},
+                ).scalar_one()
+            assert not conn.execute(
+                text("""
+                SELECT has_schema_privilege(current_user,'learning','USAGE')
+                    OR has_schema_privilege(current_user,'assets','CREATE')
+                    OR pg_has_role(current_user,'axora_lock_executor','MEMBER')
+            """)
+            ).scalar_one()
+            assert conn.execute(
+                text("""
+                SELECT assets.runtime_lock_media(:org,:actor,:asset)
+            """),
+                {"org": org, "actor": user, "asset": asset},
+            ).scalar_one()
+            assert not conn.execute(
+                text("""
+                SELECT assets.runtime_lock_media(:org,:actor,:asset)
+            """),
+                {"org": org, "actor": other, "asset": asset},
+            ).scalar_one()
+            assert not conn.execute(
+                text("""
+                SELECT assets.runtime_lock_storage(:org,:actor)
+            """),
+                {"org": other_org, "actor": user},
+            ).scalar_one()
+        finally:
+            tx.rollback()
+
+
+def test_runtime_lock_serializes_media_lifecycle(database):
+    _, engine = database
+    with engine.begin() as conn:
+        user, org = _insert_project_owner(conn)
+        asset = uuid7()
+        conn.execute(
+            text("""
+            INSERT INTO assets.media_assets(id,org_id,kind,origin,status)
+            VALUES (:id,:org,'IMAGE','UPLOAD','QUARANTINED')
+        """),
+            {"id": asset, "org": org},
+        )
+    with engine.begin() as locker:
+        locker.execute(text("SET LOCAL ROLE axora_api_runtime"))
+        assert locker.execute(
+            text("""
+            SELECT assets.runtime_lock_media(:org,:actor,:asset)
+        """),
+            {"org": org, "actor": user, "asset": asset},
+        ).scalar_one()
+        with pytest.raises(SQLAlchemyError) as rejected:
+            with engine.begin() as writer:
+                writer.execute(text("SET LOCAL lock_timeout='100ms'"))
+                writer.execute(
+                    text("""
+                    UPDATE assets.media_assets SET status='ACTIVE' WHERE id=:id
+                """),
+                    {"id": asset},
+                )
+        assert getattr(rejected.value.orig, "sqlstate", None) == "55P03"
+    with engine.begin() as writer:
+        assert (
+            writer.execute(
+                text("""
+            UPDATE assets.media_assets SET status='ACTIVE' WHERE id=:id RETURNING status
+        """),
+                {"id": asset},
+            ).scalar_one()
+            == "ACTIVE"
+        )

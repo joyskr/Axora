@@ -1,0 +1,9 @@
+{
+  "version": "1.1.0",
+  "decision": "D-101",
+  "base_sha256": "35d1064dbbe4eab8244efdc98cb49e52e6a3b663d7d9c242e5be8284c8407c04",
+  "files": {
+    "preference.yaml": "f11ceb5fe07382e1b6f7d674d46a7d48d6a469ea3bae7c94ae82f42659817b93",
+    "access-supplement.yaml": "486069251d73ecfb5b0faa7ef8fd0df9256f001934e4f379c70c01b6fd0bd459"
+  }
+}

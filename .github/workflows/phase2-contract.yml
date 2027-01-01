@@ -5,6 +5,9 @@ on:
     paths:
       - 'contracts/**'
       - 'docs/database/schema.sql'
+      - 'docs/database/learning-v1.1.0.sql'
+      - 'scripts/validate_learning_contract.py'
+      - 'scripts/validate_prompt_assistant_contract.py'
       - 'scripts/validate_contract.py'
       - 'scripts/check_contract_compatibility.py'
       - 'tests/contracts/**'
@@ -15,6 +18,9 @@ on:
     paths:
       - 'contracts/**'
       - 'docs/database/schema.sql'
+      - 'docs/database/learning-v1.1.0.sql'
+      - 'scripts/validate_learning_contract.py'
+      - 'scripts/validate_prompt_assistant_contract.py'
       - 'scripts/validate_contract.py'
       - 'scripts/check_contract_compatibility.py'
       - 'tests/contracts/**'
@@ -72,3 +78,18 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -c 'SHOW server_version;'
           psql -X -v ON_ERROR_STOP=1 -f docs/database/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/phase2_constraints.sql
+      - name: Validate D-101 additive successor and target SQL
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python scripts/validate_learning_contract.py --base-ref "$BASE_SHA" --output /tmp/axora-v1.1.0.yaml
+          openapi-spec-validator /tmp/axora-v1.1.0.yaml
+          psql -X -v ON_ERROR_STOP=1 -f docs/database/learning-v1.1.0.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/learning_constraints.sql
+
+      - name: Validate D-103 additive successor
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python scripts/validate_prompt_assistant_contract.py --base-ref "$BASE_SHA" --output /tmp/axora-v1.2.0.yaml
+          openapi-spec-validator /tmp/axora-v1.2.0.yaml

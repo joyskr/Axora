@@ -1,0 +1,49 @@
+name: axora-local
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: axora_local_admin
+      POSTGRES_DB: axora_local
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "axora_local_admin", "-d", "axora_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    build: .
+    user: "${AXORA_LOCAL_UID:-1000}:${AXORA_LOCAL_GID:-1000}"
+    command: ["/app/.venv/bin/python", "deployment/run_local.py", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    secrets: [postgres_password, api_password]
+  api:
+    build: .
+    user: "${AXORA_LOCAL_UID:-1000}:${AXORA_LOCAL_GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    secrets: [api_password]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+secrets:
+  postgres_password:
+    file: .secrets/postgres_password
+  api_password:
+    file: .secrets/api_password
+volumes:
+  pgdata:

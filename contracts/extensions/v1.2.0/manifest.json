@@ -1,0 +1,9 @@
+{
+  "version": "1.2.0",
+  "decision": "D-103",
+  "predecessor_manifest_sha256": "5283ac3b2b144c6ac7cb9f9033aca5c23e024cfe568b0867108cba836c407ef1",
+  "files": {
+    "prompt-assistant.yaml": "2c80b55465171ad37bbf02b7d71d00ea6bbf1ddc4d8c727dfdf0640705213d1e",
+    "access-supplement.yaml": "a7563010fafed509cde7bc4454b717fb1ffe3b8e8e99498edce5a1e8c1cbae46"
+  }
+}

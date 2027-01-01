@@ -1,13 +1,13 @@
-# Axora — System Architecture v1.0
+# Axora — System Architecture v1.3
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
 **Product baseline:** PRD v1.0 at Phase 1 approval; [PRD v1.3](PRD.md) consolidates owner-approved Phase 2 policy amendments (30 December 2026).  
 **Repository:** joyskr/Axora  
 **Market:** India-first, internationally extensible B2C + B2B  
-**Next:** Phase 3 — UI/UX Design (not started)
+**Amendments:** D-101 consent architecture approved and backend resumed 2027-01-01; D-102 API-first commercial launch + progressive hybrid infrastructure approved 2027-01-01.
 
-This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) control wire interfaces. Material changes require owner approval. Architecture supports all 37 MVP requirements without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
+This document implements the approved architectural direction D-046–D-056. It is a design specification, not evidence of running software or production readiness. The PRD controls product and business rules; approved API and event contracts (Phase 2) control wire interfaces. Material changes require owner approval. Architecture supports the original 37 MVP requirements plus D-103 WRK-10 (38 total), without adding post-MVP features. Real model, infrastructure, commercial and security validation remain launch gates.
 
 ## 1. Approved decision register
 
@@ -24,6 +24,8 @@ This document implements the approved architectural direction D-046–D-056. It 
 | [D-054](docs/decisions/D-054-financial-engine.md) | Modular ledger-driven financial engine |
 | [D-055](docs/decisions/D-055-portable-deployment.md) | Portable containerized hybrid deployment |
 | [D-056](docs/decisions/D-056-observability-recovery.md) | Progressive hybrid observability and disaster recovery |
+| [D-102](docs/decisions/D-102-api-first-progressive-hybrid.md) | API-first commercial launch; progressive hybrid execution |
+| [D-103](docs/decisions/D-103-multilingual-prompt-assistant.md) | Multilingual prompt assistant; provider-independent LLM |
 
 ## 2. System topology and service boundaries
 
@@ -33,10 +35,18 @@ flowchart TD
   API --> PG["PostgreSQL: authoritative jobs and ledger"]
   API --> Obj["Private S3-compatible media"]
   API --> Pay["Payment provider adapters"]
+  API --> Prompt["Prompt assistant domain: quota / task / review"]
+  Prompt --> LLM["Provider-independent LLM adapter: approved text-only API"]
   Pay -->|Verified webhook| API
   PG --> Outbox["Transactional outbox dispatcher"]
   Outbox --> Redis["Redis dispatch / coordination"]
-  Redis --> Scheduler["Independent GPU scheduler"]
+  Redis --> Router["Execution router: hosted API or GPU"]
+  Router --> Scheduler["Independent GPU scheduler"]
+  Router --> Adapter["Independent hosted inference adapter"]
+  Adapter --> Hosted["Approved hosted model API"]
+  Hosted -->|Verified result / status; poll or callback| Adapter
+  Adapter -->|Private output ingestion| Obj
+  Adapter -->|Authenticated attempt report| API
   Scheduler <-->|Authenticated control / status| API
   Scheduler --> Providers["Cloud provisioning adapters / owned capacity"]
   Worker["Independent inference workers: mock or real"] -->|Outbound authenticated claim / progress / heartbeat| Scheduler
@@ -46,7 +56,7 @@ flowchart TD
   API -->|SSE or polling| Client
 ```
 
-The core owns business decisions, all customer identity and entitlement checks, job acceptance and finalization, financial writes, pricing, media authorization, and moderation. It is a modular monolith. Scheduler and inference worker deploy independently and scale independently. Scheduler owns worker matching, provisioning, leases, budgets, scaling and recovery; it cannot independently debit customer credits. Inference workers only execute an authorized attempt, read permitted model artifacts and job inputs, upload scoped output, and report health, progress, usage and outcome. They have no direct customer DB or payment access. Provider adapters isolate cloud, payment, storage and inference vendor-specific implementation details. Mock inference is the first implementation.
+The core owns business decisions, all customer identity and entitlement checks, job acceptance and finalization, financial writes, pricing, media authorization, and moderation. It is a modular monolith. Scheduler and inference worker deploy independently and scale independently. Scheduler owns worker matching, provisioning, leases, budgets, scaling and recovery; it cannot independently debit customer credits. Inference workers only execute an authorized attempt, read permitted model artifacts and job inputs, upload scoped output, and report health, progress, usage and outcome. They have no direct customer DB or payment access. Provider adapters isolate cloud, payment, storage and inference vendor-specific implementation details. Mock inference is the first implementation. D-102 routes initial real commercial work through approved hosted inference adapters, not cloud VM provisioning; GPU scheduling remains independently usable for later routes.
 
 | Domain | Business ownership / boundary |
 |---|---|
@@ -162,6 +172,7 @@ Conceptual stages: submitted/validating, queued, waiting for GPU, provisioning, 
 | Browser → API | TLS, rate limits, validated requests, session and authorization checks; no trusted client-side balance, price or role |
 | Payment provider → API | Signature verification, event deduplication, verified amount/currency/identity, reconciliation |
 | Core → scheduler | Authenticated narrow internal service interface; explicit allowed capabilities, quotas and job ownership |
+| Hosted adapter ↔ upstream API | Secret-store credentials, scoped media transfer, authenticated request/reconciliation, verified callback or polling, private ingest; no direct client access |
 | Worker → control plane | Outbound authenticated access, least privilege, revocable scoped identity, validated attempt/lease and progress |
 | Worker/API → storage | Scoped object permissions or expiring signed URLs; no unrestricted customer-library access |
 | Admin → sensitive actions | Mandatory MFA, granular permission checks, verified action and audit; justified limited private media access |
@@ -229,9 +240,9 @@ No reissue of refunded credits and no untracked balance modification. Quote, pay
 | CI | Automated checks, contract and integration tests | Mock/test |
 | Preview | Design review | Mock/test |
 | Staging | Integration / approved beta testing | Mock; real only explicitly authorized |
-| Production | Validated commercial operation | Approved real GPU and live payments only after gates |
+| Production | Validated commercial operation | Approved hosted inference APIs initially; GPU routes and live payments only after separate gates |
 
-Independent container builds, environment configuration, secrets outside Git, health checks, migration/backup/rollback plan. Candidate web hosting Netlify; API Railway/Render or self-hosted; managed or local PostgreSQL/Redis; S3-compatible storage (R2, S3, Backblaze B2 and compatible self-hosted options are candidates). Provider/region/cost and free-tier availability not finalized or guaranteed. Use Docker Compose first; Kubernetes only when justified. No paid resources, GPU reservation, live payment activation or license purchase without owner authorization. Development may simulate failures and unavailable capacity.
+Independent container builds, environment configuration, secrets outside Git, health checks, migration/backup/rollback plan. Candidate web hosting Netlify; API Railway/Render or self-hosted; managed or local PostgreSQL/Redis; S3-compatible storage (R2, S3, Backblaze B2 and compatible self-hosted options are candidates). Provider/region/cost and free-tier availability not finalized or guaranteed. Use Docker Compose first; Kubernetes only when justified. No paid resources, hosted API spend, GPU reservation, live payment activation or license purchase without owner authorization. Development may simulate failures and unavailable capacity.
 
 Branch workflow: feature/phase → PR to develop → approved promotion to main. Run lint, type checks, tests, build and contract/security checks as applicable; report actual evidence and limitations. Production deployment is a separate explicit gate, never implied by merging documentation. Update PROJECT_CONTEXT and PHASES after every approved completed task.
 
@@ -261,8 +272,8 @@ External payment processing, media transfer and inference latency excluded from 
 - Exact dependency resolution/compatible installation, deployment regions, providers/costs, and queue implementation tests remain deferred to the relevant build/validation phases; baseline approved, not operationally validated.
 - Phase 2: database schema/constraints/migrations design, versioned OpenAPI and job/event contracts, RBAC permissions, state transitions, idempotency/error standards, allocation/proration/rounding and reconciliation, reservation/cancellation/restore/cleanup and account lifecycle edge cases.
 - Phases 3–11: approved design, scaffolding/build, mock integration, security, financial concurrency, recovery and contract tests. No paid infrastructure unless explicitly approved.
-- Phases 12–14: model license verification, quality/resource/speed/cost benchmarks, provider selection and capacity tests, storage quota economics, monetization, payment sandbox/live gates, tax/legal verification and performance validation.
-- Phase 15: phased release gates, final branding/domain/legal readiness, production security/monitoring/recovery tests and owner launch approval. Image-only launch permitted if video isn't validated.
+- Phases 12–14: hosted API license and data-use verification, quality/speed/cost benchmarks, API integration and capacity tests, storage quota economics, monetization, payment sandbox/live gates, tax/legal verification and performance validation. The proposed additive schema/contract successor must be approved before implementation.
+- Phase 15: API-first phased release gates, final branding/domain/legal readiness, production security/monitoring/recovery tests and owner launch approval. Image-only launch permitted if video isn't validated. Phases 16–17: separately approved rented GPU benchmarking/hybrid execution and owned GPU infrastructure/optimization.
 
 ## 14. Phase 1 approval and acceptance
 
@@ -281,3 +292,15 @@ D-057 organization-first ownership places all MVP customers in a single-member p
 
 ### Owner-approved Phase 2 technical refinements
 The five contract-level corrections were approved on 30 December 2026. Browser cookie JWT/refresh with session-bound CSRF (same-origin proxy if separately hosted) is the MVP client transport; internal service bearer auth remains isolated. Fenced durable attempt-output assignments, downgrade storage previews, domain-owned immutable publication metadata, GPU budget-policy provenance and financial/identity checks are specified in [Phase 2 lifecycle invariants](docs/database/LIFECYCLES.md). No architecture boundary, product scope or billing policy change; public developer/API-token issuance remains deferred. The approved v1.0.0 baseline governs implementation and future contract changes.
+
+## D-101 — Preference intelligence (additive architecture)
+
+Independent learning domain in the modular monolith, separate from diagnostics, billing, moderation and worker APIs. Authoritative PostgreSQL stores consent epochs, verified execution-route rights, eligible job references, explicit/implicit preference events and prompt revision links. Reference operational lineage without duplicating customer content. Server-side consent/eligibility checks and scheduled purge are required; feature flag default OFF. No model training, dataset export, extra public token endpoints or worker DB access. [Decision](docs/decisions/D-101-consent-based-preference-learning.md) · [Lifecycle](docs/database/LEARNING.md) · [API successor](contracts/README.md). Original architecture and immutable migration remain intact.
+
+## D-102 — API-first execution and hybrid evolution
+
+The shared core accepts a quoted, authorized job, reserves credits and storage, persists an attempt and dispatches through a provider-neutral execution route. A hosted adapter submits, polls or consumes verified callbacks, reconciles ambiguous submissions and imports results into private storage for validation/moderation and core-controlled publication/settlement. Do not impersonate a GPU worker or use GPU cold-start/provisioning statuses for opaque API queues; unknown progress remains unknown. Model capabilities, route and pricing are versioned, with independent vendor spend reservations/reconciliation and customer credit accounting. No silent model substitution or double submission after timeout; stop dispatch when caps, provider rights or availability fail. API provider secrets, task references and remote media URLs remain internal. Provider licensing, customer asset retention, processing regions, transfer and learning rights require explicit verification; D-101 remains OFF by default. See [technical impact review](docs/database/API-FIRST-IMPACT.md) for precise prospective data/contract changes. This is an approved strategy, not approval of an unreviewed DDL or API successor. Existing v1.0.0 and v1.1.0 remain frozen, no vendor activated.
+
+## D-103 — Multilingual prompt assistance (approved 2027-01-01)
+
+Core-owned independent quota and cost admission, durable async task with scoped status polling, versioned model-aware prompt templates, validated structured output, server-only LLM adapter. No GPU requirement, generation job, automatic credit debit or client secrets. Do not send media, hidden account data or tools; treat text as untrusted, moderate input/output, reconcile uncertain upstream requests. Admin policy uses existing technical.flags.manage + MFA; feature flag default OFF; separate verified spend caps and approved provider route. User reviews and applies suggestions to existing quote/submit. Short-lived private content; D-101 optional lineage requires consent, both route rights and reviewed purge; no automatic preference capture or training. [Decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [database design](docs/database/PROMPT-ASSISTANT.md) · [API successor](contracts/README.md). Auth/entitlements prerequisites Phases 6–7; actual service/test adapter/UI Phase 9, admin Phase 10, security Phase 11, provider benchmark/activation Phases 12–13 only with separate spend approval.
