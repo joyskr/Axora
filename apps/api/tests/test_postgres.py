@@ -2579,3 +2579,258 @@ def test_phase7_credit_balance_actual_projection(database):
                 assert client.get(prefix).status_code == 404
         finally:
             tx.rollback()
+
+
+def _ledger_fixture(conn, amounts):
+    user, org = _insert_project_owner(conn)
+    wallet, model, version, workflow, pricing, pv = [uuid7() for _ in range(6)]
+    conn.execute(
+        text("INSERT INTO commerce.credit_wallets(id,org_id) VALUES (:w,:o)"), dict(w=wallet, o=org)
+    )
+    conn.execute(
+        text("INSERT INTO catalog.ai_models(id,code,name) VALUES (:m,:code,'Ledger')"),
+        dict(m=model, code=str(model)),
+    )
+    conn.execute(
+        text("""INSERT INTO catalog.model_versions
+        (id,model_id,version,config_version,display_name,capabilities,parameter_schema)
+        VALUES (:v,:m,'fixture',1,'Ledger','{}','{}')"""),
+        dict(v=version, m=model),
+    )
+    conn.execute(
+        text("""INSERT INTO catalog.model_workflows
+        (id,model_version_id,version,adapter,workflow_ref,sha256)
+        VALUES (:w,:v,1,'fixture','internal',:sha)"""),
+        dict(w=workflow, v=version, sha="a" * 64),
+    )
+    conn.execute(
+        text("INSERT INTO catalog.pricing_rules(id,model_version_id,code) VALUES (:p,:v,:c)"),
+        dict(p=pricing, v=version, c=str(pricing)),
+    )
+    conn.execute(
+        text(
+            "INSERT INTO catalog.pricing_rule_versions(id,rule_id,version,rules) "
+            "VALUES (:v,:p,1,'{}')"
+        ),
+        dict(v=pv, p=pricing),
+    )
+    lots = []
+    for kind, amount, seconds in amounts:
+        allocation = uuid7()
+        funding = "PAID" if kind in ("SUBSCRIPTION", "PURCHASED") else "PROMOTIONAL"
+        args = dict(
+            id=allocation,
+            org=org,
+            wallet=wallet,
+            kind=kind,
+            funding=funding,
+            units=amount,
+            seconds=seconds,
+            source=str(allocation),
+        )
+        conn.execute(
+            text("""INSERT INTO commerce.credit_allocations
+            (id,org_id,wallet_id,kind,original_kind,funding_class,granted_units,issued_at,expires_at,source_key)
+            VALUES (:id,:org,:wallet,:kind,:kind,:funding,:units,clock_timestamp()-interval '1 day',
+            CASE WHEN :seconds=0 THEN NULL
+                 ELSE clock_timestamp()+:seconds*interval '1 second' END,:source)"""),
+            args,
+        )
+        conn.execute(
+            text("""INSERT INTO commerce.credit_balances
+            (org_id,allocation_id,available_units,reserved_units,used_units,frozen_units,expired_units,revoked_units)
+            VALUES (:org,:id,:units,0,0,0,0,0)"""),
+            args,
+        )
+        conn.execute(
+            text("""INSERT INTO commerce.credit_ledger_entries
+            (id,org_id,allocation_id,operation_id,movement_no,kind,from_bucket,to_bucket,units,reason,occurred_at)
+            VALUES (:entry,:org,:id,:op,0,'GRANT','SOURCE','AVAILABLE',:units,
+                    'FIXTURE',clock_timestamp())"""),
+            {**args, "entry": uuid7(), "op": uuid7()},
+        )
+        lots.append(allocation)
+
+    def make_job(units, funding="PAID", independent=False):
+        quote, job = uuid7(), uuid7()
+        params = dict(
+            q=quote,
+            j=job,
+            org=org,
+            user=user,
+            v=version,
+            w=workflow,
+            p=pv,
+            funding=funding,
+            units=units,
+            independent=independent,
+        )
+        conn.execute(
+            text("""INSERT INTO jobs.generation_quotes
+            (id,org_id,requester_id,model_version_id,workflow_id,pricing_version_id,funding_class,
+            generation_type,output_count,max_units,spec,entitlement_snapshot,retention_snapshot,
+            estimated_storage_bytes,independent_outputs,expires_at,created_at)
+            VALUES (:q,:org,:user,:v,:w,:p,:funding,'TEXT_TO_IMAGE',1,:units,'{}','{}','{}',0,
+                    :independent,clock_timestamp()+interval '5 minutes',clock_timestamp())"""),
+            params,
+        )
+        conn.execute(
+            text("""INSERT INTO jobs.generation_jobs
+            (id,org_id,quote_id,requester_id,status,deadline,accepted_at)
+            VALUES (:j,:org,:q,:user,'QUEUED',clock_timestamp()+interval '1 hour',
+                    clock_timestamp())"""),
+            params,
+        )
+        return job
+
+    return org, lots, make_job
+
+
+def test_phase7_ledger_reservation_expiry_and_restoration(database):
+    from axora_api.commerce.ledger import (
+        LedgerConflict,
+        expire_available,
+        reserve_for_job,
+        settle_job,
+    )
+
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            org, lots, make_job = _ledger_fixture(
+                conn, [("PURCHASED", 3000, 0), ("SUBSCRIPTION", 1500, 5), ("FREE", 2000, 300)]
+            )
+            job = make_job(2000)
+            first = reserve_for_job(conn, org, job)
+            assert reserve_for_job(conn, org, job) == first
+            rows = conn.execute(
+                text("""SELECT allocation_id,units FROM commerce.credit_reservation_items
+                WHERE reservation_id=:r ORDER BY priority_no"""),
+                dict(r=first.id),
+            ).all()
+            assert rows == [(lots[1], 1500), (lots[0], 500)]
+            # No promotional top-up of paid funds; unapproved promo lots fail closed.
+            with pytest.raises(LedgerConflict):
+                reserve_for_job(conn, org, make_job(3000))
+            promo_job = make_job(500, "PROMOTIONAL")
+            with pytest.raises(LedgerConflict):
+                reserve_for_job(conn, org, promo_job)
+            assert (
+                reserve_for_job(
+                    conn, org, promo_job, compatible_promotional_lots=frozenset([lots[2]])
+                ).units
+                == 500
+            )
+            with pytest.raises(LedgerConflict):
+                settle_job(conn, org, job, "FAILED", 0)
+            conn.execute(text("SELECT pg_sleep(5.1)"))
+            assert expire_available(conn, org) == 0  # expired subscription is entirely reserved
+            conn.execute(
+                text("UPDATE jobs.generation_jobs SET status='FINALIZING' WHERE id=:j"), dict(j=job)
+            )
+            settled = settle_job(conn, org, job, "FAILED", 0)
+            assert settled.status == "RESTORED"
+            assert settle_job(conn, org, job, "FAILED", 0) == settled
+            with pytest.raises(LedgerConflict):
+                settle_job(conn, org, job, "CANCELLED", 0)
+            restored = conn.execute(
+                text("""SELECT a.original_kind,a.funding_class,a.granted_units,
+                a.expires_at-a.issued_at AS lifetime,b.available_units
+                FROM commerce.credit_allocations a JOIN commerce.credit_balances b
+                  ON a.id=b.allocation_id
+                WHERE a.org_id=:org AND a.source_allocation_id=:source"""),
+                dict(org=org, source=lots[1]),
+            ).one()
+            from datetime import timedelta
+
+            assert tuple(restored) == ("SUBSCRIPTION", "PAID", 1500, timedelta(days=7), 1500)
+            assert (
+                conn.execute(
+                    text("""SELECT available_units FROM commerce.credit_balances
+                WHERE allocation_id=:id"""),
+                    dict(id=lots[0]),
+                ).scalar_one()
+                == 3000
+            )
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM commerce.credit_restorations WHERE job_id=:j"),
+                    dict(j=job),
+                ).scalar_one()
+                == 1
+            )
+            # The immutable journal reconstructs each bucket after reserve and restoration.
+            assert (
+                conn.execute(
+                    text("""SELECT count(*) FROM commerce.credit_balances b
+                JOIN commerce.credit_allocations a ON a.id=b.allocation_id
+                CROSS JOIN LATERAL (VALUES ('AVAILABLE',b.available_units),
+                   ('RESERVED',b.reserved_units),
+                   ('USED',b.used_units),('EXPIRED',b.expired_units),('FROZEN',b.frozen_units),
+                   ('REVOKED',b.revoked_units)) x(bucket,units)
+                WHERE b.org_id=:org AND x.units <> (SELECT COALESCE(sum(
+                    CASE WHEN e.to_bucket=x.bucket THEN e.units ELSE 0 END -
+                    CASE WHEN e.from_bucket=x.bucket THEN e.units ELSE 0 END),0)
+                    FROM commerce.credit_ledger_entries e WHERE e.allocation_id=a.id)"""),
+                    dict(org=org),
+                ).scalar_one()
+                == 0
+            )
+        finally:
+            tx.rollback()
+
+
+def test_phase7_ledger_concurrent_reservation_and_settlement(database):
+    from axora_api.commerce.ledger import LedgerConflict, reserve_for_job, settle_job
+
+    _, engine = database
+    with engine.begin() as conn:
+        org, lots, make_job = _ledger_fixture(conn, [("PURCHASED", 1000, 0)])
+        jobs = [make_job(800), make_job(800)]
+    barrier = Barrier(2)
+
+    def attempt(job):
+        with engine.begin() as conn:
+            barrier.wait(timeout=10)
+            try:
+                reserve_for_job(conn, org, job)
+                return job
+            except LedgerConflict:
+                return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        winners = [j for j in pool.map(attempt, jobs) if j is not None]
+    assert len(winners) == 1
+    winner = winners[0]
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE jobs.generation_jobs SET status='FINALIZING' WHERE id=:id"),
+            dict(id=winner),
+        )
+    barrier = Barrier(2)
+
+    def finish(_):
+        with engine.begin() as conn:
+            barrier.wait(timeout=10)
+            return settle_job(conn, org, winner, "SUCCESS", 800)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        result = list(pool.map(finish, range(2)))
+    assert result[0] == result[1]
+    with engine.begin() as conn:
+        assert conn.execute(
+            text("""SELECT available_units,reserved_units,used_units
+            FROM commerce.credit_balances WHERE allocation_id=:id"""),
+            dict(id=lots[0]),
+        ).one() == (200, 0, 800)
+        assert (
+            conn.execute(
+                text("""SELECT count(*) FROM commerce.credit_ledger_entries
+            WHERE job_id=:job AND kind='SETTLE'"""),
+                dict(job=winner),
+            ).scalar_one()
+            == 1
+        )
+        with pytest.raises(LedgerConflict):
+            settle_job(conn, org, winner, "CANCELLED", 800)
