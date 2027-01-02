@@ -3499,10 +3499,13 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database, monkeypatch):
                         WHERE org_id=:org AND payment_id=:payment"""),
                         dict(org=org, payment=u_payment),
                     ).one() == (up["extra_credit_units"], end, "PAID")
-                    assert conn.execute(
-                        text("SELECT quota_bytes FROM assets.storage_usage WHERE org_id=:org"),
-                        dict(org=org),
-                    ).scalar_one() == 15000
+                    assert (
+                        conn.execute(
+                            text("SELECT quota_bytes FROM assets.storage_usage WHERE org_id=:org"),
+                            dict(org=org),
+                        ).scalar_one()
+                        == 15000
+                    )
                     assert conn.execute(
                         text("""SELECT billing_anchor,auto_renew FROM commerce.subscriptions
                         WHERE id=:id"""),
@@ -3517,9 +3520,12 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database, monkeypatch):
                         with Session(
                             bind=conn, join_transaction_mode="create_savepoint"
                         ) as session:
-                            assert get_subscription(
-                                str(org), Principal(actor), session, Response()
-                            ).plan_version_id == high
+                            assert (
+                                get_subscription(
+                                    str(org), Principal(actor), session, Response()
+                                ).plan_version_id
+                                == high
+                            )
                             assert (
                                 effective_entitlements(session, org, actor).storage_quota_bytes
                                 == 15000
@@ -3687,11 +3693,14 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database, monkeypatch):
             ap = fulfill_upgrade(changed, ao, int(aq["amount_minor"]))
             assert activate_verified_upgrade(conn, changed, ao) == aq_id
             assert issue_current_subscription_cycle(conn, changed, corder) == base
-            assert conn.execute(
-                text("""SELECT granted_units FROM commerce.credit_allocations
+            assert (
+                conn.execute(
+                    text("""SELECT granted_units FROM commerce.credit_allocations
                 WHERE org_id=:org AND payment_id=:payment"""),
-                dict(org=changed, payment=ap),
-            ).scalar_one() == aq["extra_credit_units"]
+                    dict(org=changed, payment=ap),
+                ).scalar_one()
+                == aq["extra_credit_units"]
+            )
             later = anchored_boundary(anchor, "MONTHLY", 2) + timedelta(seconds=1)
             with monkeypatch.context() as patch:
                 patch.setattr(subscription_service, "_now", lambda conn: later)

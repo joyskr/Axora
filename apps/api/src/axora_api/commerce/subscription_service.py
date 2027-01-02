@@ -369,10 +369,9 @@ def issue_current_subscription_cycle(conn: Connection, org: UUID, period: UUID) 
                 or verified["amount_minor"] != snapshot["bound_total_minor"]
             ):
                 raise LedgerConflict("Applied upgrade payment provenance inconsistent")
-            if (
-                snapshot["allocation_cycle_id"] != str(cycle["id"])
-                and cycle["starts_at"] < datetime.fromisoformat(snapshot["applied_at"])
-            ):
+            if snapshot["allocation_cycle_id"] != str(cycle["id"]) and cycle[
+                "starts_at"
+            ] < datetime.fromisoformat(snapshot["applied_at"]):
                 continue
             units = (
                 snapshot["extra_credit_units"]
