@@ -539,3 +539,119 @@ def settle_job(conn: Connection, org: UUID, job: UUID, mode: Mode, charged: int)
         )
         _revision(conn, org)
         return Reservation(rid, maximum, status, charged)
+
+
+def issue_purchased_credits(conn: Connection, org: UUID, order: UUID) -> UUID:
+    """Issue once from a verified fulfilled credit order, never from client units.
+
+    Internal locked order snapshot must carry credit_units and (for packs)
+    pack_version_id. Payment coordinator owns signature/tax validation, capture,
+    fulfillment and snapshot construction, atomically with this writer.
+    """
+    if not conn.in_transaction():
+        raise LedgerConflict("Caller must own a transaction")
+    with conn.begin_nested():
+        wallet = _wallet(conn, org)
+        row = (
+            conn.execute(
+                text("""
+            SELECT o.kind,o.snapshot,o.amount_minor,f.payment_id
+            FROM commerce.purchase_orders o
+            JOIN commerce.order_fulfillments f ON f.org_id=o.org_id AND f.order_id=o.id
+            JOIN commerce.payment_transactions p
+              ON p.org_id=f.org_id AND p.order_id=f.order_id AND p.id=f.payment_id
+             AND p.amount_minor=f.amount_minor AND p.currency=f.currency
+            JOIN commerce.payment_attempts a
+              ON a.org_id=p.org_id AND a.order_id=p.order_id AND a.id=p.attempt_id
+             AND a.provider_id=p.provider_id
+            WHERE o.org_id=:org AND o.id=:order AND o.status='FULFILLED'
+              AND o.kind IN ('CREDIT_PACK','CUSTOM_CREDITS') AND o.amount_minor>0
+              AND f.amount_minor=o.amount_minor AND f.currency=o.currency
+              AND a.status='SUCCEEDED' FOR UPDATE OF o
+            """),
+                dict(org=org, order=order),
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if row is None or not isinstance(row["snapshot"], dict):
+            raise LedgerConflict("Verified credit fulfillment required")
+        units = row["snapshot"].get("credit_units")
+        if type(units) is not int or not 0 < units <= 2**63 - 1:
+            raise LedgerConflict("Invalid locked credit quantity")
+        if row["kind"] == "CREDIT_PACK":
+            try:
+                version = UUID(str(row["snapshot"].get("pack_version_id")))
+            except ValueError:
+                raise LedgerConflict("Missing locked pack version") from None
+            pack = conn.execute(
+                text("""
+                SELECT credit_units FROM commerce.credit_pack_versions
+                WHERE id=:id AND status IN ('PUBLISHED','ARCHIVED')
+                """),
+                dict(id=version),
+            ).scalar_one_or_none()
+            if pack != units:
+                raise LedgerConflict("Pack snapshot mismatch")
+        key = f"purchase:{order}"
+        prior = (
+            conn.execute(
+                text("""
+            SELECT id,granted_units,payment_id,kind FROM commerce.credit_allocations
+            WHERE org_id=:org AND source_key=:key
+            """),
+                dict(org=org, key=key),
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if prior is not None:
+            if (
+                prior["granted_units"] != units
+                or prior["payment_id"] != row["payment_id"]
+                or prior["kind"] != "PURCHASED"
+            ):
+                raise LedgerConflict("Conflicting purchase replay")
+            return UUID(str(prior["id"]))
+        now, allocation, op = _now(conn), uuid7(), uuid7()
+        conn.execute(
+            text("""
+            INSERT INTO commerce.credit_allocations
+            (id,org_id,wallet_id,kind,original_kind,funding_class,granted_units,issued_at,
+             payment_id,source_key)
+            VALUES (:id,:org,:wallet,'PURCHASED','PURCHASED','PAID',:units,:now,:payment,:key)
+            """),
+            dict(
+                id=allocation,
+                org=org,
+                wallet=wallet,
+                units=units,
+                now=now,
+                payment=row["payment_id"],
+                key=key,
+            ),
+        )
+        conn.execute(
+            text("""
+            INSERT INTO commerce.credit_balances
+            (org_id,allocation_id,available_units,reserved_units,used_units,frozen_units,
+             expired_units,revoked_units) VALUES (:org,:id,:units,0,0,0,0,0)
+            """),
+            dict(org=org, id=allocation, units=units),
+        )
+        _journal(
+            conn,
+            org,
+            allocation,
+            op,
+            0,
+            "PURCHASE",
+            "SOURCE",
+            "AVAILABLE",
+            units,
+            now,
+            "VERIFIED_CREDIT_PURCHASE",
+            None,
+        )
+        _revision(conn, org)
+        return allocation

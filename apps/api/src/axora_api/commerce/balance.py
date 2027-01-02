@@ -1,9 +1,11 @@
 """Read-only contract-bound credit projection. No ledger or payment mutations."""
 
+from datetime import datetime
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Response
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from fastapi import APIRouter, Query, Response
+from pydantic import UUID7, BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -11,6 +13,7 @@ from sqlalchemy.orm import Session
 from ..db import DatabaseSession
 from ..errors import ApiError
 from ..identity.auth_boundary import AuthenticatedPrincipal
+from ..identity.organizations import _parse_cursor
 from ..projects.routes import _OWNER, ResourceId
 
 router = APIRouter(prefix="/api/v1/organizations/{org_id}/credits", tags=["commerce"])
@@ -93,3 +96,120 @@ def get_credit_balance(
         return result
     except SQLAlchemyError, ValidationError:
         raise ApiError(503, "TEMPORARILY_UNAVAILABLE", "Credit balance unavailable.") from None
+
+
+class Allocation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID7
+    kind: Literal["SUBSCRIPTION", "PURCHASED", "FREE", "PROMOTIONAL", "COMPENSATION"]
+    funding_class: Literal["PAID", "PROMOTIONAL"]
+    available_units: int = Field(ge=0, le=2**63 - 1)
+    reserved_units: int = Field(ge=0, le=2**63 - 1)
+    expires_at: datetime | None
+    issued_at: datetime
+
+
+class CreditMovement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID7
+    allocation_id: UUID7
+    kind: str = Field(max_length=50)
+    units: int = Field(ge=1, le=2**63 - 1)
+    job_id: UUID7 | None
+    occurred_at: datetime
+
+
+class AllocationPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[Allocation]
+    next_cursor: str | None
+
+
+class CreditMovementPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[CreditMovement]
+    next_cursor: str | None
+
+
+def _credit_page(
+    session: Session, org: UUID, actor: UUID, cursor: str | None, limit: int, *, history: bool
+) -> list[dict[str, Any]]:
+    # Outer authorized row distinguishes empty wallet from unauthorized tenant.
+    # Page data and active ownership are evaluated in the same DB snapshot.
+    source = (
+        """
+        SELECT e.id,e.allocation_id,e.kind,e.units,e.job_id,e.occurred_at
+        FROM commerce.credit_ledger_entries e WHERE e.org_id=:org
+        AND (CAST(:after AS uuid) IS NULL OR e.id<CAST(:after AS uuid))
+        ORDER BY e.id DESC LIMIT :limit
+        """
+        if history
+        else """
+        SELECT a.id,a.kind,a.funding_class,
+            CASE WHEN b.allocation_id IS NULL THEN NULL
+                 WHEN a.expires_at IS NULL OR a.expires_at>statement_timestamp()
+                 THEN b.available_units ELSE 0 END AS available_units,
+            b.reserved_units,a.expires_at,a.issued_at
+        FROM commerce.credit_allocations a LEFT JOIN commerce.credit_balances b
+          ON b.org_id=a.org_id AND b.allocation_id=a.id
+        WHERE a.org_id=:org AND (CAST(:after AS uuid) IS NULL OR a.id<CAST(:after AS uuid))
+        ORDER BY a.id DESC LIMIT :limit
+        """
+    )
+    rows = (
+        session.execute(
+            text(
+                "WITH authorized AS (SELECT 1 WHERE "
+                + _OWNER
+                + ") SELECT p.* FROM authorized LEFT JOIN LATERAL ("
+                + source
+                + ") p ON true ORDER BY p.id DESC"
+            ),
+            dict(org=org, actor=actor, after=_parse_cursor(cursor), limit=limit + 1),
+        )
+        .mappings()
+        .all()
+    )
+    if not rows:
+        raise ApiError(404, "NOT_FOUND", "Organization not found.")
+    return [dict(row) for row in rows if row["id"] is not None]
+
+
+@router.get("/allocations", response_model=AllocationPage, operation_id="listAllocations")
+def list_allocations(
+    org_id: ResourceId,
+    principal: AuthenticatedPrincipal,
+    session: DatabaseSession,
+    response: Response,
+    cursor: Annotated[str | None, Query(max_length=4096)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> AllocationPage:
+    try:
+        rows = _credit_page(session, UUID(org_id), principal.user_id, cursor, limit, history=False)
+        items = [Allocation.model_validate(row) for row in rows[:limit]]
+        response.headers["Cache-Control"] = "no-store"
+        return AllocationPage(
+            items=items, next_cursor=str(items[-1].id) if len(rows) > limit else None
+        )
+    except SQLAlchemyError, ValidationError:
+        raise ApiError(503, "TEMPORARILY_UNAVAILABLE", "Credit allocations unavailable.") from None
+
+
+@router.get("/history", response_model=CreditMovementPage, operation_id="listCreditHistory")
+def list_credit_history(
+    org_id: ResourceId,
+    principal: AuthenticatedPrincipal,
+    session: DatabaseSession,
+    response: Response,
+    cursor: Annotated[str | None, Query(max_length=4096)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+) -> CreditMovementPage:
+    try:
+        rows = _credit_page(session, UUID(org_id), principal.user_id, cursor, limit, history=True)
+        items = [CreditMovement.model_validate(row) for row in rows[:limit]]
+        response.headers["Cache-Control"] = "no-store"
+        return CreditMovementPage(
+            items=items, next_cursor=str(items[-1].id) if len(rows) > limit else None
+        )
+    except SQLAlchemyError, ValidationError:
+        raise ApiError(503, "TEMPORARILY_UNAVAILABLE", "Credit history unavailable.") from None

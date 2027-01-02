@@ -118,8 +118,8 @@
 - [x] Owner authorized start; feature/phase-7-billing created from approved Phase 6 integration.
 - [x] Existing contract/schema and D-105 gap review: [Phase 7 billing review](docs/database/PHASE-7-BILLING-REVIEW.md).
 - [x] Read-only organization credit balance and live browser integration: [CI 53250530480](https://github.com/joyskr/Axora/actions/runs/53250530480) passed.
-- [ ] Immutable ledger writer, allocation conservation, transaction/locking/idempotency and expiry/compensation: internal reserve, settle and expiry primitives passed PostgreSQL concurrency/restoration tests in CI 53251675840; replay/expiry/partial-settlement hardening validation pending. Grant/payment and production writer privileges not yet implemented.
-- [ ] Versioned plan and pack catalogs, subscription lifecycle and allocation/proration.
+- [ ] Immutable ledger writer, allocation conservation, transaction/locking/idempotency and expiry/compensation: internal reserve, settle and expiry primitives passed PostgreSQL concurrency/restoration tests in CI 53251675840; replay/expiry/partial-settlement hardening [CI 53251914294](https://github.com/joyskr/Axora/actions/runs/53251914294) passed. Verified-purchase grant and read-only allocations/history prepared, CI pending; subscription/promo grants and production writer privileges not implemented.
+- [ ] Versioned plan and pack catalogs, subscription lifecycle and allocation/proration: anchored UTC date calculation and independent integer proration prepared, tests pending.
 - [ ] Payment orders, verified sandbox webhook reconciliation, invoices and chargebacks.
 - [ ] D-105 trial/coupon/referral additive contract and migration approval, followed by implementation.
 - [ ] Actual frontend billing integration, security, concurrency, regression and owner review.

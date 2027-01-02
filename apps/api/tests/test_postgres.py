@@ -2850,3 +2850,115 @@ def test_phase7_ledger_concurrent_reservation_and_settlement(database):
         )
         with pytest.raises(LedgerConflict):
             settle_job(conn, org, winner, "CANCELLED", 800)
+
+
+def test_phase7_verified_purchase_and_credit_pages(database):
+    from axora_api.commerce.ledger import LedgerConflict, issue_purchased_credits
+
+    url, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            org, _, _ = _ledger_fixture(conn, [])
+            user = conn.execute(
+                text("SELECT owner_user_id FROM iam.organizations WHERE id=:org"), dict(org=org)
+            ).scalar_one()
+            other_user, other = _insert_project_owner(conn)
+            billing, provider, order, attempt, payment = [uuid7() for _ in range(5)]
+            conn.execute(
+                text("""INSERT INTO commerce.billing_accounts(id,org_id,region,currency)
+                VALUES (:id,:org,'IN','INR')"""),
+                dict(id=billing, org=org),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.payment_providers(id,code,enabled)
+                VALUES (:id,:code,false)"""),
+                dict(id=provider, code=str(provider)),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.purchase_orders
+                (id,org_id,billing_account_id,kind,status,amount_minor,currency,snapshot,
+                 expires_at) VALUES (:id,:org,:billing,'CUSTOM_CREDITS','PENDING',100,'INR',
+                 '{"credit_units":1250}',now()+interval '1 hour')"""),
+                dict(id=order, org=org, billing=billing),
+            )
+            with pytest.raises(LedgerConflict):
+                issue_purchased_credits(conn, org, order)
+            conn.execute(
+                text("""INSERT INTO commerce.payment_attempts
+                (id,org_id,order_id,provider_id,status)
+                VALUES (:id,:org,:order,:provider,'SUCCEEDED')
+                """),
+                dict(id=attempt, org=org, order=order, provider=provider),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.payment_transactions
+                (id,org_id,order_id,attempt_id,provider_id,provider_transaction_ref,
+                 amount_minor,currency,verified_at)
+                VALUES (:id,:org,:order,:attempt,:provider,:ref,100,'INR',now())"""),
+                dict(
+                    id=payment,
+                    org=org,
+                    order=order,
+                    attempt=attempt,
+                    provider=provider,
+                    ref=str(payment),
+                ),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.order_fulfillments
+                (org_id,order_id,payment_id,fulfilled_at,amount_minor,currency)
+                VALUES (:org,:order,:payment,now(),100,'INR')"""),
+                dict(org=org, order=order, payment=payment),
+            )
+            conn.execute(
+                text("""UPDATE commerce.purchase_orders
+                SET status='FULFILLED',fulfilled_at=now() WHERE id=:id"""),
+                dict(id=order),
+            )
+            allocation = issue_purchased_credits(conn, org, order)
+            assert issue_purchased_credits(conn, org, order) == allocation
+            with pytest.raises(LedgerConflict):
+                issue_purchased_credits(conn, other, order)
+
+            def test_session():
+                conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
+                        yield session
+                finally:
+                    conn.execute(text("RESET ROLE"))
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}/credits"
+            with TestClient(app) as client:
+                reply = client.get(prefix + "/allocations?limit=1")
+                assert reply.status_code == 200, reply.text
+                validate_schema("AllocationPage", reply.json())
+                assert reply.headers["Cache-Control"] == "no-store"
+                assert reply.json()["items"][0]["id"] == str(allocation)
+                assert reply.json()["items"][0]["available_units"] == 1250
+                assert reply.json()["items"][0]["expires_at"] is None
+                assert reply.json()["next_cursor"] is None
+                history = client.get(prefix + "/history")
+                assert history.status_code == 200, history.text
+                validate_schema("CreditMovementPage", history.json())
+                assert [(x["kind"], x["units"]) for x in history.json()["items"]] == [
+                    ("PURCHASE", 1250)
+                ]
+                assert client.get(prefix + "/history?cursor=bad").status_code == 422
+                assert client.get(prefix + "/history?limit=101").status_code == 422
+                assert (
+                    client.get(
+                        prefix + f"/history?cursor={history.json()['items'][0]['id']}"
+                    ).json()["items"]
+                    == []
+                )
+                assert client.get(prefix + "/balance").json()["paid_available_units"] == 1250
+                app.dependency_overrides[require_principal] = lambda: Principal(other_user)
+                assert client.get(prefix + "/allocations").status_code == 404
+                assert client.get(prefix + "/history").status_code == 404
+        finally:
+            tx.rollback()

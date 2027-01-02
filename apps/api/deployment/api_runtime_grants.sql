@@ -52,10 +52,12 @@ GRANT SELECT (model_version_id,workflow_id) ON catalog.model_resource_profiles T
 GRANT SELECT (id,org_id,quote_id,requester_id,status,revision,accepted_at,terminal_at,settled_units)
     ON jobs.generation_jobs TO axora_api_runtime;
 GRANT SELECT (id,org_id) ON commerce.credit_wallets TO axora_api_runtime;
-GRANT SELECT (id,org_id,wallet_id,original_kind,funding_class,expires_at)
+GRANT SELECT (id,org_id,wallet_id,kind,original_kind,funding_class,expires_at,issued_at)
     ON commerce.credit_allocations TO axora_api_runtime;
 GRANT SELECT (org_id,allocation_id,available_units,reserved_units,frozen_units)
     ON commerce.credit_balances TO axora_api_runtime;
+GRANT SELECT (id,org_id,allocation_id,kind,units,job_id,occurred_at)
+    ON commerce.credit_ledger_entries TO axora_api_runtime;
 GRANT SELECT (org_id,job_id,status,reserved_units) ON commerce.credit_reservations TO axora_api_runtime;
 GRANT SELECT (id,org_id,job_id,attempt_no,status,stage) ON jobs.generation_attempts TO axora_api_runtime;
 GRANT SELECT (org_id,attempt_id,stage,sequence,progress) ON jobs.job_progress_events TO axora_api_runtime;
