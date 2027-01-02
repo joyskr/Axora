@@ -83,11 +83,15 @@ def test_locked_catalog_checkout_capture(database):
             assert create() == order
             with pytest.raises(LedgerConflict, match="idempotency"):
                 create(selection=uuid7())
-            row = conn.execute(
-                text("""SELECT amount_minor,currency,snapshot FROM commerce.purchase_orders
+            row = (
+                conn.execute(
+                    text("""SELECT amount_minor,currency,snapshot FROM commerce.purchase_orders
                 WHERE id=:order"""),
-                dict(order=order),
-            ).mappings().one()
+                    dict(order=order),
+                )
+                .mappings()
+                .one()
+            )
             assert row["amount_minor"] == 110
             assert row["snapshot"]["credit_units"] == 1250
             assert row["snapshot"]["tax_rule_id"] == str(tax.rule_id)
