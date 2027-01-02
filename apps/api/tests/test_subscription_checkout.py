@@ -155,10 +155,13 @@ def test_owner_renewal_and_upgrade_checkout(database):
                 WHERE id=:id"""),
                 dict(id=order),
             ).one() == (boundary, end, 110)
-            assert conn.execute(
-                text("SELECT ends_at FROM commerce.subscription_periods WHERE id=:id"),
-                dict(id=period),
-            ).scalar_one() == boundary
+            assert (
+                conn.execute(
+                    text("SELECT ends_at FROM commerce.subscription_periods WHERE id=:id"),
+                    dict(id=period),
+                ).scalar_one()
+                == boundary
+            )
             quote = quote_change(conn, org, high, hp, "UPGRADE")
             qid = UUID(quote["id"])
             assessed = replace(tax, net_minor=quote["amount_minor"])
@@ -192,11 +195,14 @@ def test_owner_renewal_and_upgrade_checkout(database):
             assert current["plan_version_id"] == high
             assert current["period_id"] == order
             assert not current["auto_renew"]
-            assert conn.execute(
-                text("""SELECT sum(granted_units) FROM commerce.credit_allocations
+            assert (
+                conn.execute(
+                    text("""SELECT sum(granted_units) FROM commerce.credit_allocations
                 WHERE org_id=:org"""),
-                dict(org=org),
-            ).scalar_one() == 1000 + quote["extra_credit_units"]
+                    dict(org=org),
+                ).scalar_one()
+                == 1000 + quote["extra_credit_units"]
+            )
         finally:
             tx.rollback()
 
@@ -222,10 +228,13 @@ def test_renewal_cancellation_and_early_checkout(database):
                 == "RECONCILIATION_REQUIRED"
             )
             assert _latest(conn, org)["period_id"] == period
-            assert conn.execute(
-                text("SELECT count(*) FROM commerce.credit_allocations WHERE org_id=:org"),
-                dict(org=org),
-            ).scalar_one() == 0
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM commerce.credit_allocations WHERE org_id=:org"),
+                    dict(org=org),
+                ).scalar_one()
+                == 0
+            )
         finally:
             tx.rollback()
 
