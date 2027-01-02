@@ -2879,8 +2879,10 @@ def test_phase7_verified_purchase_and_credit_pages(database):
                 text("""INSERT INTO commerce.purchase_orders
                 (id,org_id,billing_account_id,kind,status,amount_minor,currency,snapshot,
                  expires_at) VALUES (:id,:org,:billing,'CUSTOM_CREDITS','PENDING',100,'INR',
-                 '{"credit_units":1250}',now()+interval '1 hour')"""),
-                dict(id=order, org=org, billing=billing),
+                 CAST(:snapshot AS jsonb),now()+interval '1 hour')"""),
+                dict(
+                    id=order, org=org, billing=billing, snapshot=json.dumps({"credit_units": 1250})
+                ),
             )
             with pytest.raises(LedgerConflict):
                 issue_purchased_credits(conn, org, order)
