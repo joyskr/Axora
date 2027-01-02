@@ -17,7 +17,9 @@ from .cycles import anchored_boundary
 from .ledger import LedgerConflict, _journal, _now, _revision, _wallet
 
 
-def _verified_order(conn: Connection, org: UUID, order: UUID) -> RowMapping:
+def _verified_order(
+    conn: Connection, org: UUID, order: UUID, *, renewal: bool | None = False
+) -> RowMapping:
     row = (
         conn.execute(
             text("""
@@ -33,16 +35,21 @@ def _verified_order(conn: Connection, org: UUID, order: UUID) -> RowMapping:
           AND a.id=p.attempt_id AND a.provider_id=p.provider_id
         JOIN commerce.billing_accounts b ON b.org_id=o.org_id AND b.id=o.billing_account_id
         WHERE o.org_id=:org AND o.id=:order AND o.status='FULFILLED'
-          AND o.kind='SUBSCRIPTION' AND o.amount_minor>0 AND a.status='SUCCEEDED'
+          AND (CAST(:kind AS text) IS NULL AND o.kind IN ('SUBSCRIPTION','RENEWAL')
+               OR o.kind=CAST(:kind AS text)) AND o.amount_minor>0 AND a.status='SUCCEEDED'
         FOR UPDATE OF o
         """),
-            dict(org=org, order=order),
+            dict(
+                org=org,
+                order=order,
+                kind=None if renewal is None else "RENEWAL" if renewal else "SUBSCRIPTION",
+            ),
         )
         .mappings()
         .one_or_none()
     )
     if row is None or not isinstance(row["snapshot"], dict):
-        raise LedgerConflict("Verified initial subscription fulfillment required")
+        raise LedgerConflict("Verified subscription fulfillment required")
     return row
 
 
@@ -194,7 +201,7 @@ def issue_current_subscription_cycle(conn: Connection, org: UUID, period: UUID) 
         raise LedgerConflict("Caller must own a transaction")
     with conn.begin_nested():
         wallet = _wallet(conn, org)
-        verified = _verified_order(conn, org, period)
+        verified = _verified_order(conn, org, period, renewal=None)
         now = _now(conn)
         row = (
             conn.execute(

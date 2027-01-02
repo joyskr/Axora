@@ -3191,3 +3191,257 @@ def test_phase7_paid_activation_and_versioned_catalogs(database):
                 )
         finally:
             tx.rollback()
+
+
+def test_phase7_renewal_scheduled_changes_and_expiry(database):
+    from datetime import timedelta
+    from uuid import UUID
+
+    from axora_api.commerce.cycles import anchored_boundary
+    from axora_api.commerce.ledger import LedgerConflict
+    from axora_api.commerce.subscription_lifecycle import (
+        confirm_scheduled_change,
+        expire_paid_subscription,
+        quote_change,
+        renew_paid_period,
+        schedule_cancel,
+    )
+    from axora_api.commerce.subscription_service import issue_current_subscription_cycle
+
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            now = conn.execute(text("SELECT clock_timestamp()")).scalar_one()
+            anchor = now - timedelta(days=35)
+            boundary = anchored_boundary(anchor, "MONTHLY", 1)
+            end = anchored_boundary(anchor, "MONTHLY", 2)
+            assert boundary < now < end
+            entitlements = {
+                "model_version_ids": [],
+                "generator_types": ["TEXT_TO_IMAGE"],
+                "max_concurrent_jobs": 1,
+                "max_paid_outputs": 2,
+                "storage_quota_bytes": 10000,
+                "media_retention_seconds": 86400,
+                "queue_weight": 1,
+                "max_resolution_pixels": 1000000,
+                "max_video_duration_ms": 1000,
+            }
+            paid, lower, higher = uuid7(), uuid7(), uuid7()
+            for plan in (paid, lower, higher):
+                conn.execute(
+                    text("""INSERT INTO commerce.subscription_plans(id,code,name)
+                    VALUES (:id,:code,'Lifecycle fixture')"""),
+                    dict(id=plan, code=str(plan)),
+                )
+
+            def version_for(plan, number, amount, units, quota, effective):
+                version, price = uuid7(), uuid7()
+                e = {**entitlements, "storage_quota_bytes": quota}
+                conn.execute(
+                    text("""INSERT INTO commerce.plan_versions
+                    (id,plan_id,version,display_name,entitlements,allocation_frequency,
+                     allocation_units)
+                    VALUES (:id,:plan,:n,'Lifecycle',CAST(:e AS jsonb),'MONTHLY',:units)"""),
+                    dict(id=version, plan=plan, n=number, e=json.dumps(e), units=units),
+                )
+                conn.execute(
+                    text("""INSERT INTO commerce.plan_prices
+                    (id,plan_version_id,region,currency,billing_interval,amount_minor,tax_inclusive)
+                    VALUES (:id,:v,'IN','INR','MONTHLY',:amount,true)"""),
+                    dict(id=price, v=version, amount=amount),
+                )
+                conn.execute(
+                    text("""UPDATE commerce.plan_versions SET status='PUBLISHED',
+                    published_at=:at,effective_at=:at WHERE id=:id"""),
+                    dict(id=version, at=effective),
+                )
+                return version, price
+
+            v1, p1 = version_for(paid, 1, 100, 1000, 10000, anchor)
+            v2, p2 = version_for(paid, 2, 200, 2000, 10000, boundary)
+            low, low_price = version_for(lower, 1, 50, 500, 1000, anchor)
+            high, high_price = version_for(higher, 1, 400, 4000, 15000, anchor)
+
+            def historical_subscription(org):
+                billing, sub, period = uuid7(), uuid7(), uuid7()
+                conn.execute(
+                    text("""INSERT INTO commerce.billing_accounts(id,org_id,region,currency)
+                    VALUES (:id,:org,'IN','INR')"""),
+                    dict(id=billing, org=org),
+                )
+                conn.execute(
+                    text("""INSERT INTO assets.storage_usage
+                    (org_id,used_bytes,reserved_bytes,quota_bytes)
+                    VALUES (:org,5000,0,10000)"""),
+                    dict(org=org),
+                )
+                conn.execute(
+                    text("""INSERT INTO commerce.subscriptions
+                    (id,org_id,billing_account_id,status,auto_renew,billing_anchor)
+                    VALUES (:id,:org,:billing,'ACTIVE',true,:anchor)"""),
+                    dict(id=sub, org=org, billing=billing, anchor=anchor),
+                )
+                conn.execute(
+                    text("""INSERT INTO commerce.subscription_periods
+                    (id,org_id,subscription_id,plan_version_id,price_id,starts_at,ends_at,
+                     billing_interval,charge_minor,currency,entitlement_snapshot)
+                    VALUES (:id,:org,:sub,:v,:p,:start,:end,'MONTHLY',100,'INR',
+                            CAST(:e AS jsonb))"""),
+                    dict(
+                        id=period,
+                        org=org,
+                        sub=sub,
+                        v=v1,
+                        p=p1,
+                        start=anchor,
+                        end=boundary,
+                        e=json.dumps(entitlements),
+                    ),
+                )
+                return billing, sub, period
+
+            org, _, _ = _ledger_fixture(conn, [])
+            billing, sub, period = historical_subscription(org)
+            provider, order, attempt, payment = [uuid7() for _ in range(4)]
+            conn.execute(
+                text("""INSERT INTO commerce.payment_providers(id,code,enabled)
+                VALUES (:id,:code,false)"""),
+                dict(id=provider, code=str(provider)),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.purchase_orders
+                (id,org_id,billing_account_id,kind,status,amount_minor,currency,snapshot,expires_at)
+                VALUES (:id,:org,:billing,'RENEWAL','PENDING',200,'INR',CAST(:snapshot AS jsonb),
+                        now()+interval '1 hour')"""),
+                dict(
+                    id=order,
+                    org=org,
+                    billing=billing,
+                    snapshot=json.dumps(
+                        {
+                            "prior_period_id": str(period),
+                            "plan_version_id": str(v2),
+                            "price_id": str(p2),
+                        }
+                    ),
+                ),
+            )
+            with pytest.raises(LedgerConflict):
+                renew_paid_period(conn, org, order)
+            conn.execute(
+                text("""INSERT INTO commerce.payment_attempts
+                (id,org_id,order_id,provider_id,status)
+                VALUES (:id,:org,:order,:provider,'SUCCEEDED')"""),
+                dict(id=attempt, org=org, order=order, provider=provider),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.payment_transactions
+                (id,org_id,order_id,attempt_id,provider_id,provider_transaction_ref,
+                 amount_minor,currency,verified_at)
+                VALUES (:id,:org,:order,:attempt,:provider,:ref,200,'INR',now())"""),
+                dict(
+                    id=payment,
+                    org=org,
+                    order=order,
+                    attempt=attempt,
+                    provider=provider,
+                    ref=str(payment),
+                ),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.order_fulfillments
+                (org_id,order_id,payment_id,fulfilled_at,amount_minor,currency)
+                VALUES (:org,:order,:payment,now(),200,'INR')"""),
+                dict(org=org, order=order, payment=payment),
+            )
+            conn.execute(
+                text("""UPDATE commerce.purchase_orders SET status='FULFILLED',
+                fulfilled_at=now() WHERE id=:id"""),
+                dict(id=order),
+            )
+            assert renew_paid_period(conn, org, order) == sub
+            assert renew_paid_period(conn, org, order) == sub
+            assert conn.execute(
+                text("""SELECT starts_at,ends_at,charge_minor,plan_version_id
+                FROM commerce.subscription_periods WHERE id=:id"""),
+                dict(id=order),
+            ).one() == (boundary, end, 200, v2)
+            allocation = issue_current_subscription_cycle(conn, org, order)
+            assert allocation == issue_current_subscription_cycle(conn, org, order)
+            assert (
+                conn.execute(
+                    text("""SELECT granted_units FROM commerce.credit_allocations
+                WHERE id=:id"""),
+                    dict(id=allocation),
+                ).scalar_one()
+                == 2000
+            )
+            quote = quote_change(conn, org, low, low_price, "DOWNGRADE")
+            qid = UUID(str(quote["id"]))
+            assert quote["storage_eligible"] is False and quote["excess_bytes"] == 4000
+            with pytest.raises(LedgerConflict, match="STORAGE_QUOTA_EXCEEDED"):
+                confirm_scheduled_change(conn, org, qid)
+            conn.execute(
+                text("UPDATE assets.storage_usage SET used_bytes=500 WHERE org_id=:org"),
+                dict(org=org),
+            )
+            assert confirm_scheduled_change(conn, org, qid) == qid
+            assert confirm_scheduled_change(conn, org, qid) == qid
+            upgrade = quote_change(conn, org, high, high_price, "UPGRADE")
+            assert 0 < int(upgrade["amount_minor"]) <= 200
+            assert 0 < int(upgrade["extra_credit_units"]) <= 2000
+            conn.execute(
+                text("UPDATE assets.storage_usage SET used_bytes=20000 WHERE org_id=:org"),
+                dict(org=org),
+            )
+            cancel = schedule_cancel(conn, org)
+            assert schedule_cancel(conn, org) == cancel
+            assert not expire_paid_subscription(conn, org)
+            assert (
+                conn.execute(
+                    text("SELECT status FROM commerce.subscription_changes WHERE id=:id"),
+                    dict(id=qid),
+                ).scalar_one()
+                == "CANCELLED"
+            )
+            assert (
+                conn.execute(
+                    text("SELECT auto_renew FROM commerce.subscriptions WHERE id=:id"), dict(id=sub)
+                ).scalar_one()
+                is False
+            )
+
+            ended, lots, _ = _ledger_fixture(
+                conn, [("PURCHASED", 800, 0), ("SUBSCRIPTION", 500, -5)]
+            )
+            _, old_sub, _ = historical_subscription(ended)
+            schedule_cancel(conn, ended)
+            assert expire_paid_subscription(conn, ended)
+            assert not expire_paid_subscription(conn, ended)
+            assert (
+                conn.execute(
+                    text("SELECT status FROM commerce.subscriptions WHERE id=:id"), dict(id=old_sub)
+                ).scalar_one()
+                == "CANCELLED"
+            )
+            assert conn.execute(
+                text("""SELECT available_units,expired_units FROM commerce.credit_balances
+                WHERE allocation_id=:id"""),
+                dict(id=lots[0]),
+            ).one() == (800, 0)
+            assert conn.execute(
+                text("""SELECT available_units,expired_units FROM commerce.credit_balances
+                WHERE allocation_id=:id"""),
+                dict(id=lots[1]),
+            ).one() == (0, 500)
+            assert (
+                conn.execute(
+                    text("SELECT used_bytes FROM assets.storage_usage WHERE org_id=:org"),
+                    dict(org=ended),
+                ).scalar_one()
+                == 5000
+            )
+        finally:
+            tx.rollback()
