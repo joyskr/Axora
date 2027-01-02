@@ -102,12 +102,18 @@ def test_trial_concurrent_budget_and_verified_cost(database):
         with pytest.raises(LedgerConflict, match="Invalid trial transition"):
             advance_trial(conn, org, user, reservation, "RELEASE")
         evidence = str(uuid7())
-        assert advance_trial(
-            conn, org, user, reservation, "SETTLE", actual_minor=11, evidence_ref=evidence
-        ) == "SETTLED"
-        assert advance_trial(
-            conn, org, user, reservation, "SETTLE", actual_minor=11, evidence_ref=evidence
-        ) == "SETTLED"
+        assert (
+            advance_trial(
+                conn, org, user, reservation, "SETTLE", actual_minor=11, evidence_ref=evidence
+            )
+            == "SETTLED"
+        )
+        assert (
+            advance_trial(
+                conn, org, user, reservation, "SETTLE", actual_minor=11, evidence_ref=evidence
+            )
+            == "SETTLED"
+        )
         with pytest.raises(LedgerConflict, match="Conflicting trial settlement"):
             advance_trial(
                 conn, org, user, reservation, "SETTLE", actual_minor=10, evidence_ref=evidence

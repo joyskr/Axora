@@ -162,8 +162,14 @@ def reserve_trial(
                 VALUES (:id,:user,:org,:key,:month,:model,:cost,'RESERVED',:now)
             """),
             dict(
-                id=reservation, user=user, org=org, key=key, month=month,
-                model=model, cost=evidence.reserved_cost_minor, now=now,
+                id=reservation,
+                user=user,
+                org=org,
+                key=key,
+                month=month,
+                model=model,
+                cost=evidence.reserved_cost_minor,
+                now=now,
             ),
         )
         conn.execute(
@@ -197,8 +203,10 @@ def advance_trial(
         raise LedgerConflict("Unknown trial action")
     if action == "SETTLE":
         if (
-            type(actual_minor) is not int or not 0 <= actual_minor <= 2**63 - 1
-            or not evidence_ref or len(evidence_ref) > 512
+            type(actual_minor) is not int
+            or not 0 <= actual_minor <= 2**63 - 1
+            or not evidence_ref
+            or len(evidence_ref) > 512
         ):
             raise LedgerConflict("Verified cost evidence required")
     elif actual_minor is not None or evidence_ref is not None:
@@ -270,7 +278,8 @@ def advance_trial(
                     WHERE month_start=:month
                 """),
                 dict(
-                    reserved=row["reserved_minor"], actual=actual_minor or 0,
+                    reserved=row["reserved_minor"],
+                    actual=actual_minor or 0,
                     month=row["month_start"],
                 ),
             )

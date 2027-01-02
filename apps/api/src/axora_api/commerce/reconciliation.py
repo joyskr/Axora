@@ -642,8 +642,10 @@ def process_refund_webhook(
         failed = e.outcome == "FAILED_NO_SETTLEMENT"
         terminal = "FAILED" if failed else "COMPLETED"
         event_type = "REFUND_FAILED_NO_SETTLEMENT" if failed else "REFUND_VERIFIED"
-        kind = "REFUND_FAILED_NO_SETTLEMENT" if failed else (
-            "FULL_FUNDED_REFUND" if funded else "FULL_UNFUNDED_REFUND"
+        kind = (
+            "REFUND_FAILED_NO_SETTLEMENT"
+            if failed
+            else ("FULL_FUNDED_REFUND" if funded else "FULL_UNFUNDED_REFUND")
         )
         resolution = {
             "kind": kind,
@@ -673,7 +675,9 @@ def process_refund_webhook(
         if duplicate is not None:
             raise LedgerConflict("Conflicting provider refund reference")
         event_params = dict(
-            provider=e.provider_id, event=e.event_id, digest=hashlib.sha256(payload).hexdigest(),
+            provider=e.provider_id,
+            event=e.event_id,
+            digest=hashlib.sha256(payload).hexdigest(),
             event_type=event_type,
         )
         conn.execute(
@@ -696,10 +700,7 @@ def process_refund_webhook(
             .mappings()
             .one()
         )
-        if (
-            event["payload_hash"] != event_params["digest"]
-            or event["event_type"] != event_type
-        ):
+        if event["payload_hash"] != event_params["digest"] or event["event_type"] != event_type:
             raise LedgerConflict("Conflicting verified refund event")
         if bound["status"] in ("COMPLETED", "FAILED"):
             stored = row["details"].get("resolution" if funded or not failed else "last_failure")
@@ -737,8 +738,7 @@ def process_refund_webhook(
                         SET details=details||CAST(:details AS jsonb)
                         WHERE org_id=:org AND id=:case
                     """),
-                    dict(org=e.org_id, case=case,
-                         details=json.dumps({"last_failure": resolution})),
+                    dict(org=e.org_id, case=case, details=json.dumps({"last_failure": resolution})),
                 )
             else:
                 _resolve(conn, e.org_id, row, resolution)
