@@ -3,13 +3,14 @@
 
 **Company:** Riaxel (Placeholder)  
 **Product:** Axora AI Studio (Placeholder)  
-**Version:** 1.6  
-**Date:** 1 January 2027  
-**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy + D-103 multilingual prompt assistance  
+**Version:** 1.8  
+**Date:** 2 January 2027  
+**Phase:** Phase 0 baseline + Phase 2 policy amendments + D-101 learning extension + D-102 launch strategy + D-103 multilingual prompt assistance + D-104 registration + D-105 launch incentives  
 **Status:** PRD v1.0 approved 29 December 2026; D-083 and revised D-086 amendments approved 30 December 2026; v1.3 consolidates Phase 2 policies and received consolidated owner approval 30 December 2026  
 **D-101 amendment:** Owner authorized 2027-01-01; optional consent-based preference architecture, no training or live collection yet.  
 **D-102 amendment:** Owner approved 2027-01-01; API-first commercial launch, progressive hybrid infrastructure.  
 **D-103 amendment:** Owner approved MVP multilingual prompt assistance and additive contract on 2027-01-01; runtime activation deferred.  
+**D-104 amendment:** Owner approved verification-first signup and additive API v1.3.0 on 2027-01-01; public implementation pending.  
 **Initial Market:** India  
 **Long-term Market:** International  
 **Repository:** joyskr/Axora  
@@ -1844,6 +1845,9 @@ Actual API-first launch may be image-only or include validated video capabilitie
 
 ### Phase 6 — Authentication and Authorization
 
+D-104: registration uses `POST /api/v1/auth/registration-requests`, a generic 202 acknowledgement (including existing email), then existing email verification/resend and separate sign-in. No session or raw token before verified email; MFA remains applicable. Legacy registration contract remains frozen and inactive. Require trusted Origin, abuse limits, safe delivery and validation before exposure. [Decision](docs/decisions/D-104-verification-first-registration.md).
+
+- [x] D-104 registration decision and versioned API design approved
 - [ ] Registration and login
 - [ ] Token management
 - [ ] Account recovery
@@ -2090,6 +2094,7 @@ Historical decision identifiers are preserved. Gaps in numbering are intentional
 | D-101 | [Consent-based human preference collection and AI learning architecture](docs/decisions/D-101-consent-based-preference-learning.md); additive API v1.1.0 |
 | D-102 | [API-first commercial launch + progressive hybrid infrastructure](docs/decisions/D-102-api-first-progressive-hybrid.md); provider-neutral launch, no GPU purchase/rental required, technical extension pending review |
 | D-103 | [Multilingual AI Prompt Assistant](docs/decisions/D-103-multilingual-prompt-assistant.md); WRK-10, additive API v1.2.0 |
+| D-104 | [Verification-first Registration](docs/decisions/D-104-verification-first-registration.md); additive API v1.3.0 |
 
 Full Phase 2 design decisions: [D-057–D-090](docs/decisions/PHASE-2.md).
 
@@ -2206,14 +2211,18 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 **Consolidated v1.0 baseline:** Approved by project owner, 29 December 2026; retained in Git history
 
-**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained. v1.4 adds D-101 consent-based preference architecture and additive API v1.1.0. v1.5 adds D-102 API-first launch and progressive hybrid execution. v1.6 adds D-103 WRK-10 (38 total features); generation credit and payment policies unchanged.
+**Revision history:** v1.1 approved D-083 refund policy and related consistency references (including account deletion). v1.2 approves revised D-086, replacing two self-service deletion modes with a single 30-day deactivation/recovery period followed by automatic irreversible cleanup. v1.3 consolidates individually approved renewal, billing, funding, cancellation, bulk/partial-output and storage transition policies. No new MVP feature count; system-failure restoration and chargeback protections retained. v1.4 adds D-101 consent-based preference architecture and additive API v1.1.0. v1.5 adds D-102 API-first launch and progressive hybrid execution. v1.6 adds D-103 WRK-10 (38 total features); generation credit and payment policies unchanged. v1.7 adds D-104 verification-first registration (38 features unchanged).
 
 **Repository status:** Phases 0–2 approved design baselines; closure evidence and integration tracked in PHASES.md and the promotion PRs.
 
-**Current phase:** Phase 5 foundation closure owner-approved, effective upon successful integration; Phase 6 auth/RBAC next, not started. D-102/D-103 technical implementation, provider selection and cost authorization remain gated.
+**Current phase:** Phase 5 foundation closed; Phase 6 auth/RBAC in progress; D-104 approved, public auth implementation pending. D-102/D-103 technical implementation, provider selection and cost authorization remain gated.
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 
 ---
 
 **END OF DOCUMENT**
+
+## D-105 launch policy
+
+[D-105](docs/decisions/D-105-controlled-trial-coupons-referrals.md) governs launch configuration for D-027/D-028. Each verified new user can activate one low-cost image generation within a 24-hour trial window, subject to the monthly trial API budget. Coupons discount purchases. The first successful qualifying referral payment grants both parties segregated promotional credits. Monetary settings follow API benchmarking.

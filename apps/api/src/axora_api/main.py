@@ -11,13 +11,25 @@ from .config import Settings
 from .db import EXPECTED_REVISION, build_engine
 from .errors import install_errors
 from .generation.history import router as history_router
+from .identity.browser_sessions import BrowserSessions
 from .identity.organizations import router
+from .identity.rbac import RbacService
+from .identity.rbac_routes import router as rbac_router
+from .identity.registration import RegistrationService
+from .identity.registration_routes import router as registration_router
+from .identity.session_routes import router as session_router
 from .media.routes import router as media_router
 from .projects.routes import router as project_router
 from .workspace.routes import router as workspace_router
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    registration: RegistrationService | None = None,
+    browser_sessions: BrowserSessions | None = None,
+    rbac: RbacService | None = None,
+) -> FastAPI:
     config = settings if settings is not None else Settings()  # type: ignore[call-arg]
     engine = build_engine(config)
 
@@ -38,8 +50,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.engine = engine
+    app.state.registration = registration
+    app.state.browser_sessions = browser_sessions
+    app.state.rbac = rbac
     install_errors(app)
     app.include_router(router)
+    app.include_router(registration_router)
+    app.include_router(session_router)
+    app.include_router(rbac_router)
     app.include_router(project_router)
     app.include_router(media_router)
     app.include_router(workspace_router)

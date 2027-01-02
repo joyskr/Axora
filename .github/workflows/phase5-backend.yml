@@ -4,6 +4,7 @@ on:
     branches: ['feature/**', develop, main]
     paths:
       - 'apps/api/**'
+      - 'apps/web/**'
       - 'docs/database/schema.sql'
       - 'contracts/**'
       - '.github/workflows/phase5-backend.yml'
@@ -11,6 +12,7 @@ on:
     branches: [develop, main]
     paths:
       - 'apps/api/**'
+      - 'apps/web/**'
       - 'docs/database/schema.sql'
       - 'contracts/**'
       - '.github/workflows/phase5-backend.yml'
@@ -19,7 +21,7 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17
@@ -53,7 +55,29 @@ jobs:
           uv run --locked ruff check src tests migrations
           uv run --locked ruff format --check src tests migrations
           uv run --locked mypy
-          uv run --locked pytest -v
+          uv run --locked pytest -v --ignore=tests/test_browser_auth.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build explicit live authentication test frontend
+        working-directory: apps/web
+        env:
+          VITE_AXORA_AUTH_MODE: live
+          VITE_AXORA_TERMS_VERSION: test-v1
+        run: |
+          npm ci
+          VITE_AXORA_AUTH_MODE=mock VITE_AXORA_TERMS_VERSION= npm run check
+          npm run build
+          npm pack axe-core@4.14.1 --pack-destination "$RUNNER_TEMP" --silent
+          tar -xzf "$RUNNER_TEMP/axe-core-4.14.1.tgz" -C "$RUNNER_TEMP" package/axe.min.js
+      - name: Install Chromium for HTTPS browser integration
+        run: uv run --with playwright==1.62.0 playwright install --with-deps chromium
+      - name: Real browser authentication with disposable PostgreSQL
+        env:
+          AXORA_BROWSER_AUTH: '1'
+          AXORA_BROWSER_DIST: ${{ github.workspace }}/apps/web/dist
+          AXE_CORE_PATH: ${{ runner.temp }}/package/axe.min.js
+        run: uv run --with playwright==1.62.0 pytest -v -s tests/test_browser_auth.py
   local-compose-restore:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

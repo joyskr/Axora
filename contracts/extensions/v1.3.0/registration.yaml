@@ -1,0 +1,73 @@
+version: 1.3.0
+paths:
+  /api/v1/auth/registration-requests:
+    post:
+      operationId: createRegistrationRequest
+      summary: Request verification-first account registration
+      description: >-
+        Accept the existing Registration input. Validate trusted same-origin HTTPS
+        Origin, current terms, input, rate/concurrency limits and signup availability.
+        Atomically create a pending-verification personal account and challenge for
+        an eligible new email. Existing or otherwise ineligible email receives the
+        same generic accepted response without changing its account or issuing a
+        new challenge. Email delivery uses the approved server-side adapter; accepted
+        does not promise delivery or disclose account existence. No access/refresh/CSRF
+        cookies, raw verification token, user or organization ID. Verify via existing
+        verify-email and resend-verification operations, then sign in via existing
+        login; staff or configured MFA remain subject to their existing requirements.
+        The frozen /api/v1/auth/register route remains unchanged and inactive until
+        separately reviewed. No cache. No real activation until operational gates pass.
+      tags: [auth]
+      security: []
+      x-access-scope: none
+      parameters:
+      - name: Origin
+        in: header
+        required: true
+        description: Exact configured trusted browser Origin; reject null, missing, wildcard, or mismatched origins.
+        schema:
+          type: string
+          maxLength: 512
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+      responses:
+        '202':
+          description: Generic acknowledgement; no assertion of account existence or email delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationRequestAccepted'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+schemas:
+  RegistrationRequestAccepted:
+    type: object
+    additionalProperties: false
+    properties:
+      verification_required:
+        type: boolean
+        const: true
+    required: [verification_required]
+    description: >-
+      Generic instruction to verify email before authentication. Identical response
+      for eligible new and existing addresses; not confirmation of account creation
+      or email delivery. Clients offer check-email, resend and login actions.

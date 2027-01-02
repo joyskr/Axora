@@ -12,12 +12,12 @@ const quoteInput: Schemas['GenerationInput'] = {
 function transport(send: MockTransport['send']): MockTransport { return { mode: 'mock', send } }
 
 describe('frozen browser allowlist and contract', () => {
-  it('contains exactly 126 browser paths and no internal or webhook entry', () => {
-    expect(Object.keys(operations)).toHaveLength(126)
+  it('contains 127 baseline and D-104 browser paths and no internal or webhook entry', () => {
+    expect(Object.keys(operations)).toHaveLength(127)
     for (const [name, metadata] of Object.entries(operations)) {
       expect(metadata.path).toMatch(/^\/api\/v1\//)
       expect(metadata.path).not.toContain('/webhooks/')
-      expect(metadata.responses['401']).toBe('schema_Error')
+      if (name !== 'createRegistrationRequest') expect((metadata.responses as Record<string, string>)['401']).toBe('schema_Error')
       expect(metadata.responses['503']).toBe('schema_Error')
       expect(name).not.toBe('paymentWebhook')
     }
