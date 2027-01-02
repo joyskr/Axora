@@ -3207,6 +3207,10 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
         schedule_cancel,
     )
     from axora_api.commerce.subscription_service import issue_current_subscription_cycle
+    from axora_api.commerce.upgrade_orders import (
+        prepare_upgrade_order,
+        require_verified_upgrade_order,
+    )
 
     _, engine = database
     with engine.connect() as conn:
@@ -3228,15 +3232,15 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                 "max_resolution_pixels": 1000000,
                 "max_video_duration_ms": 1000,
             }
-            paid, lower, higher = uuid7(), uuid7(), uuid7()
-            for plan in (paid, lower, higher):
+            paid, lower, higher, annual = uuid7(), uuid7(), uuid7(), uuid7()
+            for plan in (paid, lower, higher, annual):
                 conn.execute(
                     text("""INSERT INTO commerce.subscription_plans(id,code,name)
                     VALUES (:id,:code,'Lifecycle fixture')"""),
                     dict(id=plan, code=str(plan)),
                 )
 
-            def version_for(plan, number, amount, units, quota, effective):
+            def version_for(plan, number, amount, units, quota, effective, interval="MONTHLY"):
                 version, price = uuid7(), uuid7()
                 e = {**entitlements, "storage_quota_bytes": quota}
                 conn.execute(
@@ -3249,8 +3253,8 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                 conn.execute(
                     text("""INSERT INTO commerce.plan_prices
                     (id,plan_version_id,region,currency,billing_interval,amount_minor,tax_inclusive)
-                    VALUES (:id,:v,'IN','INR','MONTHLY',:amount,true)"""),
-                    dict(id=price, v=version, amount=amount),
+                    VALUES (:id,:v,'IN','INR',:interval,:amount,true)"""),
+                    dict(id=price, v=version, amount=amount, interval=interval),
                 )
                 conn.execute(
                     text("""UPDATE commerce.plan_versions SET status='PUBLISHED',
@@ -3263,6 +3267,7 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
             v2, p2 = version_for(paid, 2, 200, 2000, 10000, boundary)
             low, low_price = version_for(lower, 1, 50, 500, 1000, anchor)
             high, high_price = version_for(higher, 1, 400, 4000, 15000, anchor)
+            year, year_price = version_for(annual, 1, 600, 500, 1000, anchor, "ANNUAL")
 
             def historical_subscription(org):
                 billing, sub, period = uuid7(), uuid7(), uuid7()
@@ -3378,6 +3383,91 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                 ).scalar_one()
                 == 2000
             )
+            # Isolated checkout binding: no provider call, entitlement or credit grant.
+            binding = conn.begin_nested()
+            try:
+                up = quote_change(conn, org, high, high_price, "UPGRADE")
+                up_quote = UUID(str(up["id"]))
+                with pytest.raises(LedgerConflict, match="Invalid or zero-charge"):
+                    prepare_upgrade_order(conn, org, up_quote, tax_minor=-1)
+                upgrade_order = prepare_upgrade_order(conn, org, up_quote, tax_minor=10)
+                assert upgrade_order == prepare_upgrade_order(conn, org, up_quote, tax_minor=10)
+                with pytest.raises(LedgerConflict, match="Conflicting upgrade order replay"):
+                    prepare_upgrade_order(conn, org, up_quote, tax_minor=11)
+                competing = UUID(str(quote_change(conn, org, high, high_price, "UPGRADE")["id"]))
+                with pytest.raises(LedgerConflict, match="Existing subscription change"):
+                    prepare_upgrade_order(conn, org, competing, tax_minor=10)
+                other, _, _ = _ledger_fixture(conn, [])
+                with pytest.raises(LedgerConflict):
+                    prepare_upgrade_order(conn, other, up_quote, tax_minor=10)
+                with pytest.raises(LedgerConflict):
+                    require_verified_upgrade_order(conn, other, upgrade_order)
+                with pytest.raises(LedgerConflict, match="Verified subscription fulfillment"):
+                    require_verified_upgrade_order(conn, org, upgrade_order)
+                assert conn.execute(
+                    text("""SELECT status,amount_minor FROM commerce.purchase_orders
+                    WHERE id=:id"""),
+                    dict(id=upgrade_order),
+                ).one() == ("PENDING", int(up["amount_minor"]) + 10)
+                u_attempt, u_payment = uuid7(), uuid7()
+                total = int(up["amount_minor"]) + 10
+                conn.execute(
+                    text("""INSERT INTO commerce.payment_attempts
+                    (id,org_id,order_id,provider_id,status)
+                    VALUES (:id,:org,:order,:provider,'SUCCEEDED')"""),
+                    dict(id=u_attempt, org=org, order=upgrade_order, provider=provider),
+                )
+                conn.execute(
+                    text("""INSERT INTO commerce.payment_transactions
+                    (id,org_id,order_id,attempt_id,provider_id,provider_transaction_ref,
+                     amount_minor,currency,verified_at)
+                    VALUES (:id,:org,:order,:attempt,:provider,:ref,:total,
+                            'INR',clock_timestamp())"""),
+                    dict(
+                        id=u_payment,
+                        org=org,
+                        order=upgrade_order,
+                        attempt=u_attempt,
+                        provider=provider,
+                        ref=str(u_payment),
+                        total=total,
+                    ),
+                )
+                conn.execute(
+                    text("""INSERT INTO commerce.order_fulfillments
+                    (org_id,order_id,payment_id,fulfilled_at,amount_minor,currency)
+                    VALUES (:org,:order,:payment,clock_timestamp(),:total,'INR')"""),
+                    dict(org=org, order=upgrade_order, payment=u_payment, total=total),
+                )
+                conn.execute(
+                    text("""UPDATE commerce.purchase_orders SET status='FULFILLED',
+                    fulfilled_at=clock_timestamp() WHERE id=:id"""),
+                    dict(id=upgrade_order),
+                )
+                assert require_verified_upgrade_order(conn, org, upgrade_order) == up_quote
+                assert require_verified_upgrade_order(conn, org, upgrade_order) == up_quote
+                assert (
+                    conn.execute(
+                        text("""SELECT count(*) FROM commerce.credit_allocations
+                    WHERE org_id=:org AND payment_id=:payment"""),
+                        dict(org=org, payment=u_payment),
+                    ).scalar_one()
+                    == 0
+                )
+                assert (
+                    conn.execute(
+                        text("""SELECT plan_version_id FROM commerce.subscription_periods
+                    WHERE id=:id"""),
+                        dict(id=order),
+                    ).scalar_one()
+                    == v2
+                )
+                schedule_cancel(conn, org)
+                with pytest.raises(LedgerConflict, match="Existing subscription change"):
+                    require_verified_upgrade_order(conn, org, upgrade_order)
+            finally:
+                binding.rollback()
+
             quote = quote_change(conn, org, low, low_price, "DOWNGRADE")
             qid = UUID(str(quote["id"]))
             assert quote["storage_eligible"] is False and quote["excess_bytes"] == 4000
@@ -3411,6 +3501,116 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                     text("SELECT auto_renew FROM commerce.subscriptions WHERE id=:id"), dict(id=sub)
                 ).scalar_one()
                 is False
+            )
+
+            # A verified scheduled interval change must still recheck storage at activation.
+            changed, _, _ = _ledger_fixture(conn, [])
+            cbilling, csub, cperiod = historical_subscription(changed)
+            change, corder, cattempt, cpayment = [uuid7() for _ in range(4)]
+            conn.execute(
+                text("""
+                INSERT INTO commerce.subscription_changes
+                (id,org_id,subscription_id,target_plan_version_id,kind,status,effective_at,
+                 quote_snapshot)
+                VALUES (:id,:org,:sub,:target,'INTERVAL_CHANGE','SCHEDULED',:at,
+                        CAST(:snapshot AS jsonb))
+                """),
+                dict(
+                    id=change,
+                    org=changed,
+                    sub=csub,
+                    target=year,
+                    at=boundary,
+                    snapshot=json.dumps({"price_id": str(year_price), "lower_paid": True}),
+                ),
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.purchase_orders
+                (id,org_id,billing_account_id,kind,status,amount_minor,currency,snapshot,expires_at)
+                VALUES (:id,:org,:billing,'RENEWAL','FULFILLED',600,'INR',
+                        CAST(:snapshot AS jsonb),now()+interval '1 hour')
+                """),
+                dict(
+                    id=corder,
+                    org=changed,
+                    billing=cbilling,
+                    snapshot=json.dumps(
+                        {
+                            "prior_period_id": str(cperiod),
+                            "plan_version_id": str(year),
+                            "price_id": str(year_price),
+                        }
+                    ),
+                ),
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.payment_attempts
+                (id,org_id,order_id,provider_id,status)
+                VALUES (:id,:org,:order,:provider,'SUCCEEDED')
+                """),
+                dict(id=cattempt, org=changed, order=corder, provider=provider),
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.payment_transactions
+                (id,org_id,order_id,attempt_id,provider_id,provider_transaction_ref,amount_minor,
+                 currency,verified_at)
+                VALUES (:id,:org,:order,:attempt,:provider,:ref,600,'INR',now())
+                """),
+                dict(
+                    id=cpayment,
+                    org=changed,
+                    order=corder,
+                    attempt=cattempt,
+                    provider=provider,
+                    ref=str(cpayment),
+                ),
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.order_fulfillments
+                (org_id,order_id,payment_id,fulfilled_at,amount_minor,currency)
+                VALUES (:org,:order,:payment,now(),600,'INR')
+                """),
+                dict(org=changed, order=corder, payment=cpayment),
+            )
+            with pytest.raises(LedgerConflict, match="STORAGE_QUOTA_EXCEEDED"):
+                renew_paid_period(conn, changed, corder)
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM commerce.subscription_periods WHERE id=:id"),
+                    dict(id=corder),
+                ).scalar_one()
+                == 0
+            )
+            conn.execute(
+                text("UPDATE assets.storage_usage SET used_bytes=500 WHERE org_id=:org"),
+                dict(org=changed),
+            )
+            assert renew_paid_period(conn, changed, corder) == csub
+            assert conn.execute(
+                text("""
+                SELECT ends_at,billing_interval FROM commerce.subscription_periods WHERE id=:id
+                """),
+                dict(id=corder),
+            ).one() == (anchored_boundary(anchor, "MONTHLY", 13), "ANNUAL")
+            assert (
+                conn.execute(
+                    text("""
+                SELECT count(*) FROM commerce.allocation_cycles WHERE period_id=:id
+                """),
+                    dict(id=corder),
+                ).scalar_one()
+                == 12
+            )
+            assert (
+                conn.execute(
+                    text("SELECT status FROM commerce.subscription_changes WHERE id=:id"),
+                    dict(id=change),
+                ).scalar_one()
+                == "APPLIED"
             )
 
             ended, lots, _ = _ledger_fixture(

@@ -152,13 +152,14 @@ def quote_change(
         amount = int(target["amount_minor"])
         extra = 0
         effective = current["ends_at"]
+        cycle: RowMapping | None = None
         if kind == "UPGRADE":
             if target["allocation_frequency"] != current["allocation_frequency"]:
                 raise LedgerConflict("Incompatible upgrade allocation schedule")
             cycle = (
                 conn.execute(
                     text("""
-                SELECT starts_at,ends_at,units FROM commerce.allocation_cycles
+                SELECT id,starts_at,ends_at,units FROM commerce.allocation_cycles
                 WHERE org_id=:org AND period_id=:period AND starts_at<=:now AND ends_at>:now
                 """),
                     dict(org=org, period=current["period_id"], now=now),
@@ -187,6 +188,8 @@ def quote_change(
             effective = now
         quote = uuid7()
         expires = min(now + timedelta(minutes=5), current["ends_at"])
+        if cycle is not None:
+            expires = min(expires, cycle["ends_at"])
         snapshot = dict(
             id=str(quote),
             period_id=str(current["period_id"]),
@@ -203,6 +206,9 @@ def quote_change(
             storage_eligible=eligible,
             storage_blocking_reason="STORAGE_QUOTA_EXCEEDED" if lower and not eligible else None,
             lower_paid=lower,
+            base_plan_version_id=str(current["plan_version_id"]),
+            base_price_id=str(current["price_id"]),
+            allocation_cycle_id=str(cycle["id"]) if cycle is not None else None,
         )
         conn.execute(
             text("""
@@ -419,7 +425,7 @@ def renew_paid_period(conn: Connection, org: UUID, order: UUID) -> UUID:
     """Apply a separately authorized, verified renewal at the protected boundary."""
     _require_transaction(conn, org)
     with conn.begin_nested():
-        verified = _verified_order(conn, org, order, renewal=True)
+        verified = _verified_order(conn, org, order, kind="RENEWAL")
         snapshot = verified["snapshot"]
         try:
             prior_id = UUID(str(snapshot["prior_period_id"]))
@@ -489,11 +495,10 @@ def renew_paid_period(conn: Connection, org: UUID, order: UUID) -> UUID:
         entitlement = _entitlements(target["entitlements"])
         quota = entitlement.storage_quota_bytes
         store = _storage(conn, org)
-        if (
-            changes
-            and _snapshot(changes[0])["lower_paid"]
-            and store["used_bytes"] + store["reserved_bytes"] > quota
-        ):
+        lower_quota = quota < _entitlements(current["entitlement_snapshot"]).storage_quota_bytes
+        if (lower_quota or (changes and _snapshot(changes[0])["lower_paid"])) and store[
+            "used_bytes"
+        ] + store["reserved_bytes"] > quota:
             raise LedgerConflict("STORAGE_QUOTA_EXCEEDED")
         anchor = current["billing_anchor"].astimezone(UTC)
         start_utc = start.astimezone(UTC)

@@ -7,6 +7,7 @@ existing schema. Renewal/upgrade transitions are separate future operations.
 """
 
 import json
+from typing import Literal
 from uuid import UUID, uuid7
 
 from pydantic import ValidationError
@@ -18,7 +19,11 @@ from .ledger import LedgerConflict, _journal, _now, _revision, _wallet
 
 
 def _verified_order(
-    conn: Connection, org: UUID, order: UUID, *, renewal: bool | None = False
+    conn: Connection,
+    org: UUID,
+    order: UUID,
+    *,
+    kind: Literal["SUBSCRIPTION", "RENEWAL", "UPGRADE"] | None = "SUBSCRIPTION",
 ) -> RowMapping:
     row = (
         conn.execute(
@@ -42,7 +47,7 @@ def _verified_order(
             dict(
                 org=org,
                 order=order,
-                kind=None if renewal is None else "RENEWAL" if renewal else "SUBSCRIPTION",
+                kind=kind,
             ),
         )
         .mappings()
@@ -201,7 +206,7 @@ def issue_current_subscription_cycle(conn: Connection, org: UUID, period: UUID) 
         raise LedgerConflict("Caller must own a transaction")
     with conn.begin_nested():
         wallet = _wallet(conn, org)
-        verified = _verified_order(conn, org, period, renewal=None)
+        verified = _verified_order(conn, org, period, kind=None)
         now = _now(conn)
         row = (
             conn.execute(
