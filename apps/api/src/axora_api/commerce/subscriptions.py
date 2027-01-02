@@ -15,6 +15,7 @@ from ..errors import ApiError
 from ..identity.auth_boundary import AuthenticatedPrincipal
 from ..identity.organizations import _parse_cursor
 from ..projects.routes import _OWNER, ResourceId
+from .subscription_effective import APPLIED_UPGRADE
 
 router = APIRouter(prefix="/api/v1/organizations/{org_id}", tags=["commerce"])
 Currency = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
@@ -190,9 +191,14 @@ def get_subscription(
             session.execute(
                 text(
                     """
-            SELECT s.id,p.plan_version_id,s.status,p.ends_at AS period_end,s.auto_renew
+            SELECT s.id,CASE WHEN u.id IS NULL THEN p.plan_version_id
+                ELSE u.target_plan_version_id END AS plan_version_id,
+                s.status,p.ends_at AS period_end,s.auto_renew
             FROM commerce.subscriptions s JOIN commerce.subscription_periods p
               ON s.org_id=p.org_id AND s.id=p.subscription_id
+            """
+                    + APPLIED_UPGRADE
+                    + """
             WHERE s.org_id=:org AND s.status IN ('ACTIVE','PAST_DUE')
               AND p.starts_at<=statement_timestamp() AND p.ends_at>statement_timestamp()
               AND """

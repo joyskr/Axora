@@ -3193,13 +3193,18 @@ def test_phase7_paid_activation_and_versioned_catalogs(database):
             tx.rollback()
 
 
-def test_phase7_renewal_scheduled_changes_and_expiry(database):
+def test_phase7_renewal_scheduled_changes_and_expiry(database, monkeypatch):
     from datetime import timedelta
     from uuid import UUID
 
+    from fastapi import Response
+
+    from axora_api.catalog.routes import effective_entitlements
+    from axora_api.commerce import subscription_service
     from axora_api.commerce.cycles import anchored_boundary
     from axora_api.commerce.ledger import LedgerConflict
     from axora_api.commerce.subscription_lifecycle import (
+        _latest,
         confirm_scheduled_change,
         expire_paid_subscription,
         quote_change,
@@ -3207,7 +3212,9 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
         schedule_cancel,
     )
     from axora_api.commerce.subscription_service import issue_current_subscription_cycle
+    from axora_api.commerce.subscriptions import get_subscription
     from axora_api.commerce.upgrade_orders import (
+        activate_verified_upgrade,
         prepare_upgrade_order,
         require_verified_upgrade_order,
     )
@@ -3233,7 +3240,8 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                 "max_video_duration_ms": 1000,
             }
             paid, lower, higher, annual = uuid7(), uuid7(), uuid7(), uuid7()
-            for plan in (paid, lower, higher, annual):
+            annual_high = uuid7()
+            for plan in (paid, lower, higher, annual, annual_high):
                 conn.execute(
                     text("""INSERT INTO commerce.subscription_plans(id,code,name)
                     VALUES (:id,:code,'Lifecycle fixture')"""),
@@ -3268,6 +3276,10 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
             low, low_price = version_for(lower, 1, 50, 500, 1000, anchor)
             high, high_price = version_for(higher, 1, 400, 4000, 15000, anchor)
             year, year_price = version_for(annual, 1, 600, 500, 1000, anchor, "ANNUAL")
+
+            high_year, high_year_price = version_for(
+                annual_high, 1, 1200, 1000, 2000, anchor, "ANNUAL"
+            )
 
             def historical_subscription(org):
                 billing, sub, period = uuid7(), uuid7(), uuid7()
@@ -3383,34 +3395,9 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                 ).scalar_one()
                 == 2000
             )
-            # Isolated checkout binding: no provider call, entitlement or credit grant.
-            binding = conn.begin_nested()
-            try:
-                up = quote_change(conn, org, high, high_price, "UPGRADE")
-                up_quote = UUID(str(up["id"]))
-                with pytest.raises(LedgerConflict, match="Invalid or zero-charge"):
-                    prepare_upgrade_order(conn, org, up_quote, tax_minor=-1)
-                upgrade_order = prepare_upgrade_order(conn, org, up_quote, tax_minor=10)
-                assert upgrade_order == prepare_upgrade_order(conn, org, up_quote, tax_minor=10)
-                with pytest.raises(LedgerConflict, match="Conflicting upgrade order replay"):
-                    prepare_upgrade_order(conn, org, up_quote, tax_minor=11)
-                competing = UUID(str(quote_change(conn, org, high, high_price, "UPGRADE")["id"]))
-                with pytest.raises(LedgerConflict, match="Existing subscription change"):
-                    prepare_upgrade_order(conn, org, competing, tax_minor=10)
-                other, _, _ = _ledger_fixture(conn, [])
-                with pytest.raises(LedgerConflict):
-                    prepare_upgrade_order(conn, other, up_quote, tax_minor=10)
-                with pytest.raises(LedgerConflict):
-                    require_verified_upgrade_order(conn, other, upgrade_order)
-                with pytest.raises(LedgerConflict, match="Verified subscription fulfillment"):
-                    require_verified_upgrade_order(conn, org, upgrade_order)
-                assert conn.execute(
-                    text("""SELECT status,amount_minor FROM commerce.purchase_orders
-                    WHERE id=:id"""),
-                    dict(id=upgrade_order),
-                ).one() == ("PENDING", int(up["amount_minor"]) + 10)
+
+            def fulfill_upgrade(org, upgrade_order, total):
                 u_attempt, u_payment = uuid7(), uuid7()
-                total = int(up["amount_minor"]) + 10
                 conn.execute(
                     text("""INSERT INTO commerce.payment_attempts
                     (id,org_id,order_id,provider_id,status)
@@ -3444,6 +3431,37 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                     fulfilled_at=clock_timestamp() WHERE id=:id"""),
                     dict(id=upgrade_order),
                 )
+                return u_payment
+
+            # Isolated checkout binding: no provider call, entitlement or credit grant.
+            binding = conn.begin_nested()
+            try:
+                up = quote_change(conn, org, high, high_price, "UPGRADE")
+                up_quote = UUID(str(up["id"]))
+                with pytest.raises(LedgerConflict, match="Invalid or zero-charge"):
+                    prepare_upgrade_order(conn, org, up_quote, tax_minor=-1)
+                upgrade_order = prepare_upgrade_order(conn, org, up_quote, tax_minor=10)
+                assert upgrade_order == prepare_upgrade_order(conn, org, up_quote, tax_minor=10)
+                with pytest.raises(LedgerConflict, match="Conflicting upgrade order replay"):
+                    prepare_upgrade_order(conn, org, up_quote, tax_minor=11)
+                competing = UUID(str(quote_change(conn, org, high, high_price, "UPGRADE")["id"]))
+                with pytest.raises(LedgerConflict, match="Existing subscription change"):
+                    prepare_upgrade_order(conn, org, competing, tax_minor=10)
+                other, _, _ = _ledger_fixture(conn, [])
+                with pytest.raises(LedgerConflict):
+                    prepare_upgrade_order(conn, other, up_quote, tax_minor=10)
+                with pytest.raises(LedgerConflict):
+                    require_verified_upgrade_order(conn, other, upgrade_order)
+                with pytest.raises(LedgerConflict, match="Verified subscription fulfillment"):
+                    require_verified_upgrade_order(conn, org, upgrade_order)
+                with pytest.raises(LedgerConflict, match="Verified subscription fulfillment"):
+                    activate_verified_upgrade(conn, org, upgrade_order)
+                assert conn.execute(
+                    text("""SELECT status,amount_minor FROM commerce.purchase_orders
+                    WHERE id=:id"""),
+                    dict(id=upgrade_order),
+                ).one() == ("PENDING", int(up["amount_minor"]) + 10)
+                u_payment = fulfill_upgrade(org, upgrade_order, int(up["amount_minor"]) + 10)
                 assert require_verified_upgrade_order(conn, org, upgrade_order) == up_quote
                 assert require_verified_upgrade_order(conn, org, upgrade_order) == up_quote
                 assert (
@@ -3462,6 +3480,54 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                     ).scalar_one()
                     == v2
                 )
+                with pytest.raises(LedgerConflict):
+                    activate_verified_upgrade(conn, other, upgrade_order)
+                activation = conn.begin_nested()
+                try:
+                    assert activate_verified_upgrade(conn, org, upgrade_order) == up_quote
+                    assert activate_verified_upgrade(conn, org, upgrade_order) == up_quote
+                    assert issue_current_subscription_cycle(conn, org, order) == allocation
+                    assert _latest(conn, org)["plan_version_id"] == high
+                    assert conn.execute(
+                        text("""SELECT plan_version_id,price_id,starts_at,ends_at
+                        FROM commerce.subscription_periods WHERE id=:id"""),
+                        dict(id=order),
+                    ).one() == (v2, p2, boundary, end)
+                    assert conn.execute(
+                        text("""SELECT granted_units,expires_at,funding_class
+                        FROM commerce.credit_allocations
+                        WHERE org_id=:org AND payment_id=:payment"""),
+                        dict(org=org, payment=u_payment),
+                    ).one() == (up["extra_credit_units"], end, "PAID")
+                    assert conn.execute(
+                        text("SELECT quota_bytes FROM assets.storage_usage WHERE org_id=:org"),
+                        dict(org=org),
+                    ).scalar_one() == 15000
+                    assert conn.execute(
+                        text("""SELECT billing_anchor,auto_renew FROM commerce.subscriptions
+                        WHERE id=:id"""),
+                        dict(id=sub),
+                    ).one() == (anchor, False)
+                    actor = conn.execute(
+                        text("SELECT owner_user_id FROM iam.organizations WHERE id=:org"),
+                        dict(org=org),
+                    ).scalar_one()
+                    conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                    try:
+                        with Session(
+                            bind=conn, join_transaction_mode="create_savepoint"
+                        ) as session:
+                            assert get_subscription(
+                                str(org), Principal(actor), session, Response()
+                            ).plan_version_id == high
+                            assert (
+                                effective_entitlements(session, org, actor).storage_quota_bytes
+                                == 15000
+                            )
+                    finally:
+                        conn.execute(text("RESET ROLE"))
+                finally:
+                    activation.rollback()
                 schedule_cancel(conn, org)
                 with pytest.raises(LedgerConflict, match="Existing subscription change"):
                     require_verified_upgrade_order(conn, org, upgrade_order)
@@ -3612,6 +3678,31 @@ def test_phase7_renewal_scheduled_changes_and_expiry(database):
                 ).scalar_one()
                 == "APPLIED"
             )
+
+            # Annual upgrades preserve the base funding and grant only the active cycle.
+            base = issue_current_subscription_cycle(conn, changed, corder)
+            aq = quote_change(conn, changed, high_year, high_year_price, "UPGRADE")
+            aq_id = UUID(str(aq["id"]))
+            ao = prepare_upgrade_order(conn, changed, aq_id, tax_minor=0)
+            ap = fulfill_upgrade(changed, ao, int(aq["amount_minor"]))
+            assert activate_verified_upgrade(conn, changed, ao) == aq_id
+            assert issue_current_subscription_cycle(conn, changed, corder) == base
+            assert conn.execute(
+                text("""SELECT granted_units FROM commerce.credit_allocations
+                WHERE org_id=:org AND payment_id=:payment"""),
+                dict(org=changed, payment=ap),
+            ).scalar_one() == aq["extra_credit_units"]
+            later = anchored_boundary(anchor, "MONTHLY", 2) + timedelta(seconds=1)
+            with monkeypatch.context() as patch:
+                patch.setattr(subscription_service, "_now", lambda conn: later)
+                next_base = issue_current_subscription_cycle(conn, changed, corder)
+                assert next_base != base
+                assert issue_current_subscription_cycle(conn, changed, corder) == next_base
+            assert conn.execute(
+                text("""SELECT granted_units FROM commerce.credit_allocations
+                WHERE org_id=:org AND payment_id=:payment ORDER BY issued_at"""),
+                dict(org=changed, payment=ap),
+            ).scalars().all() == [aq["extra_credit_units"], 500]
 
             ended, lots, _ = _ledger_fixture(
                 conn, [("PURCHASED", 800, 0), ("SUBSCRIPTION", 500, -5)]

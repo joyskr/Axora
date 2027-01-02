@@ -18,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from ..commerce.subscription_effective import APPLIED_UPGRADE
 from ..db import DatabaseSession
 from ..errors import ApiError
 from ..identity.auth_boundary import AuthenticatedPrincipal
@@ -59,9 +60,13 @@ def effective_entitlements(session: Session, org: UUID, actor: UUID) -> Entitlem
         session.execute(
             text(
                 """
-        SELECT p.entitlement_snapshot
+        SELECT CASE WHEN u.id IS NULL THEN p.entitlement_snapshot
+                    ELSE u.quote_snapshot->'applied_entitlements' END
         FROM commerce.subscription_periods p JOIN commerce.subscriptions s
         ON s.org_id=p.org_id AND s.id=p.subscription_id
+        """
+                + APPLIED_UPGRADE
+                + """
         WHERE p.org_id=:org AND s.status IN ('ACTIVE','PAST_DUE')
           AND p.starts_at<=CURRENT_TIMESTAMP AND p.ends_at>CURRENT_TIMESTAMP
           AND """

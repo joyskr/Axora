@@ -15,6 +15,7 @@ from sqlalchemy import Connection, RowMapping, text
 from ..identity.provisioning import Entitlements
 from .cycles import anchored_boundary, prorate_difference
 from .ledger import LedgerConflict, _now, _wallet, expire_available
+from .subscription_effective import APPLIED_UPGRADE
 from .subscription_service import _verified_order
 
 ChangeKind = Literal["UPGRADE", "DOWNGRADE", "INTERVAL_CHANGE"]
@@ -29,20 +30,29 @@ def _require_transaction(conn: Connection, org: UUID) -> None:
 def _latest(conn: Connection, org: UUID) -> RowMapping:
     row = (
         conn.execute(
-            text("""
+            text(
+                """
         SELECT s.id AS subscription_id,s.status,s.auto_renew,s.billing_anchor,s.billing_account_id,
-               p.id AS period_id,p.plan_version_id,p.price_id,p.starts_at,p.ends_at,
+               p.id AS period_id,v.id AS plan_version_id,r.id AS price_id,p.starts_at,p.ends_at,
                p.billing_interval,
-               p.currency,p.entitlement_snapshot,v.plan_id,v.allocation_frequency,v.allocation_units,
+               p.currency,CASE WHEN u.id IS NULL THEN p.entitlement_snapshot
+                 ELSE u.quote_snapshot->'applied_entitlements' END AS entitlement_snapshot,
+               v.plan_id,v.allocation_frequency,v.allocation_units,
                r.amount_minor AS base_price,b.region
         FROM commerce.subscriptions s
         JOIN commerce.subscription_periods p ON p.org_id=s.org_id AND p.subscription_id=s.id
-        JOIN commerce.plan_versions v ON v.id=p.plan_version_id
-        JOIN commerce.plan_prices r ON r.id=p.price_id AND r.plan_version_id=v.id
+        """
+                + APPLIED_UPGRADE
+                + """
+        JOIN commerce.plan_versions v
+          ON v.id=CASE WHEN u.id IS NULL THEN p.plan_version_id ELSE u.target_plan_version_id END
+        JOIN commerce.plan_prices r ON r.plan_version_id=v.id AND r.id=
+          CASE WHEN u.id IS NULL THEN p.price_id ELSE (u.quote_snapshot->>'price_id')::uuid END
         JOIN commerce.billing_accounts b ON b.org_id=s.org_id AND b.id=s.billing_account_id
         WHERE s.org_id=:org AND s.status IN ('ACTIVE','PAST_DUE')
         ORDER BY p.ends_at DESC LIMIT 1 FOR UPDATE OF s,p
-        """),
+        """
+            ),
             dict(org=org),
         )
         .mappings()
@@ -154,7 +164,10 @@ def quote_change(
         effective = current["ends_at"]
         cycle: RowMapping | None = None
         if kind == "UPGRADE":
-            if target["allocation_frequency"] != current["allocation_frequency"]:
+            if (
+                target["allocation_frequency"] != current["allocation_frequency"]
+                or target["allocation_units"] < current["allocation_units"]
+            ):
                 raise LedgerConflict("Incompatible upgrade allocation schedule")
             cycle = (
                 conn.execute(
@@ -178,7 +191,7 @@ def quote_change(
                 money=True,
             )
             extra = prorate_difference(
-                cycle["units"],
+                current["allocation_units"],
                 target["allocation_units"],
                 cycle["starts_at"],
                 cycle["ends_at"],

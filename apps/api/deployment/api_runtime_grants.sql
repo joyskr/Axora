@@ -37,8 +37,10 @@ GRANT SELECT (id,org_id,created_by,name,settings),
       INSERT (id,org_id,created_by,name,settings), UPDATE (name,settings), DELETE
       ON assets.prompt_presets TO axora_api_runtime;
 GRANT SELECT (id,org_id,status,auto_renew) ON commerce.subscriptions TO axora_api_runtime;
-GRANT SELECT (org_id,subscription_id,starts_at,ends_at,entitlement_snapshot,plan_version_id)
+GRANT SELECT (id,org_id,subscription_id,starts_at,ends_at,entitlement_snapshot,plan_version_id)
     ON commerce.subscription_periods TO axora_api_runtime;
+GRANT SELECT (id,org_id,subscription_id,kind,status,effective_at,target_plan_version_id,quote_snapshot)
+    ON commerce.subscription_changes TO axora_api_runtime;
 GRANT SELECT (id,code,archived_at) ON commerce.subscription_plans TO axora_api_runtime;
 GRANT SELECT (id,plan_id,version,status,effective_at,allocation_units,entitlements,display_name,allocation_frequency)
     ON commerce.plan_versions TO axora_api_runtime;

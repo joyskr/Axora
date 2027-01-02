@@ -7,6 +7,7 @@ existing schema. Renewal/upgrade transitions are separate future operations.
 """
 
 import json
+from datetime import datetime
 from typing import Literal
 from uuid import UUID, uuid7
 
@@ -200,7 +201,7 @@ def activate_initial_paid_period(conn: Connection, org: UUID, order: UUID) -> UU
         return subscription
 
 
-def issue_current_subscription_cycle(conn: Connection, org: UUID, period: UUID) -> UUID | None:
+def _issue_base_cycle(conn: Connection, org: UUID, period: UUID) -> UUID | None:
     """Issue the currently funded cycle only; no advance/catch-up issuance."""
     if not conn.in_transaction():
         raise LedgerConflict("Caller must own a transaction")
@@ -312,3 +313,139 @@ def issue_current_subscription_cycle(conn: Connection, org: UUID, period: UUID) 
             dict(now=now, org=org, id=row["id"]),
         )
         return allocation
+
+
+def issue_current_subscription_cycle(conn: Connection, org: UUID, period: UUID) -> UUID | None:
+    """Issue base and upgrade-funded lots atomically, never in advance."""
+    if not conn.in_transaction():
+        raise LedgerConflict("Caller must own a transaction")
+    with conn.begin_nested():
+        base = _issue_base_cycle(conn, org, period)
+        wallet = _wallet(conn, org)
+        now = _now(conn)
+        cycle = (
+            conn.execute(
+                text("""
+                SELECT c.id,c.starts_at,c.ends_at,p.subscription_id
+                FROM commerce.allocation_cycles c JOIN commerce.subscription_periods p
+                  ON p.org_id=c.org_id AND p.id=c.period_id
+                WHERE c.org_id=:org AND c.period_id=:period
+                  AND c.starts_at<=:now AND c.ends_at>:now AND c.issued_at IS NOT NULL
+                FOR UPDATE OF c
+                """),
+                dict(org=org, period=period, now=now),
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if cycle is None:
+            raise LedgerConflict("Funded allocation cycle changed")
+        upgrades = (
+            conn.execute(
+                text("""
+                SELECT id,target_plan_version_id,quote_snapshot FROM commerce.subscription_changes
+                WHERE org_id=:org AND subscription_id=:sub AND status='APPLIED'
+                  AND kind='UPGRADE' AND quote_snapshot->>'period_id'=:period
+                ORDER BY effective_at,id
+                """),
+                dict(org=org, sub=cycle["subscription_id"], period=str(period)),
+            )
+            .mappings()
+            .all()
+        )
+        for upgrade in upgrades:
+            snapshot = upgrade["quote_snapshot"]
+            order = UUID(str(snapshot["bound_order_id"]))
+            verified = _verified_order(conn, org, order, kind="UPGRADE")
+            evidence = verified["snapshot"]
+            if (
+                evidence.get("quote_id") != str(upgrade["id"])
+                or evidence.get("period_id") != str(period)
+                or evidence.get("plan_version_id") != str(upgrade["target_plan_version_id"])
+                or evidence.get("price_id") != snapshot["price_id"]
+                or evidence.get("allocation_cycle_id") != snapshot["allocation_cycle_id"]
+                or evidence.get("extra_credit_units") != snapshot["extra_credit_units"]
+                or verified["payment_id"] != UUID(str(snapshot["applied_payment_id"]))
+                or verified["amount_minor"] != snapshot["bound_total_minor"]
+            ):
+                raise LedgerConflict("Applied upgrade payment provenance inconsistent")
+            if (
+                snapshot["allocation_cycle_id"] != str(cycle["id"])
+                and cycle["starts_at"] < datetime.fromisoformat(snapshot["applied_at"])
+            ):
+                continue
+            units = (
+                snapshot["extra_credit_units"]
+                if snapshot["allocation_cycle_id"] == str(cycle["id"])
+                else snapshot["full_increment_units"]
+            )
+            if type(units) is not int or not 0 <= units <= 2**63 - 1:
+                raise LedgerConflict("Invalid applied upgrade units")
+            if not units:
+                continue
+            key = f"subscription-upgrade:{upgrade['id']}:{cycle['id']}"
+            prior = (
+                conn.execute(
+                    text("""
+                    SELECT granted_units,expires_at,payment_id,cycle_id
+                    FROM commerce.credit_allocations WHERE org_id=:org AND source_key=:key
+                    """),
+                    dict(org=org, key=key),
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if prior is not None:
+                if (
+                    prior["granted_units"] != units
+                    or prior["expires_at"] != cycle["ends_at"]
+                    or prior["cycle_id"] != cycle["id"]
+                    or prior["payment_id"] != verified["payment_id"]
+                ):
+                    raise LedgerConflict("Upgrade grant projection inconsistent")
+                continue
+            allocation = uuid7()
+            conn.execute(
+                text("""
+                INSERT INTO commerce.credit_allocations
+                (id,org_id,wallet_id,kind,original_kind,funding_class,granted_units,
+                 issued_at,expires_at,payment_id,cycle_id,source_key)
+                VALUES (:id,:org,:wallet,'SUBSCRIPTION','SUBSCRIPTION','PAID',:units,
+                        :now,:end,:payment,:cycle,:key)
+                """),
+                dict(
+                    id=allocation,
+                    org=org,
+                    wallet=wallet,
+                    units=units,
+                    now=now,
+                    end=cycle["ends_at"],
+                    payment=verified["payment_id"],
+                    cycle=cycle["id"],
+                    key=key,
+                ),
+            )
+            conn.execute(
+                text("""
+                INSERT INTO commerce.credit_balances
+                (org_id,allocation_id,available_units,reserved_units,used_units,frozen_units,
+                 expired_units,revoked_units) VALUES (:org,:id,:units,0,0,0,0,0)
+                """),
+                dict(org=org, id=allocation, units=units),
+            )
+            _journal(
+                conn,
+                org,
+                allocation,
+                uuid7(),
+                0,
+                "GRANT",
+                "SOURCE",
+                "AVAILABLE",
+                units,
+                now,
+                "VERIFIED_SUBSCRIPTION_UPGRADE",
+                None,
+            )
+            _revision(conn, org)
+        return base
