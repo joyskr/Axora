@@ -36,12 +36,18 @@ GRANT INSERT (org_id,asset_id,saved_at), DELETE ON assets.library_assets TO axor
 GRANT SELECT (id,org_id,created_by,name,settings),
       INSERT (id,org_id,created_by,name,settings), UPDATE (name,settings), DELETE
       ON assets.prompt_presets TO axora_api_runtime;
-GRANT SELECT (id,org_id,status) ON commerce.subscriptions TO axora_api_runtime;
-GRANT SELECT (org_id,subscription_id,starts_at,ends_at,entitlement_snapshot)
+GRANT SELECT (id,org_id,status,auto_renew) ON commerce.subscriptions TO axora_api_runtime;
+GRANT SELECT (org_id,subscription_id,starts_at,ends_at,entitlement_snapshot,plan_version_id)
     ON commerce.subscription_periods TO axora_api_runtime;
 GRANT SELECT (id,code,archived_at) ON commerce.subscription_plans TO axora_api_runtime;
-GRANT SELECT (id,plan_id,version,status,effective_at,allocation_units,entitlements)
+GRANT SELECT (id,plan_id,version,status,effective_at,allocation_units,entitlements,display_name,allocation_frequency)
     ON commerce.plan_versions TO axora_api_runtime;
+GRANT SELECT (org_id,region,currency) ON commerce.billing_accounts TO axora_api_runtime;
+GRANT SELECT (id,plan_version_id,region,currency,billing_interval,amount_minor)
+    ON commerce.plan_prices TO axora_api_runtime;
+GRANT SELECT (id,archived_at) ON commerce.credit_packs TO axora_api_runtime;
+GRANT SELECT (id,pack_id,version,credit_units,amount_minor,currency,region,status,effective_at)
+    ON commerce.credit_pack_versions TO axora_api_runtime;
 GRANT SELECT (id,enabled) ON catalog.ai_models TO axora_api_runtime;
 GRANT SELECT (id,model_id,version,config_version,display_name,capabilities,
     enabled,status,effective_at) ON catalog.model_versions TO axora_api_runtime;

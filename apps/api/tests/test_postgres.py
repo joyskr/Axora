@@ -857,7 +857,8 @@ def test_workspace_associations_and_presets(database):
                 )
             connection.execute(
                 text("""
-                INSERT INTO assets.storage_usage(org_id,used_bytes,reserved_bytes,quota_bytes)
+                INSERT INTO assets.storage_usage
+                (org_id,used_bytes,reserved_bytes,quota_bytes)
                 VALUES (:org,20,0,100)
             """),
                 {"org": org},
@@ -2962,5 +2963,231 @@ def test_phase7_verified_purchase_and_credit_pages(database):
                 app.dependency_overrides[require_principal] = lambda: Principal(other_user)
                 assert client.get(prefix + "/allocations").status_code == 404
                 assert client.get(prefix + "/history").status_code == 404
+        finally:
+            tx.rollback()
+
+
+def test_phase7_paid_activation_and_versioned_catalogs(database):
+    from axora_api.commerce.ledger import LedgerConflict
+    from axora_api.commerce.subscription_service import (
+        activate_initial_paid_period,
+        issue_current_subscription_cycle,
+    )
+
+    url, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            org, _, _ = _ledger_fixture(conn, [])
+            user = conn.execute(
+                text("SELECT owner_user_id FROM iam.organizations WHERE id=:org"), dict(org=org)
+            ).scalar_one()
+            other_user, other = _insert_project_owner(conn)
+            billing, provider, order, attempt, payment, plan, version, price, pack, packver = [
+                uuid7() for _ in range(10)
+            ]
+            conn.execute(
+                text("""INSERT INTO commerce.billing_accounts(id,org_id,region,currency)
+                VALUES (:id,:org,'IN','INR')"""),
+                dict(id=billing, org=org),
+            )
+            conn.execute(
+                text("""INSERT INTO assets.storage_usage
+                (org_id,used_bytes,reserved_bytes,quota_bytes)
+                VALUES (:org,0,0,100)"""),
+                dict(org=org),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.subscription_plans(id,code,name)
+                VALUES (:id,:code,'Fixture Paid')"""),
+                dict(id=plan, code=str(plan)),
+            )
+            entitlements = {
+                "model_version_ids": [],
+                "generator_types": ["TEXT_TO_IMAGE"],
+                "max_concurrent_jobs": 1,
+                "max_paid_outputs": 2,
+                "storage_quota_bytes": 10000,
+                "media_retention_seconds": 86400,
+                "queue_weight": 1,
+                "max_resolution_pixels": 1000000,
+                "max_video_duration_ms": 1000,
+            }
+
+            def publish_version(vid, pid, number, units, amount, future):
+                conn.execute(
+                    text("""INSERT INTO commerce.plan_versions
+                    (id,plan_id,version,display_name,entitlements,allocation_frequency,allocation_units)
+                    VALUES (:id,:plan,:n,'Fixture Paid',CAST(:e AS jsonb),'MONTHLY',:units)"""),
+                    dict(id=vid, plan=plan, n=number, e=json.dumps(entitlements), units=units),
+                )
+                conn.execute(
+                    text("""INSERT INTO commerce.plan_prices
+                    (id,plan_version_id,region,currency,billing_interval,amount_minor,tax_inclusive)
+                    VALUES (:id,:v,'IN','INR','ANNUAL',:amount,true)"""),
+                    dict(id=pid, v=vid, amount=amount),
+                )
+                conn.execute(
+                    text("""UPDATE commerce.plan_versions SET status='PUBLISHED',
+                    published_at=now()-interval '1 day',
+                    effective_at=CASE WHEN :future THEN now()+interval '1 day' ELSE now() END
+                    WHERE id=:id"""),
+                    dict(id=vid, future=future),
+                )
+
+            publish_version(version, price, 1, 1000, 12000, False)
+            future_version, future_price = uuid7(), uuid7()
+            publish_version(future_version, future_price, 2, 2000, 24000, True)
+            conn.execute(
+                text("INSERT INTO commerce.credit_packs(id,code) VALUES (:id,:code)"),
+                dict(id=pack, code=str(pack)),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.credit_pack_versions
+                (id,pack_id,version,credit_units,amount_minor,currency,region)
+                VALUES (:id,:pack,1,2000,200,'INR','IN')"""),
+                dict(id=packver, pack=pack),
+            )
+            conn.execute(
+                text("""UPDATE commerce.credit_pack_versions SET status='PUBLISHED',
+                published_at=now(),effective_at=now() WHERE id=:id"""),
+                dict(id=packver),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.credit_pack_versions
+                (id,pack_id,version,credit_units,amount_minor,currency,region)
+                VALUES (:id,:pack,2,3000,300,'USD','US')"""),
+                dict(id=uuid7(), pack=pack),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.payment_providers(id,code,enabled)
+                VALUES (:id,:code,false)"""),
+                dict(id=provider, code=str(provider)),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.purchase_orders
+                (id,org_id,billing_account_id,kind,status,amount_minor,currency,snapshot,expires_at)
+                VALUES (:id,:org,:billing,'SUBSCRIPTION','PENDING',12000,'INR',
+                        CAST(:snapshot AS jsonb),now()+interval '1 hour')"""),
+                dict(
+                    id=order,
+                    org=org,
+                    billing=billing,
+                    snapshot=json.dumps({"plan_version_id": str(version), "price_id": str(price)}),
+                ),
+            )
+            with pytest.raises(LedgerConflict):
+                activate_initial_paid_period(conn, org, order)
+            conn.execute(
+                text("""INSERT INTO commerce.payment_attempts
+                (id,org_id,order_id,provider_id,status)
+                VALUES (:id,:org,:order,:provider,'SUCCEEDED')"""),
+                dict(id=attempt, org=org, order=order, provider=provider),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.payment_transactions
+                (id,org_id,order_id,attempt_id,provider_id,provider_transaction_ref,
+                 amount_minor,currency,verified_at)
+                VALUES (:id,:org,:order,:attempt,:provider,:ref,12000,'INR',now())"""),
+                dict(
+                    id=payment,
+                    org=org,
+                    order=order,
+                    attempt=attempt,
+                    provider=provider,
+                    ref=str(payment),
+                ),
+            )
+            conn.execute(
+                text("""INSERT INTO commerce.order_fulfillments
+                (org_id,order_id,payment_id,fulfilled_at,amount_minor,currency)
+                VALUES (:org,:order,:payment,now(),12000,'INR')"""),
+                dict(org=org, order=order, payment=payment),
+            )
+            conn.execute(
+                text("""UPDATE commerce.purchase_orders
+                SET status='FULFILLED',fulfilled_at=now() WHERE id=:id"""),
+                dict(id=order),
+            )
+            sub = activate_initial_paid_period(conn, org, order)
+            assert activate_initial_paid_period(conn, org, order) == sub
+            assert (
+                conn.execute(
+                    text("""SELECT count(*) FROM commerce.allocation_cycles
+                WHERE period_id=:id"""),
+                    dict(id=order),
+                ).scalar_one()
+                == 12
+            )
+            allocation = issue_current_subscription_cycle(conn, org, order)
+            assert allocation is not None
+            assert issue_current_subscription_cycle(conn, org, order) == allocation
+            assert (
+                conn.execute(
+                    text("""SELECT count(*) FROM commerce.allocation_cycles
+                WHERE period_id=:id AND issued_at IS NOT NULL"""),
+                    dict(id=order),
+                ).scalar_one()
+                == 1
+            )
+            assert (
+                conn.execute(
+                    text("""SELECT quota_bytes FROM assets.storage_usage
+                WHERE org_id=:org"""),
+                    dict(org=org),
+                ).scalar_one()
+                == 10000
+            )
+
+            def test_session():
+                conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
+                        yield session
+                finally:
+                    conn.execute(text("RESET ROLE"))
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}"
+            with TestClient(app) as client:
+                plans = client.get(prefix + "/plans")
+                assert plans.status_code == 200, plans.text
+                validate_schema("PlanPage", plans.json())
+                item = next(x for x in plans.json()["items"] if x["id"] == str(plan))
+                assert item["version_id"] == str(version)
+                assert item["prices"] == [
+                    {
+                        "id": str(price),
+                        "amount_minor": 12000,
+                        "currency": "INR",
+                        "interval": "ANNUAL",
+                    }
+                ]
+                packs = client.get(prefix + "/credit-packs")
+                assert packs.status_code == 200, packs.text
+                validate_schema("CreditPackPage", packs.json())
+                assert (
+                    next(x for x in packs.json()["items"] if x["id"] == str(pack))["units"] == 2000
+                )
+                current = client.get(prefix + "/subscriptions/current")
+                assert current.status_code == 200, current.text
+                validate_schema("Subscription", current.json())
+                assert current.json()["plan_version_id"] == str(version)
+                assert current.json()["auto_renew"] is False
+                assert (
+                    client.get(prefix + "/credits/balance").json()["subscription_available_units"]
+                    == 1000
+                )
+                assert client.get(prefix + "/plans?cursor=invalid").status_code == 422
+                app.dependency_overrides[require_principal] = lambda: Principal(other_user)
+                assert client.get(prefix + "/plans").status_code == 404
+                assert client.get(prefix + "/credit-packs").status_code == 404
+                assert client.get(prefix + "/subscriptions/current").status_code == 404
+                assert (
+                    client.get(f"/api/v1/organizations/{other}/subscriptions/current").status_code
+                    == 404
+                )
         finally:
             tx.rollback()
