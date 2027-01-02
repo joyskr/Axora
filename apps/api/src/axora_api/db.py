@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from .config import Settings
 
-EXPECTED_REVISION = "0002_d101_learning"
+EXPECTED_REVISION = "0003_d105_trial"
 
 
 def build_engine(settings: Settings) -> Engine:
