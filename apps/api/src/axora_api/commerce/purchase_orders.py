@@ -14,6 +14,7 @@ from uuid import UUID, uuid7
 
 from sqlalchemy import Connection, RowMapping, text
 
+from .coupons import assert_coupon_checkout, quote_coupon, record_coupon
 from .cycles import anchored_boundary
 from .ledger import LedgerConflict, _now, _wallet
 from .subscription_lifecycle import _entitlements, _latest, _snapshot, _storage, _target
@@ -173,13 +174,18 @@ def create_catalog_order(
     selection: UUID,
     tax: TaxAssessment,
     expires_at: datetime,
+    *,
+    coupon_campaign: UUID | None = None,
 ) -> UUID:
     """Lock an eligible current catalog price/pack. Never accept a client amount."""
     if not conn.in_transaction():
         raise LedgerConflict("Caller must own a transaction")
     with conn.begin_nested():
         _authorize(conn, org, actor)
-        params, prior = _claim(conn, org, actor, "catalogOrder", key, [kind, str(selection)])
+        request = [kind, str(selection)]
+        if coupon_campaign is not None:
+            request.append(str(coupon_campaign))
+        params, prior = _claim(conn, org, actor, "catalogOrder", key, request)
         if prior is not None:
             _order(conn, org, prior)
             return prior
@@ -264,7 +270,18 @@ def create_catalog_order(
             snapshot.update(pack_version_id=str(selection), credit_units=pack["credit_units"])
         else:
             raise LedgerConflict("Purchase kind requires separate approved pricing")
-        total, tax_snapshot = _tax(conn, tax, amount, account["currency"], now, inclusive)
+        discount = 0
+        if coupon_campaign is not None:
+            discount = quote_coupon(
+                conn, org, actor, coupon_campaign, kind, account["currency"], amount,
+                now, expires_at,
+            )
+            snapshot.update(
+                coupon_campaign_id=str(coupon_campaign), coupon_discount_minor=discount
+            )
+        total, tax_snapshot = _tax(
+            conn, tax, amount - discount, account["currency"], now, inclusive
+        )
         snapshot.update(tax_snapshot)
         snapshot["catalog_amount_minor"] = amount
         order = uuid7()
@@ -286,6 +303,11 @@ def create_catalog_order(
                 expires=expires_at,
             ),
         )
+        if coupon_campaign is not None:
+            record_coupon(
+                conn, org, actor, coupon_campaign, order, account["currency"], amount,
+                discount, total, now,
+            )
         _complete(conn, params, order)
         return order
 
@@ -485,6 +507,7 @@ def _assert_checkout_eligible(
     snapshot = row["snapshot"]
     if row["status"] != "PENDING" or row["expires_at"] <= now or not isinstance(snapshot, dict):
         raise LedgerConflict("Order not eligible for checkout")
+    assert_coupon_checkout(conn, org, row["id"])
     if row["kind"] == "UPGRADE":
         try:
             quote_id = UUID(str(snapshot.get("quote_id")))

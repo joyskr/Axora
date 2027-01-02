@@ -14,6 +14,7 @@ from uuid import UUID, uuid7
 
 from sqlalchemy import Connection, RowMapping, text
 
+from .coupons import redeem_coupon
 from .ledger import LedgerConflict, _now, _wallet, issue_purchased_credits
 from .subscription_lifecycle import renew_paid_period
 from .subscription_service import activate_initial_paid_period, issue_current_subscription_cycle
@@ -233,6 +234,7 @@ def _outcome(
                 """),
                 dict(org=e.org_id, order=e.order_id, now=now),
             )
+            redeem_coupon(conn, e.org_id, e.order_id, payment)
             _dispatch(conn, e.org_id, e.order_id, order["kind"])
     except LedgerConflict:
         # Domain rejection rolls back entitlement/fulfillment, not the verified capture.

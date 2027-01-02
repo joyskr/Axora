@@ -1,17 +1,20 @@
 """Backend-only billing batch tests with synthetic financial evidence."""
 
 import hashlib
+from dataclasses import replace
 from datetime import timedelta
 from uuid import uuid7
 
 import pytest
 from sqlalchemy import text
+from test_chargebacks import _send
 from test_postgres import database as database
 from test_purchase_orders import _catalog
 from test_reconciliation import _finance_user, _refund_event
 from test_subscription_checkout import _capture, _paid, _start
 
 from axora_api.commerce.billing_maintenance import maintain_billing
+from axora_api.commerce.chargebacks import VerifiedDispute
 from axora_api.commerce.incentives import (
     coupon_discount,
     evaluate_trial,
@@ -296,5 +299,47 @@ def test_failed_funded_refund_releases_only_on_verified_final_failure(database):
                         "INR",
                     ),
                 )
+        finally:
+            tx.rollback()
+
+
+
+def test_dispute_after_verified_refund_failure(database):
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            org, _, provider, _, payment, ref = _purchase(conn)
+            finance = _finance_user(conn)
+            case, refund = request_funded_refund(
+                conn, org, finance, payment, "funded-request", "PAYMENT_ERROR", "Review"
+            )
+            approve_exception_refund(conn, org, finance, case, refund, "funded-approve", "Review")
+            prepare_refund_submission(conn, org, case, refund)
+            dispute = VerifiedDispute(
+                provider, str(uuid7()), org, payment, ref, str(uuid7()), 110, "INR", "OPEN"
+            )
+            with pytest.raises(LedgerConflict, match="Refund or derived"):
+                _send(conn, dispute)
+            failure = VerifiedRefund(
+                provider,
+                str(uuid7()),
+                org,
+                refund,
+                payment,
+                ref,
+                str(uuid7()),
+                110,
+                "INR",
+                "FAILED_NO_SETTLEMENT",
+            )
+            assert _refund_event(conn, failure) == refund
+            opened = _send(conn, dispute)
+            assert _send(conn, dispute) == opened
+            assert _balance(conn, payment) == (0, 1250, 0)
+            assert _refund_event(conn, failure) == refund
+            lost = replace(dispute, event_id=str(uuid7()), status="LOST")
+            assert _send(conn, lost) == opened
+            assert _balance(conn, payment) == (0, 0, 1250)
         finally:
             tx.rollback()

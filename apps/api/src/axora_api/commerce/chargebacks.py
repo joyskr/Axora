@@ -73,13 +73,34 @@ def _purchase(conn: Connection, e: VerifiedDispute) -> RowMapping:
     blocked = conn.execute(
         text("""
         SELECT EXISTS(
-          SELECT 1 FROM commerce.refunds WHERE org_id=:org AND payment_id=:payment
+          SELECT 1 FROM commerce.refunds r
+          WHERE r.org_id=:org AND r.payment_id=:payment
+            AND NOT (
+              (
+                (r.status='FAILED' AND r.provider_ref IS NOT NULL)
+                OR (r.status='REJECTED' AND r.provider_ref IS NULL)
+              ) AND EXISTS (
+                SELECT 1 FROM commerce.credit_financial_holds h
+                JOIN commerce.reconciliation_records c
+                  ON c.org_id=r.org_id AND c.payment_id=r.payment_id
+                  AND c.details->>'refund_id'=r.id::text
+                WHERE h.org_id=r.org_id AND h.allocation_id=:lot
+                  AND h.refund_id=r.id AND h.status='RELEASED'
+                  AND h.units=:granted AND c.status='RESOLVED'
+                  AND c.details->>'operation'='FUNDED_REFUND'
+                  AND c.details->'resolution'->>'refund_id'=r.id::text
+                  AND c.details->'resolution'->>'kind'=CASE
+                    WHEN r.status='FAILED' THEN 'REFUND_FAILED_NO_SETTLEMENT'
+                    ELSE 'REFUND_REJECTED'
+                  END
+              )
+            )
           UNION ALL
           SELECT 1 FROM commerce.credit_allocations
           WHERE org_id=:org AND source_allocation_id=:lot
         )
         """),
-        dict(org=e.org_id, payment=e.payment_id, lot=lot["id"]),
+        dict(org=e.org_id, payment=e.payment_id, lot=lot["id"], granted=lot["granted_units"]),
     ).scalar_one()
     if blocked:
         raise LedgerConflict("Refund or derived allocation requires separate reconciliation")
@@ -149,7 +170,10 @@ def _open(conn: Connection, e: VerifiedDispute, lot: RowMapping) -> UUID:
     ):
         raise LedgerConflict("Existing dispute or financial movement")
     other_hold = conn.execute(
-        text("SELECT id FROM commerce.credit_financial_holds WHERE allocation_id=:id LIMIT 1"),
+        text("""
+            SELECT id FROM commerce.credit_financial_holds WHERE allocation_id=:id
+              AND (status<>'RELEASED' OR refund_id IS NULL) LIMIT 1
+        """),
         dict(id=lot["id"]),
     ).scalar_one_or_none()
     if other_hold is not None:

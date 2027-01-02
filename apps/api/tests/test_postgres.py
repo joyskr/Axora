@@ -117,7 +117,7 @@ def test_baseline_migration_and_readiness(database):
               AND table_type = 'BASE TABLE'
         """)
         ).scalar_one()
-        assert rows == 108
+        assert rows == 109
         assert (
             connection.execute(
                 text(
@@ -142,7 +142,7 @@ def test_baseline_migration_and_readiness(database):
         )
         assert (
             connection.execute(text("SELECT version_num FROM public.alembic_version")).scalar_one()
-            == "0004_d105_referrals"
+            == "0005_d105_coupons"
         )
     with TestClient(create_app(Settings(database_url=SecretStr(url)))) as client:
         assert client.get("/readyz").json() == {"status": "ready"}

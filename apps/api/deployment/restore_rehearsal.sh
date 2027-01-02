@@ -25,10 +25,10 @@ done
 psql_local -d axora_restore_test <<'SQL'
 DO $$
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) <> '0004_d105_referrals'
+  IF (SELECT version_num FROM public.alembic_version) <> '0005_d105_coupons'
      OR (SELECT count(*) FROM information_schema.tables
          WHERE table_schema IN ('iam','commerce','catalog','assets','jobs','compute','ops','learning')
-           AND table_type='BASE TABLE') <> 113
+           AND table_type='BASE TABLE') <> 114
      OR NOT EXISTS (SELECT 1 FROM iam.users
                     WHERE id='01950000-0000-7000-8000-000000000001'
                       AND email_normalized='restore-test@example.invalid')
@@ -46,4 +46,4 @@ SELECT id,status FROM iam.users WHERE id='01950000-0000-7000-8000-000000000001';
 RESET ROLE;
 SQL
 docker compose exec -T db rm -f /tmp/axora-rehearsal.dump
-echo "Isolated restore verified: 113 tables, revision, synthetic row and restricted API role."
+echo "Isolated restore verified: 114 tables, revision, synthetic row and restricted API role."
