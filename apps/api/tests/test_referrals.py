@@ -47,8 +47,13 @@ def test_referral_first_payment_and_atomic_promotional_reward(database):
                     (id,version,code,enabled,rules,budget_units,starts_at,ends_at)
                     VALUES (:id,1,:code,true,CAST(:rules AS jsonb),100,:now,:end)
                 """),
-                dict(id=campaign, code=str(campaign), rules=json.dumps(rules),
-                     now=now, end=now + timedelta(days=2)),
+                dict(
+                    id=campaign,
+                    code=str(campaign),
+                    rules=json.dumps(rules),
+                    now=now,
+                    end=now + timedelta(days=2),
+                ),
             )
             conn.execute(
                 text("""
@@ -62,9 +67,10 @@ def test_referral_first_payment_and_atomic_promotional_reward(database):
             attribution = accept_referral(
                 conn, campaign, referrer_org, referrer, referred_org, referred
             )
-            assert accept_referral(
-                conn, campaign, referrer_org, referrer, referred_org, referred
-            ) == attribution
+            assert (
+                accept_referral(conn, campaign, referrer_org, referrer, referred_org, referred)
+                == attribution
+            )
             with pytest.raises(LedgerConflict, match="First qualifying"):
                 reward_referral(conn, referred_org, attribution, uuid7())
             order = create_catalog_order(
@@ -89,7 +95,8 @@ def test_referral_first_payment_and_atomic_promotional_reward(database):
                 dict(first=grants[0], second=grants[1]),
             ).all()
             assert set(rows) == {
-                (referrer_org, 30, "PROMOTIONAL"), (referred_org, 40, "PROMOTIONAL")
+                (referrer_org, 30, "PROMOTIONAL"),
+                (referred_org, 40, "PROMOTIONAL"),
             }
         finally:
             tx.rollback()

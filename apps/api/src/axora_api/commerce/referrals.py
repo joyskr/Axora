@@ -71,14 +71,23 @@ def _policy(conn: Connection, campaign: UUID, now: datetime) -> ReferralPolicy:
     validity = rules.get("validity_seconds")
     kinds = rules.get("eligible_kinds")
     if (
-        not isinstance(currency, str) or len(currency) != 3 or not currency.isupper()
-        or type(minimum) is not int or not 0 < minimum <= 2**63 - 1
-        or type(first) is not int or not 0 < first <= 2**63 - 1
-        or type(second) is not int or not 0 < second <= 2**63 - 1
-        or type(validity) is not int or not 0 < validity <= 315576000
-        or not isinstance(kinds, list) or not kinds
-        or any(k not in ("SUBSCRIPTION", "CREDIT_PACK", "CUSTOM_CREDITS", "UPGRADE", "RENEWAL")
-               for k in kinds)
+        not isinstance(currency, str)
+        or len(currency) != 3
+        or not currency.isupper()
+        or type(minimum) is not int
+        or not 0 < minimum <= 2**63 - 1
+        or type(first) is not int
+        or not 0 < first <= 2**63 - 1
+        or type(second) is not int
+        or not 0 < second <= 2**63 - 1
+        or type(validity) is not int
+        or not 0 < validity <= 315576000
+        or not isinstance(kinds, list)
+        or not kinds
+        or any(
+            k not in ("SUBSCRIPTION", "CREDIT_PACK", "CUSTOM_CREDITS", "UPGRADE", "RENEWAL")
+            for k in kinds
+        )
     ):
         raise LedgerConflict("Invalid reviewed referral campaign")
     return ReferralPolicy(currency, minimum, first, second, validity, kinds)
@@ -94,8 +103,12 @@ def _first_payment(conn: Connection, org: UUID, policy: ReferralPolicy) -> RowMa
                   AND o.kind=ANY(:kinds) AND o.status='FULFILLED'
                 ORDER BY f.fulfilled_at,f.payment_id LIMIT 1
             """),
-            dict(org=org, currency=policy.currency, minimum=policy.minimum_minor,
-                 kinds=policy.eligible_kinds),
+            dict(
+                org=org,
+                currency=policy.currency,
+                minimum=policy.minimum_minor,
+                kinds=policy.eligible_kinds,
+            ),
         )
         .mappings()
         .one_or_none()
@@ -103,8 +116,12 @@ def _first_payment(conn: Connection, org: UUID, policy: ReferralPolicy) -> RowMa
 
 
 def accept_referral(
-    conn: Connection, campaign: UUID, referrer_org: UUID, referrer: UUID,
-    referred_org: UUID, referred: UUID,
+    conn: Connection,
+    campaign: UUID,
+    referrer_org: UUID,
+    referrer: UUID,
+    referred_org: UUID,
+    referred: UUID,
 ) -> UUID:
     if not conn.in_transaction():
         raise LedgerConflict("Caller must own a transaction")
@@ -127,7 +144,8 @@ def accept_referral(
         )
         if prior is not None:
             if (
-                prior["campaign_id"] != campaign or prior["referrer_user_id"] != referrer
+                prior["campaign_id"] != campaign
+                or prior["referrer_user_id"] != referrer
                 or prior["referrer_org_id"] != referrer_org
                 or prior["referred_org_id"] != referred_org
             ):
@@ -145,8 +163,15 @@ def accept_referral(
                  referred_org_id,accepted_at)
                 VALUES (:id,:campaign,:referrer,:referrer_org,:referred,:referred_org,:now)
             """),
-            dict(id=attribution, campaign=campaign, referrer=referrer,
-                 referrer_org=referrer_org, referred=referred, referred_org=referred_org, now=now),
+            dict(
+                id=attribution,
+                campaign=campaign,
+                referrer=referrer,
+                referrer_org=referrer_org,
+                referred=referred,
+                referred_org=referred_org,
+                now=now,
+            ),
         )
         return attribution
 
@@ -186,7 +211,8 @@ def reward_referral(
         policy = _policy(conn, row["campaign_id"], now)
         first = _first_payment(conn, referred_org, policy)
         if (
-            first is None or first["payment_id"] != payment
+            first is None
+            or first["payment_id"] != payment
             or first["fulfilled_at"] < row["accepted_at"]
         ):
             raise LedgerConflict("First qualifying verified payment required")
@@ -213,8 +239,15 @@ def reward_referral(
                     (id,org_id,user_id,campaign_id,eligibility_key,units,granted_at)
                     VALUES (:id,:org,:user,:campaign,:key,:units,:now)
                 """),
-                dict(id=grant, org=org, user=user, campaign=row["campaign_id"],
-                     key=f"referral:{attribution}:{side}", units=units, now=now),
+                dict(
+                    id=grant,
+                    org=org,
+                    user=user,
+                    campaign=row["campaign_id"],
+                    key=f"referral:{attribution}:{side}",
+                    units=units,
+                    now=now,
+                ),
             )
             issue_authorized_promotion(
                 conn, org, grant, expires_at=now + timedelta(seconds=policy.validity_seconds)
