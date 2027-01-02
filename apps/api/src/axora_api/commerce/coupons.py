@@ -52,7 +52,8 @@ def quote_coupon(
     )
     if row is None:
         raise LedgerConflict("Eligible published coupon campaign required")
-    rules = row["rules"].get("coupon")
+    campaign_rules = row["rules"]
+    rules = campaign_rules.get("coupon") if isinstance(campaign_rules, dict) else None
     if not isinstance(rules, dict):
         raise LedgerConflict("Reviewed coupon rules required")
     kinds = rules.get("eligible_kinds")
@@ -69,14 +70,18 @@ def quote_coupon(
         or not 0 < minimum <= catalog_minor
     ):
         raise LedgerConflict("Coupon campaign eligibility unavailable")
-    usage = conn.execute(
-        text("""
+    usage = (
+        conn.execute(
+            text("""
             SELECT count(*) AS total,count(*) FILTER (WHERE user_id=:user) AS per_user
             FROM commerce.coupon_redemptions
             WHERE campaign_id=:campaign AND status IN ('RESERVED','REDEEMED')
         """),
-        dict(campaign=campaign, user=actor),
-    ).mappings().one()
+            dict(campaign=campaign, user=actor),
+        )
+        .mappings()
+        .one()
+    )
     if usage["total"] >= max_total or usage["per_user"] >= max_user:
         raise LedgerConflict("Coupon usage limit reached")
     return coupon_discount(
@@ -108,8 +113,15 @@ def record_coupon(
                     'RESERVED',:now)
         """),
         dict(
-            order=order, org=org, user=actor, campaign=campaign, catalog=catalog_minor,
-            discount=discount, payable=payable, currency=currency, now=now,
+            order=order,
+            org=org,
+            user=actor,
+            campaign=campaign,
+            catalog=catalog_minor,
+            discount=discount,
+            payable=payable,
+            currency=currency,
+            now=now,
         ),
     )
 
@@ -150,7 +162,8 @@ def _binding(conn: Connection, org: UUID, order: UUID) -> RowMapping | None:
         or type(net) is not int
         or type(tax) is not int
         or type(inclusive) is not bool
-        or net < 0 or tax < 0
+        or net < 0
+        or tax < 0
         or net + tax != row["payable_minor"]
         or (net + tax if inclusive else net) != row["catalog_minor"] - row["discount_minor"]
     ):
@@ -179,8 +192,13 @@ def redeem_coupon(conn: Connection, org: UUID, order: UUID, payment: UUID) -> No
             WHERE org_id=:org AND order_id=:order AND payment_id=:payment
               AND amount_minor=:amount AND currency=:currency
         """),
-        dict(org=org, order=order, payment=payment,
-             amount=row["payable_minor"], currency=row["currency"]),
+        dict(
+            org=org,
+            order=order,
+            payment=payment,
+            amount=row["payable_minor"],
+            currency=row["currency"],
+        ),
     ).scalar_one_or_none()
     if evidence is None:
         raise LedgerConflict("Verified coupon payment required")

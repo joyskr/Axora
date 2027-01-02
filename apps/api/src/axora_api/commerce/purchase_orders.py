@@ -273,12 +273,17 @@ def create_catalog_order(
         discount = 0
         if coupon_campaign is not None:
             discount = quote_coupon(
-                conn, org, actor, coupon_campaign, kind, account["currency"], amount,
-                now, expires_at,
+                conn,
+                org,
+                actor,
+                coupon_campaign,
+                kind,
+                account["currency"],
+                amount,
+                now,
+                expires_at,
             )
-            snapshot.update(
-                coupon_campaign_id=str(coupon_campaign), coupon_discount_minor=discount
-            )
+            snapshot.update(coupon_campaign_id=str(coupon_campaign), coupon_discount_minor=discount)
         total, tax_snapshot = _tax(
             conn, tax, amount - discount, account["currency"], now, inclusive
         )
@@ -305,8 +310,16 @@ def create_catalog_order(
         )
         if coupon_campaign is not None:
             record_coupon(
-                conn, org, actor, coupon_campaign, order, account["currency"], amount,
-                discount, total, now,
+                conn,
+                org,
+                actor,
+                coupon_campaign,
+                order,
+                account["currency"],
+                amount,
+                discount,
+                total,
+                now,
             )
         _complete(conn, params, order)
         return order

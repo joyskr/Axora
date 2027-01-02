@@ -243,15 +243,22 @@ def request_exception_refund(
 
 def _bound_refund(conn: Connection, org: UUID, row: RowMapping, refund: UUID) -> RowMapping:
     refunds = _refunds(conn, org, row["payment_id"])
+    bound = next((candidate for candidate in refunds if candidate["id"] == refund), None)
     if (
-        len(refunds) != 1
-        or refunds[0]["id"] != refund
+        bound is None
         or row["details"].get("refund_id") != str(refund)
-        or refunds[0]["amount_minor"] != row["amount_minor"]
-        or refunds[0]["currency"] != row["currency"]
+        or bound["amount_minor"] != row["amount_minor"]
+        or bound["currency"] != row["currency"]
     ):
         raise LedgerConflict("Refund does not match original capture exception")
-    return refunds[0]
+    if row["details"].get("operation") != "FUNDED_REFUND":
+        if len(refunds) != 1:
+            raise LedgerConflict("Ambiguous unfulfilled capture refund")
+    elif bound["status"] != "FAILED" and any(
+        candidate["id"] != refund and candidate["status"] != "FAILED" for candidate in refunds
+    ):
+        raise LedgerConflict("Conflicting active or settled refund")
+    return bound
 
 
 def _funded_lot(conn: Connection, org: UUID, payment: UUID) -> RowMapping:
@@ -290,6 +297,56 @@ def _funded_lot(conn: Connection, org: UUID, payment: UUID) -> RowMapping:
     return lot
 
 
+def _validate_funded_retry(
+    conn: Connection,
+    org: UUID,
+    payment: UUID,
+    lot: RowMapping,
+    history: list[RowMapping],
+    retry_failed: UUID,
+) -> None:
+    """Require every predecessor to be a proven terminal no-settlement failure."""
+    if not history or not any(r["id"] == retry_failed for r in history):
+        raise LedgerConflict("Prior failed refund required")
+    for refund in history:
+        if refund["status"] != "FAILED" or not refund["provider_ref"]:
+            raise LedgerConflict("Refund retry requires final no-settlement evidence")
+        evidence = conn.execute(
+            text("""
+                SELECT EXISTS (
+                    SELECT 1 FROM commerce.reconciliation_records c
+                    JOIN commerce.credit_financial_holds h
+                      ON h.org_id=c.org_id AND h.refund_id=:refund
+                    WHERE c.org_id=:org AND c.payment_id=:payment AND c.status='RESOLVED'
+                      AND c.details->>'operation'='FUNDED_REFUND'
+                      AND c.details->>'refund_id'=:ref
+                      AND c.details->'resolution'->>'kind'='REFUND_FAILED_NO_SETTLEMENT'
+                      AND c.details->'resolution'->>'refund_id'=:ref
+                      AND h.allocation_id=:lot AND h.units=:units AND h.status='RELEASED'
+                )
+            """),
+            dict(
+                org=org,
+                payment=payment,
+                refund=refund["id"],
+                ref=str(refund["id"]),
+                lot=lot["id"],
+                units=lot["granted_units"],
+            ),
+        ).scalar_one()
+        if not evidence:
+            raise LedgerConflict("Refund retry requires final no-settlement evidence")
+    superseded = conn.execute(
+        text("""
+            SELECT EXISTS(SELECT 1 FROM commerce.reconciliation_records
+            WHERE org_id=:org AND payment_id=:payment AND details->>'retry_of'=:ref)
+        """),
+        dict(org=org, payment=payment, ref=str(retry_failed)),
+    ).scalar_one()
+    if superseded:
+        raise LedgerConflict("Refund retry must target the latest failed predecessor")
+
+
 def request_funded_refund(
     conn: Connection,
     org: UUID,
@@ -298,8 +355,10 @@ def request_funded_refund(
     key: str,
     reason_code: str,
     reason: str,
+    *,
+    retry_failed: UUID | None = None,
 ) -> tuple[UUID, UUID]:
-    """Request a documented exceptional full refund of wholly unused purchased credits."""
+    """Request a documented full unused-credit exception; explicit failed retries only."""
     if not conn.in_transaction():
         raise LedgerConflict("Caller must own a transaction")
     with conn.begin_nested():
@@ -307,14 +366,10 @@ def request_funded_refund(
         _finance(conn, claims, "finance.refunds.request", reason)
         if reason_code not in ("PAYMENT_ERROR", "UNAUTHORIZED_PAYMENT", "MANDATORY_EXCEPTION"):
             raise LedgerConflict("Approved exceptional refund reason required")
-        params, prior = _claim(
-            conn,
-            org,
-            claims.user_id,
-            "requestFundedRefund",
-            key,
-            [str(payment), reason_code, reason],
-        )
+        request = [str(payment), reason_code, reason]
+        if retry_failed is not None:
+            request.append(str(retry_failed))
+        params, prior = _claim(conn, org, claims.user_id, "requestFundedRefund", key, request)
         if prior is not None:
             refund = conn.execute(
                 text("""
@@ -326,8 +381,14 @@ def request_funded_refund(
             ).scalar_one()
             return prior, UUID(str(refund))
         lot = _funded_lot(conn, org, payment)
-        if _refunds(conn, org, payment) or lot["available_units"] != lot["granted_units"]:
+        history = _refunds(conn, org, payment)
+        if lot["available_units"] != lot["granted_units"]:
             raise LedgerConflict("Existing refund or unavailable purchased units")
+        if retry_failed is None:
+            if history:
+                raise LedgerConflict("Existing refund or unavailable purchased units")
+        else:
+            _validate_funded_retry(conn, org, payment, lot, history, retry_failed)
         evidence = (
             conn.execute(
                 text("""
@@ -367,7 +428,13 @@ def request_funded_refund(
                 org=org,
                 payment=payment,
                 reason=reason_code,
-                details=json.dumps({"operation": "FUNDED_REFUND", "refund_id": str(refund)}),
+                details=json.dumps(
+                    {
+                        "operation": "FUNDED_REFUND",
+                        "refund_id": str(refund),
+                        **({"retry_of": str(retry_failed)} if retry_failed is not None else {}),
+                    }
+                ),
             ),
         )
         _move(

@@ -303,7 +303,6 @@ def test_failed_funded_refund_releases_only_on_verified_final_failure(database):
             tx.rollback()
 
 
-
 def test_dispute_after_verified_refund_failure(database):
     _, engine = database
     with engine.connect() as conn:
@@ -340,6 +339,86 @@ def test_dispute_after_verified_refund_failure(database):
             assert _refund_event(conn, failure) == refund
             lost = replace(dispute, event_id=str(uuid7()), status="LOST")
             assert _send(conn, lost) == opened
+            assert _balance(conn, payment) == (0, 0, 1250)
+        finally:
+            tx.rollback()
+
+
+def test_funded_refund_retry_requires_verified_failed_predecessor(database):
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            org, _, provider, _, payment, ref = _purchase(conn)
+            finance = _finance_user(conn)
+            case, refund = request_funded_refund(
+                conn, org, finance, payment, "funded-first", "PAYMENT_ERROR", "Review"
+            )
+            approve_exception_refund(conn, org, finance, case, refund, "funded-approve", "Review")
+            prepare_refund_submission(conn, org, case, refund)
+            with pytest.raises(LedgerConflict):
+                request_funded_refund(
+                    conn,
+                    org,
+                    finance,
+                    payment,
+                    "funded-retry",
+                    "PAYMENT_ERROR",
+                    "Retry",
+                    retry_failed=refund,
+                )
+            failure = VerifiedRefund(
+                provider,
+                str(uuid7()),
+                org,
+                refund,
+                payment,
+                ref,
+                str(uuid7()),
+                110,
+                "INR",
+                "FAILED_NO_SETTLEMENT",
+            )
+            assert _refund_event(conn, failure) == refund
+            with pytest.raises(LedgerConflict, match="Existing refund"):
+                request_funded_refund(
+                    conn, org, finance, payment, "unlinked-retry", "PAYMENT_ERROR", "Retry"
+                )
+
+            def retry():
+                return request_funded_refund(
+                    conn,
+                    org,
+                    finance,
+                    payment,
+                    "funded-retry",
+                    "PAYMENT_ERROR",
+                    "Retry",
+                    retry_failed=refund,
+                )
+
+            case2, refund2 = retry()
+            assert refund2 != refund and case2 != case
+            assert retry() == (case2, refund2)
+            assert _balance(conn, payment) == (0, 1250, 0)
+            assert _refund_event(conn, failure) == refund
+            with pytest.raises(LedgerConflict, match="Conflicting"):
+                _refund_event(conn, replace(failure, event_id=str(uuid7()), outcome="COMPLETED"))
+            assert _balance(conn, payment) == (0, 1250, 0)
+            approve_exception_refund(
+                conn, org, finance, case2, refund2, "funded-approve2", "Review"
+            )
+            prepare_refund_submission(conn, org, case2, refund2)
+            success = replace(
+                failure,
+                event_id=str(uuid7()),
+                refund_id=refund2,
+                refund_ref=str(uuid7()),
+                outcome="COMPLETED",
+            )
+            assert _refund_event(conn, success) == refund2
+            assert _refund_event(conn, success) == refund2
+            assert _refund_event(conn, failure) == refund
             assert _balance(conn, payment) == (0, 0, 1250)
         finally:
             tx.rollback()

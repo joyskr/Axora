@@ -123,10 +123,15 @@ def test_coupon_atomic_discount_tax_capture_and_replay(database):
                 """),
                 dict(id=order),
             ).one() == ("REDEEMED", result.payment_id)
-            assert conn.execute(
-                text("SELECT granted_units FROM commerce.credit_allocations WHERE payment_id=:id"),
-                dict(id=result.payment_id),
-            ).scalar_one() == 1250
+            assert (
+                conn.execute(
+                    text(
+                        "SELECT granted_units FROM commerce.credit_allocations WHERE payment_id=:id"
+                    ),
+                    dict(id=result.payment_id),
+                ).scalar_one()
+                == 1250
+            )
             with pytest.raises(LedgerConflict, match="usage limit"):
                 _create(conn, account, campaign, "coupon-third")
         finally:
@@ -179,7 +184,10 @@ def test_coupon_concurrent_limit_and_unattempted_expiry(database):
         )
         with pytest.raises(LedgerConflict, match="Attempted payment"):
             release_expired_coupon(conn, loser_org, next_order)
-        assert conn.execute(
-            text("SELECT status FROM commerce.coupon_redemptions WHERE order_id=:id"),
-            dict(id=next_order),
-        ).scalar_one() == "RESERVED"
+        assert (
+            conn.execute(
+                text("SELECT status FROM commerce.coupon_redemptions WHERE order_id=:id"),
+                dict(id=next_order),
+            ).scalar_one()
+            == "RESERVED"
+        )
