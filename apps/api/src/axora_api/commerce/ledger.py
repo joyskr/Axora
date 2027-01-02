@@ -26,7 +26,7 @@ class Reservation:
 
 
 Mode = Literal["SUCCESS", "PARTIAL", "FAILED", "CANCELLED"]
-Bucket = Literal["AVAILABLE", "RESERVED", "USED", "EXPIRED"]
+Bucket = Literal["AVAILABLE", "RESERVED", "USED", "EXPIRED", "FROZEN", "REVOKED"]
 
 
 def _wallet(conn: Connection, org: UUID) -> UUID:
@@ -381,6 +381,79 @@ def _compensate(
     )
 
 
+def _hold_disputed_release(
+    conn: Connection,
+    org: UUID,
+    allocation: UUID,
+    op: UUID,
+    number: int,
+    units: int,
+    now: datetime,
+    reason: str,
+    job: UUID,
+) -> bool:
+    """Redirect unused reserved purchased credits into their active dispute hold."""
+    dispute = conn.execute(
+        text("""
+        SELECT c.id FROM commerce.chargebacks c JOIN commerce.credit_allocations a
+          ON a.org_id=c.org_id AND a.payment_id=c.payment_id
+        WHERE a.org_id=:org AND a.id=:lot AND a.kind='PURCHASED'
+          AND c.status IN ('OPEN','UNDER_REVIEW')
+        """),
+        dict(org=org, lot=allocation),
+    ).scalar_one_or_none()
+    if dispute is None:
+        return False
+    hold = (
+        conn.execute(
+            text("""
+            SELECT id,units FROM commerce.credit_financial_holds
+            WHERE org_id=:org AND allocation_id=:lot AND chargeback_id=:dispute
+              AND status='FROZEN' FOR UPDATE
+            """),
+            dict(org=org, lot=allocation, dispute=dispute),
+        )
+        .mappings()
+        .one_or_none()
+    )
+    frozen = conn.execute(
+        text("""SELECT frozen_units FROM commerce.credit_balances
+        WHERE org_id=:org AND allocation_id=:lot"""),
+        dict(org=org, lot=allocation),
+    ).scalar_one()
+    if frozen != (hold["units"] if hold is not None else 0):
+        raise LedgerConflict("Dispute hold projection inconsistent")
+    _move(
+        conn,
+        org,
+        allocation,
+        op,
+        number,
+        "FREEZE",
+        "RESERVED",
+        "FROZEN",
+        units,
+        now,
+        reason,
+        job,
+    )
+    if hold is None:
+        conn.execute(
+            text("""
+            INSERT INTO commerce.credit_financial_holds
+            (id,org_id,allocation_id,chargeback_id,units,status)
+            VALUES (:id,:org,:lot,:dispute,:units,'FROZEN')
+            """),
+            dict(id=uuid7(), org=org, lot=allocation, dispute=dispute, units=units),
+        )
+    else:
+        conn.execute(
+            text("UPDATE commerce.credit_financial_holds SET units=units+:units WHERE id=:id"),
+            dict(id=hold["id"], units=units),
+        )
+    return True
+
+
 def settle_job(conn: Connection, org: UUID, job: UUID, mode: Mode, charged: int) -> Reservation:
     """Settle only after coordinator validated outputs/metering and won FINALIZING."""
     if (
@@ -494,6 +567,11 @@ def settle_job(conn: Connection, org: UUID, job: UUID, mode: Mode, charged: int)
                     dict(units=consumed, org=org, rid=rid, id=lot["id"]),
                 )
             if unused:
+                if _hold_disputed_release(
+                    conn, org, lot["id"], op, number, unused, now, reason, job
+                ):
+                    number += 1
+                    continue
                 expired = lot["expires_at"] is not None and lot["expires_at"] <= now
                 if expired:
                     _move(
