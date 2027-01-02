@@ -492,7 +492,10 @@ def _assert_checkout_eligible(
             raise LedgerConflict("Invalid upgrade checkout snapshot") from None
         current, quote, details, expires = _locked_quote(conn, org, quote_id, now)
         auth = details.get("checkout_authorization")
-        expected, total = _payment_snapshot(quote, details, snapshot.get("tax_minor"))
+        tax_minor = snapshot.get("tax_minor")
+        if type(tax_minor) is not int:
+            raise LedgerConflict("Invalid upgrade checkout tax")
+        expected, total = _payment_snapshot(quote, details, tax_minor)
         if (
             not isinstance(auth, dict)
             or not auth.get("authorized_actor")
