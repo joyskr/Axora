@@ -88,13 +88,7 @@ def provision_personal_workspace(
         row = (
             connection.execute(
                 text("""
-                SELECT v.id, v.entitlements, v.allocation_units
-                FROM commerce.subscription_plans p
-                JOIN commerce.plan_versions v ON v.plan_id = p.id
-                WHERE p.code = 'FREE' AND p.archived_at IS NULL
-                  AND v.status = 'PUBLISHED' AND v.effective_at <= CURRENT_TIMESTAMP
-                ORDER BY v.effective_at DESC, v.version DESC
-                LIMIT 1 FOR SHARE OF p, v
+                SELECT id, entitlements, allocation_units FROM commerce.registration_free_plan()
             """)
             )
             .mappings()

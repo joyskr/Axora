@@ -15,6 +15,24 @@ const digest = createHash('sha256').update(raw).digest('hex')
 if (manifest.version !== '1.0.0' || digest !== manifest.files['openapi.bundle.yaml'].sha256) throw new Error('Frozen contract hash mismatch')
 const document = parse(raw.toString('utf8'))
 if (document.info.version !== '1.0.0' || !document.openapi.startsWith('3.1.')) throw new Error('Unexpected contract version')
+// Add only the approved D-104 browser registration operation; baseline remains immutable.
+const extension = new URL('../../../contracts/extensions/v1.3.0/', import.meta.url)
+const extensionManifest = JSON.parse(readFileSync(new URL('manifest.json', extension), 'utf8'))
+const registrationRaw = readFileSync(new URL('registration.yaml', extension))
+const predecessor = readFileSync(new URL('../v1.2.0/manifest.json', extension))
+const sha = value => createHash('sha256').update(value).digest('hex')
+if (extensionManifest.version !== '1.3.0' || extensionManifest.decision !== 'D-104' ||
+    sha(registrationRaw) !== extensionManifest.files['registration.yaml'] ||
+    sha(predecessor) !== extensionManifest.predecessor_manifest_sha256) throw new Error('D-104 contract hash mismatch')
+const registration = parse(registrationRaw.toString('utf8'))
+for (const [path, item] of Object.entries(registration.paths)) {
+  if (document.paths[path]) throw new Error('Extension path collision')
+  document.paths[path] = item
+}
+for (const [name, schema] of Object.entries(registration.schemas)) {
+  if (document.components.schemas[name]) throw new Error('Extension schema collision')
+  document.components.schemas[name] = schema
+}
 const components = document.components.schemas
 const methods = ['get', 'post', 'put', 'patch', 'delete']
 const metadata = {}
@@ -159,7 +177,7 @@ for (const [path, item] of Object.entries(document.paths)) {
   }
 }
 // The allowlist is sourced from the frozen path table, not a hand-maintained URL list.
-if (identifiers.size !== 126) throw new Error('Expected frozen 126 browser operations')
+if (identifiers.size !== 127) throw new Error('Expected baseline and D-104 browser operations')
 reference('Error')
 reference('JobProgress')
 exported.schema_JobProgress = id('schema_JobProgress')
@@ -168,7 +186,7 @@ for (const key of schemas.keys()) {
   if (key.startsWith('schema_')) namedTypes[key.slice(7)] = toType(components[key.slice(7)])
 }
 const typeInterface = (name, items) => 'export interface ' + name + ' {\n' + Object.entries(items).map(([key, value]) => '  ' + q(key) + ': ' + value + ';').join('\n') + '\n}\n'
-const types = '// Generated from frozen v1.0.0. Do not edit. SHA256: ' + digest + '\n' +
+const types = '// Generated from frozen v1.0.0 + D-104 registration. Do not edit. SHA256: ' + digest + '\n' +
   typeInterface('Schemas', namedTypes) + typeInterface('OperationRequests', requestTypes) +
   typeInterface('OperationResponses', responseTypes) + 'export type BrowserOperation = keyof OperationRequests\n' +
   'export const operations = ' + JSON.stringify(metadata, null, 2) + ' as const\n'
@@ -247,7 +265,7 @@ for (const [group, roots] of groups) {
 }
 const loaders = Object.fromEntries([...groups.keys()].map(group => [group, './validators-' + group + '.mjs']))
 const loaderSource =
-  '// Generated lazy validation registry from frozen v1.0.0. Do not edit.\n' +
+  '// Generated lazy validation registry from frozen v1.0.0 + D-104. Do not edit.\n' +
   'const keyGroup = ' + JSON.stringify(keyGroup, null, 2) + ';\n' +
   'const loaders = {\n' + Object.entries(loaders).map(([group, file]) => '  ' + q(group) + ': () => import(' + q(file) + '),').join('\n') + '\n};\n' +
   'export const validatorNames = Object.freeze(Object.keys(keyGroup));\n' +

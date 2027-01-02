@@ -1,4 +1,4 @@
-# Axora — System Architecture v1.3
+# Axora — System Architecture v1.4
 
 **Status:** Owner-approved, 2026-12-29 (Phase 1, design baseline)  
 **Product / parent:** Axora AI Studio / Riaxel (placeholders; not ROVminds)  
@@ -26,6 +26,7 @@ This document implements the approved architectural direction D-046–D-056. It 
 | [D-056](docs/decisions/D-056-observability-recovery.md) | Progressive hybrid observability and disaster recovery |
 | [D-102](docs/decisions/D-102-api-first-progressive-hybrid.md) | API-first commercial launch; progressive hybrid execution |
 | [D-103](docs/decisions/D-103-multilingual-prompt-assistant.md) | Multilingual prompt assistant; provider-independent LLM |
+| [D-104](docs/decisions/D-104-verification-first-registration.md) | Verification-first signup; additive API v1.3.0 |
 
 ## 2. System topology and service boundaries
 
@@ -304,3 +305,7 @@ The shared core accepts a quoted, authorized job, reserves credits and storage, 
 ## D-103 — Multilingual prompt assistance (approved 2027-01-01)
 
 Core-owned independent quota and cost admission, durable async task with scoped status polling, versioned model-aware prompt templates, validated structured output, server-only LLM adapter. No GPU requirement, generation job, automatic credit debit or client secrets. Do not send media, hidden account data or tools; treat text as untrusted, moderate input/output, reconcile uncertain upstream requests. Admin policy uses existing technical.flags.manage + MFA; feature flag default OFF; separate verified spend caps and approved provider route. User reviews and applies suggestions to existing quote/submit. Short-lived private content; D-101 optional lineage requires consent, both route rights and reviewed purge; no automatic preference capture or training. [Decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [database design](docs/database/PROMPT-ASSISTANT.md) · [API successor](contracts/README.md). Auth/entitlements prerequisites Phases 6–7; actual service/test adapter/UI Phase 9, admin Phase 10, security Phase 11, provider benchmark/activation Phases 12–13 only with separate spend approval.
+
+## D-104 — Verification-first registration (approved 2027-01-01)
+
+Registration requests use an additive unauthenticated endpoint guarded by trusted Origin and rate limits. Atomically create pending identity, personal organization and hashed verification challenge for an eligible new account; duplicate emails receive the same 202 acknowledgement without mutation. Deliver via a server-owned adapter after commit, with bounded safe retry. Existing verification/resend and sign-in remain separate; only verified active identities may initiate a session or the applicable MFA challenge. No tokens, cookies, or account identifiers in registration acknowledgement. The incompatible legacy register operation stays frozen and inactive; no new tables or business feature count. Runtime gated on grants, Origin/CSRF, delivery and end-to-end security tests. [Decision](docs/decisions/D-104-verification-first-registration.md).

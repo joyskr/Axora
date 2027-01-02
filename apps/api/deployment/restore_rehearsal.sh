@@ -19,7 +19,7 @@ docker compose exec -T db pg_restore -U axora_local_admin -d axora_restore_test 
     --no-owner --no-privileges --exit-on-error /tmp/axora-rehearsal.dump
 # While isolated, reapply runtime ACLs and SECURITY DEFINER ownership. Never serve
 # restored DB until privileges, data, object storage and reconciliation are validated.
-for file in workspace_runtime_grants.sql media_read_runtime_grants.sql api_runtime_grants.sql; do
+for file in workspace_runtime_grants.sql media_read_runtime_grants.sql api_runtime_grants.sql registration_runtime_grants.sql session_runtime_grants.sql rbac_runtime_grants.sql; do
     psql_local -d axora_restore_test < "deployment/$file"
 done
 psql_local -d axora_restore_test <<'SQL'

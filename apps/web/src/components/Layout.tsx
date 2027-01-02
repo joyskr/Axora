@@ -15,7 +15,7 @@ function SkipLink() {
 }
 
 function DevelopmentNotice() {
-  return <div className="development-notice">Development preview — no live accounts, payments, generation or GPU provisioning.</div>
+  return <div className="development-notice">{import.meta.env.VITE_AXORA_AUTH_MODE === 'live' ? 'Authentication integration — test accounts only; business modules not connected.' : 'Development preview — no live accounts, payments, generation or GPU provisioning.'}</div>
 }
 function RouteFocus() {
   const { pathname } = useLocation()
@@ -62,7 +62,7 @@ export function WorkspaceLayout({ admin = false }: { admin?: boolean }) {
   const navigation = (isDrawer: boolean) => <nav aria-label={admin ? 'Admin operations' : 'Creative workspace'} className="side-links">
     {items.map(({ to, label, icon }) =>
       <NavLink key={to} to={to} end onClick={() => { if (isDrawer) dialog.current?.close() }}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
-    <Link className="switch-link" to={admin ? '/app' : '/admin'}>{admin ? 'Return to workspace' : 'Admin design preview'}</Link>
+    <Link className="switch-link" to={admin ? '/app' : '/admin'}>{admin ? 'Return to workspace' : import.meta.env.VITE_AXORA_AUTH_MODE === 'live' ? 'Administration' : 'Admin design preview'}</Link>
   </nav>
   return <>
     <SkipLink />
@@ -71,7 +71,7 @@ export function WorkspaceLayout({ admin = false }: { admin?: boolean }) {
       <div className="workspace-main">
         <header className="workspace-header">
           <button className="mobile-menu" type="button" ref={openButton} aria-label="Open navigation" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>☰</button>
-          <span>{admin ? 'Admin preview' : 'Personal workspace'}</span><ThemeControl />
+          <span>{admin ? (import.meta.env.VITE_AXORA_AUTH_MODE === 'live' ? 'Administration' : 'Admin preview') : 'Personal workspace'}</span><ThemeControl />
         </header>
         <DevelopmentNotice />
         <RouteFocus />

@@ -1,0 +1,9 @@
+{
+  "version": "1.3.0",
+  "decision": "D-104",
+  "predecessor_manifest_sha256": "be6baee861b9b5036410bb17a53ebb362f87ae710b8d42147bf593530bc070b6",
+  "files": {
+    "registration.yaml": "7df329b052ecf8266aa7d05a0ec85115ccbb09ef964bfdbe8141dcf1cf63328f",
+    "access-supplement.yaml": "dcb89d82c7d4ae4febec002025cb197606209f87007ff3d7846266219535b3d7"
+  }
+}
