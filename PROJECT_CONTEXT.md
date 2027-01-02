@@ -190,3 +190,7 @@ Corrected [CI 53178857446](https://github.com/joyskr/Axora/actions/runs/53178857
 ## D-105 approved — 2 January 2027
 
 PRD v1.8 incorporates [D-105](docs/decisions/D-105-controlled-trial-coupons-referrals.md). Phase 7 owns commercial implementation and versioned contract/schema review. Economic settings await provider benchmarks.
+
+## Phase 6 closure authorization (2027-01-02)
+
+Owner approved Phase 6 finalization and Phase 7 start. [CI 53181451969](https://github.com/joyskr/Axora/actions/runs/53181451969) passed backend and browser/a11y/frontend validation plus Compose restore. Subsequent changes through D-105 are documentation only. Closure effective upon successful feature → develop → main promotion. Production mail, vault, shared throttling, edge and privilege review remain launch gates. D-105 image-only one-generation trial, 24-hour activation window and budget cap; exact economics deferred to Phase 12; mobile OTP deferred, D-106 not approved. No production deployment or spend.
