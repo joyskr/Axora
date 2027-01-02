@@ -79,9 +79,7 @@ def _dispatch(conn: Connection, org: UUID, order: UUID, kind: str) -> None:
         raise LedgerConflict("Unsupported purchase kind")
 
 
-def _payment(
-    conn: Connection, evidence: VerifiedCapture, processed: bool
-) -> tuple[UUID, bool]:
+def _payment(conn: Connection, evidence: VerifiedCapture, processed: bool) -> tuple[UUID, bool]:
     """Global provider-transaction uniqueness, with exact tenant and attempt binding."""
     e = evidence
     params = dict(
@@ -131,9 +129,7 @@ def _payment(
     return UUID(str(row["id"])), created is not None
 
 
-def _reconcile(
-    conn: Connection, e: VerifiedCapture, payment: UUID, reason: str
-) -> CaptureResult:
+def _reconcile(conn: Connection, e: VerifiedCapture, payment: UUID, reason: str) -> CaptureResult:
     # The wallet lock serializes reconciliation for the same tenant/payment.
     conn.execute(
         text("""
