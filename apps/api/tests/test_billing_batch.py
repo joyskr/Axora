@@ -99,12 +99,9 @@ def test_funded_refund_and_invoice_credit_note(database):
             case, refund = request_funded_refund(
                 conn, org, finance, payment, "funded-request", "PAYMENT_ERROR", "Reviewed error"
             )
-            assert (
-                request_funded_refund(
-                    conn, org, finance, payment, "funded-request", "PAYMENT_ERROR", "Reviewed error"
-                )
-                == (case, refund)
-            )
+            assert request_funded_refund(
+                conn, org, finance, payment, "funded-request", "PAYMENT_ERROR", "Reviewed error"
+            ) == (case, refund)
             assert _balance(conn, payment) == (0, 1250, 0)
             assert (
                 approve_exception_refund(
@@ -172,17 +169,20 @@ def test_billing_maintenance_protects_inflight_renewal(database):
             order = create_renewal_order(
                 conn, org, actor, "batch-renewal", period, price, tax, expires
             )
-            assert maintain_billing(
-                conn, org, grace_duration=timedelta(days=2)
-            ).subscription_action == "RENEWAL_RECONCILIATION"
+            assert (
+                maintain_billing(conn, org, grace_duration=timedelta(days=2)).subscription_action
+                == "RENEWAL_RECONCILIATION"
+            )
             attempt = _start(conn, org, actor, provider, order, 110)
             assert _capture(conn, org, provider, order, attempt, 110).disposition == "FULFILLED"
-            assert maintain_billing(
-                conn, org, grace_duration=timedelta(days=2)
-            ).subscription_action == "FUNDED_CYCLE"
-            assert maintain_billing(
-                conn, org, grace_duration=timedelta(days=2)
-            ).subscription_action == "FUNDED_CYCLE"
+            assert (
+                maintain_billing(conn, org, grace_duration=timedelta(days=2)).subscription_action
+                == "FUNDED_CYCLE"
+            )
+            assert (
+                maintain_billing(conn, org, grace_duration=timedelta(days=2)).subscription_action
+                == "FUNDED_CYCLE"
+            )
         finally:
             tx.rollback()
 
@@ -226,8 +226,14 @@ def test_authorized_promotion_segregation_and_policy_math(database):
             assert coupon_discount(110, basis_points=1000) == 11
             assert coupon_discount(110, fixed_minor=10) == 10
             args = dict(
-                activated_at=now, now=now, verified_new_user=True, already_reserved_or_used=False,
-                model_eligible=True, output_count=1, budget_minor=100, committed_minor=90,
+                activated_at=now,
+                now=now,
+                verified_new_user=True,
+                already_reserved_or_used=False,
+                model_eligible=True,
+                output_count=1,
+                budget_minor=100,
+                committed_minor=90,
                 cost_minor=10,
             )
             assert evaluate_trial(**args).expires_at == expires

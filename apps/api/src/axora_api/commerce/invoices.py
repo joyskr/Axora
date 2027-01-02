@@ -34,9 +34,9 @@ def _pdf(lines: list[str]) -> bytes:
         if not line.isascii() or any(ord(c) < 32 for c in line) or len(line) > 100:
             raise LedgerConflict("Invoice fixture renderer requires bounded ASCII fields")
         safe.append(line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)"))
-    stream = ("BT /F1 11 Tf 50 780 Td 16 TL\n" + "\n".join(
-        f"({line}) Tj T*" for line in safe
-    ) + "\nET").encode()
+    stream = (
+        "BT /F1 11 Tf 50 780 Td 16 TL\n" + "\n".join(f"({line}) Tj T*" for line in safe) + "\nET"
+    ).encode()
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -104,8 +104,12 @@ def prepare_invoice(
             raise LedgerConflict("Verified upgrade tax provenance required")
     net, tax = snapshot.get("net_minor"), snapshot.get("tax_minor")
     if (
-        type(net) is not int or type(tax) is not int or net < 0 or tax < 0
-        or net + tax != row["amount_minor"] or type(snapshot.get("tax_inclusive")) is not bool
+        type(net) is not int
+        or type(tax) is not int
+        or net < 0
+        or tax < 0
+        or net + tax != row["amount_minor"]
+        or type(snapshot.get("tax_inclusive")) is not bool
         or not snapshot.get("tax_rule_id")
     ):
         raise LedgerConflict("Locked tax assessment required for invoice")
@@ -116,23 +120,29 @@ def prepare_invoice(
     if rule is None:
         raise LedgerConflict("Recorded tax rule unavailable")
     tax_snapshot = dict(
-        tax_rule_id=str(rule), tax_inclusive=snapshot["tax_inclusive"],
-        net_minor=net, tax_minor=tax, payment_id=str(row["payment_id"]),
+        tax_rule_id=str(rule),
+        tax_inclusive=snapshot["tax_inclusive"],
+        net_minor=net,
+        tax_minor=tax,
+        payment_id=str(row["payment_id"]),
     )
     currency = row["currency"]
-    pdf = _pdf([
-        "SYNTHETIC INVOICE DRAFT - NOT FOR COMMERCIAL ISSUE",
-        f"Number: {number}",
-        f"Issuer: {identity['issuer']}",
-        f"Customer: {identity['customer']}",
-        f"Order: {order}",
-        f"Currency: {currency} (minor units)",
-        f"Net: {net}",
-        f"Tax: {tax}",
-        f"Total: {row['amount_minor']}",
-    ])
-    return InvoiceDraft(order, number, dict(identity), tax_snapshot, currency, net, tax,
-                        row["amount_minor"], pdf)
+    pdf = _pdf(
+        [
+            "SYNTHETIC INVOICE DRAFT - NOT FOR COMMERCIAL ISSUE",
+            f"Number: {number}",
+            f"Issuer: {identity['issuer']}",
+            f"Customer: {identity['customer']}",
+            f"Order: {order}",
+            f"Currency: {currency} (minor units)",
+            f"Net: {net}",
+            f"Tax: {tax}",
+            f"Total: {row['amount_minor']}",
+        ]
+    )
+    return InvoiceDraft(
+        order, number, dict(identity), tax_snapshot, currency, net, tax, row["amount_minor"], pdf
+    )
 
 
 def record_invoice(
@@ -183,9 +193,16 @@ def record_invoice(
                     CAST(:identity AS jsonb),CAST(:snapshot AS jsonb),:key)
             """),
             dict(
-                id=invoice, org=org, order=draft.order_id, number=draft.number,
-                currency=draft.currency, total=draft.total_minor, tax=draft.tax_minor,
-                now=_now(conn), identity=json.dumps(draft.identity), snapshot=json.dumps(tax),
+                id=invoice,
+                org=org,
+                order=draft.order_id,
+                number=draft.number,
+                currency=draft.currency,
+                total=draft.total_minor,
+                tax=draft.tax_minor,
+                now=_now(conn),
+                identity=json.dumps(draft.identity),
+                snapshot=json.dumps(tax),
                 key=expected_key,
             ),
         )
@@ -225,8 +242,10 @@ def record_full_credit_note(
             .one_or_none()
         )
         if (
-            row is None or row["amount_minor"] != row["total_minor"]
-            or row["currency"] != row["refund_currency"] or not 0 < len(number) <= 60
+            row is None
+            or row["amount_minor"] != row["total_minor"]
+            or row["currency"] != row["refund_currency"]
+            or not 0 < len(number) <= 60
         ):
             raise LedgerConflict("Verified full invoiced-payment refund required")
         prior = (
@@ -253,8 +272,14 @@ def record_full_credit_note(
                     CAST(:snapshot AS jsonb))
             """),
             dict(
-                id=note, org=org, invoice=invoice, refund=refund, number=number,
-                amount=row["amount_minor"], currency=row["currency"], now=_now(conn),
+                id=note,
+                org=org,
+                invoice=invoice,
+                refund=refund,
+                number=number,
+                amount=row["amount_minor"],
+                currency=row["currency"],
+                now=_now(conn),
                 snapshot=json.dumps(
                     {"original_tax": row["issued_tax_snapshot"], "synthetic": True}
                 ),

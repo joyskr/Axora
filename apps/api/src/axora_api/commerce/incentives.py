@@ -49,9 +49,7 @@ def evaluate_trial(
     return TrialAdmission(activated_at + timedelta(hours=24), cost_minor)
 
 
-def coupon_discount(
-    amount_minor: int, *, fixed_minor: int = 0, basis_points: int = 0
-) -> int:
+def coupon_discount(amount_minor: int, *, fixed_minor: int = 0, basis_points: int = 0) -> int:
     """Round percentage discounts down; no stacked or zero-payable orders here."""
     if (
         any(type(v) is not int for v in (amount_minor, fixed_minor, basis_points))
@@ -144,8 +142,14 @@ def issue_authorized_promotion(
                     :units,:now,:expires,:grant,:key)
             """),
             dict(
-                id=allocation, org=org, wallet=wallet, units=evidence["units"],
-                now=now, expires=expires_at, grant=grant, key=key,
+                id=allocation,
+                org=org,
+                wallet=wallet,
+                units=evidence["units"],
+                now=now,
+                expires=expires_at,
+                grant=grant,
+                key=key,
             ),
         )
         conn.execute(
@@ -157,8 +161,18 @@ def issue_authorized_promotion(
             dict(org=org, id=allocation, units=evidence["units"]),
         )
         _journal(
-            conn, org, allocation, uuid7(), 0, "GRANT", "SOURCE", "AVAILABLE",
-            evidence["units"], now, "AUTHORIZED_PROMOTION_GRANT", None,
+            conn,
+            org,
+            allocation,
+            uuid7(),
+            0,
+            "GRANT",
+            "SOURCE",
+            "AVAILABLE",
+            evidence["units"],
+            now,
+            "AUTHORIZED_PROMOTION_GRANT",
+            None,
         )
         _revision(conn, org)
         return allocation

@@ -92,10 +92,13 @@ def maintain_billing(
         )
         if len(transitions) > 1:
             raise LedgerConflict("Ambiguous current storage grace")
-        within = storage["used_bytes"] + storage["reserved_bytes"] <= conn.execute(
-            text("SELECT quota_bytes FROM assets.storage_usage WHERE org_id=:org"),
-            dict(org=org),
-        ).scalar_one()
+        within = (
+            storage["used_bytes"] + storage["reserved_bytes"]
+            <= conn.execute(
+                text("SELECT quota_bytes FROM assets.storage_usage WHERE org_id=:org"),
+                dict(org=org),
+            ).scalar_one()
+        )
         transition = transitions[0] if transitions else None
         if within and transition is not None:
             conn.execute(

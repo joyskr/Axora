@@ -280,8 +280,10 @@ def _funded_lot(conn: Connection, org: UUID, payment: UUID) -> RowMapping:
         """),
         dict(org=org, payment=payment, allocation=allocation),
     ).scalar_one()
-    if lot is None or blocked or any(
-        lot[k] for k in ("reserved_units", "used_units", "expired_units")
+    if (
+        lot is None
+        or blocked
+        or any(lot[k] for k in ("reserved_units", "used_units", "expired_units"))
     ):
         raise LedgerConflict("Reserved, consumed or disputed credits require separate review")
     return lot
@@ -305,7 +307,11 @@ def request_funded_refund(
         if reason_code not in ("PAYMENT_ERROR", "UNAUTHORIZED_PAYMENT", "MANDATORY_EXCEPTION"):
             raise LedgerConflict("Approved exceptional refund reason required")
         params, prior = _claim(
-            conn, org, claims.user_id, "requestFundedRefund", key,
+            conn,
+            org,
+            claims.user_id,
+            "requestFundedRefund",
+            key,
             [str(payment), reason_code, reason],
         )
         if prior is not None:
@@ -340,8 +346,13 @@ def request_funded_refund(
             VALUES (:id,:org,:payment,:amount,:currency,:code,:reason,'REQUESTED')
             """),
             dict(
-                id=refund, org=org, payment=payment, amount=evidence["amount_minor"],
-                currency=evidence["currency"], code=reason_code, reason=reason,
+                id=refund,
+                org=org,
+                payment=payment,
+                amount=evidence["amount_minor"],
+                currency=evidence["currency"],
+                code=reason_code,
+                reason=reason,
             ),
         )
         conn.execute(
@@ -351,13 +362,26 @@ def request_funded_refund(
             VALUES (:id,:org,:payment,'UNDER_REVIEW',:reason,CAST(:details AS jsonb))
             """),
             dict(
-                id=case, org=org, payment=payment, reason=reason_code,
+                id=case,
+                org=org,
+                payment=payment,
+                reason=reason_code,
                 details=json.dumps({"operation": "FUNDED_REFUND", "refund_id": str(refund)}),
             ),
         )
         _move(
-            conn, org, lot["id"], uuid7(), 0, "FREEZE", "AVAILABLE", "FROZEN",
-            lot["granted_units"], _now(conn), "FUNDED_REFUND_REQUEST", None,
+            conn,
+            org,
+            lot["id"],
+            uuid7(),
+            0,
+            "FREEZE",
+            "AVAILABLE",
+            "FROZEN",
+            lot["granted_units"],
+            _now(conn),
+            "FUNDED_REFUND_REQUEST",
+            None,
         )
         conn.execute(
             text("""
@@ -366,13 +390,21 @@ def request_funded_refund(
             VALUES (:id,:org,:allocation,:refund,:units,'FROZEN')
             """),
             dict(
-                id=uuid7(), org=org, allocation=lot["id"], refund=refund,
+                id=uuid7(),
+                org=org,
+                allocation=lot["id"],
+                refund=refund,
                 units=lot["granted_units"],
             ),
         )
         _revision(conn, org)
         _audit(
-            conn, org, claims.user_id, case, "FUNDED_REFUND_REQUESTED", reason,
+            conn,
+            org,
+            claims.user_id,
+            case,
+            "FUNDED_REFUND_REQUESTED",
+            reason,
             {"refund_id": str(refund), "reason_code": reason_code},
         )
         _complete(conn, params, case)
@@ -400,16 +432,16 @@ def _funded_hold(
         "FAILED": ("available_units", "RELEASED"),
     }.get(status, ("frozen_units", "FROZEN"))
     if (
-        hold is None or hold["status"] != expected
-        or hold["units"] != lot["granted_units"] or lot[bucket] != hold["units"]
+        hold is None
+        or hold["status"] != expected
+        or hold["units"] != lot["granted_units"]
+        or lot[bucket] != hold["units"]
     ):
         raise LedgerConflict("Funded refund hold inconsistent")
     return lot, hold
 
 
-def _eligible(
-    conn: Connection, org: UUID, row: RowMapping, refund: UUID, status: str
-) -> None:
+def _eligible(conn: Connection, org: UUID, row: RowMapping, refund: UUID, status: str) -> None:
     if row["details"].get("operation") == "FUNDED_REFUND":
         _funded_hold(conn, org, row, refund, status)
     else:
@@ -421,9 +453,18 @@ def _release_funded_hold(
 ) -> None:
     lot, hold = _funded_hold(conn, org, row, refund, "PROCESSING")
     _move(
-        conn, org, lot["id"], uuid7(), 0, "REVOKE" if revoke else "UNFREEZE",
-        "FROZEN", "REVOKED" if revoke else "AVAILABLE", hold["units"],
-        _now(conn), "FUNDED_REFUND_VERIFIED" if revoke else "FUNDED_REFUND_RELEASE", None,
+        conn,
+        org,
+        lot["id"],
+        uuid7(),
+        0,
+        "REVOKE" if revoke else "UNFREEZE",
+        "FROZEN",
+        "REVOKED" if revoke else "AVAILABLE",
+        hold["units"],
+        _now(conn),
+        "FUNDED_REFUND_VERIFIED" if revoke else "FUNDED_REFUND_RELEASE",
+        None,
     )
     conn.execute(
         text("UPDATE commerce.credit_financial_holds SET status=:status WHERE id=:id"),
@@ -654,8 +695,7 @@ def process_refund_webhook(
             if (
                 bound["provider_ref"] != e.refund_ref
                 or row["status"] != "RESOLVED"
-                or row["details"].get("resolution")
-                != resolution
+                or row["details"].get("resolution") != resolution
             ):
                 raise LedgerConflict("Conflicting completed refund")
         else:
