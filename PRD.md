@@ -2215,7 +2215,7 @@ Technical MVP readiness does not independently authorize commercial launch.
 
 **Repository status:** Phases 0–2 approved design baselines; closure evidence and integration tracked in PHASES.md and the promotion PRs.
 
-**Current phase:** Phase 5 foundation closed; Phase 6 auth/RBAC in progress; D-104 approved, public auth implementation pending. D-102/D-103 technical implementation, provider selection and cost authorization remain gated.
+**Current phase:** Phase 6 auth/RBAC complete and integrated; Phase 7 billing and credits in progress. D-105 additive contract and schema review required before activation; D-102/D-103 technical implementation, provider selection and cost authorization remain gated.
 
 This document is the authoritative product requirements baseline. Subsequent modifications must be versioned, documented and approved.
 

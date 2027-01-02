@@ -4,7 +4,7 @@ import type { BrowserOperation, LiveTransportBoundary, MockRequest, MockResponse
 const allowed = new Set<BrowserOperation>([
   'createRegistrationRequest', 'login', 'verifyEmail', 'resendVerification', 'forgotPassword',
   'resetPassword', 'refresh', 'logout', 'listSessions', 'revokeSession', 'setupMfa', 'verifyMfa',
-  'listOrganizations', 'getOrganization', 'adminUsers', 'adminAssignRole',
+  'listOrganizations', 'getOrganization', 'adminUsers', 'adminAssignRole', 'getCreditBalance',
 ])
 
 /** Same-origin only. No JWT storage, external endpoint, demo fallback or automatic mutation retry. */

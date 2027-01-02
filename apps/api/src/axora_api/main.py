@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.responses import JSONResponse
 
 from .catalog.routes import router as catalog_router
+from .commerce.balance import router as balance_router
 from .config import Settings
 from .db import EXPECTED_REVISION, build_engine
 from .errors import install_errors
@@ -63,6 +64,7 @@ def create_app(
     app.include_router(workspace_router)
     app.include_router(catalog_router)
     app.include_router(history_router)
+    app.include_router(balance_router)
 
     # Operational probes only; not customer API v1 operations.
     @app.get("/healthz", include_in_schema=False)

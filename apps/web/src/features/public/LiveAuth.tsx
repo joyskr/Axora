@@ -76,6 +76,7 @@ export function LiveAuth() {
 
 export function LiveAccount() {
   const state = useLiveSession()
+  const [balance, setBalance] = useState<Schemas['Balance']>()
   const [sessions, setSessions] = useState<Schemas['SessionPage']>()
   const [orgs, setOrgs] = useState<Schemas['OrganizationPage']>()
   const [mfa, setMfa] = useState<Schemas['MfaSetup']>()
@@ -92,9 +93,13 @@ export function LiveAccount() {
     setOrgs(await session.authenticated(() => session.api.call('listOrganizations')))
   }
   if (state.status !== 'authenticated') return null
+  const orgId = state.session.organization.id
   return <section className="panel auth-form"><h1>Account &amp; security</h1>
     <p>{state.session.user.display_name || state.session.user.email}</p><p>{state.session.organization.name} · {state.session.organization.role}</p>
     <p role="status">{notice}</p>
+    <h2>Credit balance</h2>
+    <button className="secondary" disabled={busy} onClick={() => void run(async () => setBalance(await session.authenticated(() => session.api.call('getCreditBalance', { path: { org_id: orgId } }))))}>Load credit balance</button>
+    {balance && <div><p>Paid credits: {balance.paid_available_units / 1000}</p><p>Subscription credits: {balance.subscription_available_units / 1000}</p><p>Purchased credits: {balance.purchased_available_units / 1000}</p><p>Promotional credits: {balance.promotional_available_units / 1000}</p><p>Reserved credits: {balance.reserved_units / 1000}</p><p>Frozen credits: {balance.frozen_units / 1000}</p></div>}
     <button className="secondary" disabled={busy} onClick={() => void run(load)}>Load sessions and workspaces</button>
     {orgs?.items.map(org => <p key={org.id}>{org.name} · {org.role} · {org.kind}</p>)}
     {orgs?.next_cursor && <button disabled={busy} onClick={() => void run(async () => { const next = await session.authenticated(() => session.api.call('listOrganizations', { query: { cursor: orgs.next_cursor! } })); setOrgs({ ...next, items: [...orgs.items, ...next.items] }) })}>More workspaces</button>}

@@ -246,6 +246,9 @@ def test_real_browser_identity(database, tmp_path, monkeypatch):  # noqa: F811
 
             login(password)
             expect(page.get_by_role("heading", name="Account & security")).to_be_visible()
+            page.get_by_role("button", name="Load credit balance").click()
+            expect(page.get_by_text("Paid credits: 0", exact=True)).to_be_visible()
+            expect(page.get_by_text("Promotional credits: 0", exact=True)).to_be_visible()
             audit("account-security")
             cookies = {c["name"]: c for c in context.cookies()}
             assert cookies["axora_access"]["httpOnly"] and cookies["axora_refresh"]["httpOnly"]

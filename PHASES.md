@@ -98,7 +98,7 @@
 - [x] D-102 strategy approved (documentation only).
 - [x] D-103 MVP design, additive v1.2.0 interface and data design approved; local contract checks passed; [decision](docs/decisions/D-103-multilingual-prompt-assistant.md) · [data model](docs/database/PROMPT-ASSISTANT.md). Independent CI required on integration; runtime remains OFF.
 
-## Phase 6 — Authentication & RBAC (COMPLETE on approved integration)
+## Phase 6 — Authentication & RBAC (COMPLETE)
 - [x] Owner authorized Phase 6 start; branch `feature/phase-6-auth` from approved Phase 5 tree. No changes to frozen API or migrations.
 - [x] Trusted identity session/challenge persistence: one-time email verification, hashed refresh/CSRF, fixed family deadline, serialized rotation and replay revocation, scoped revocation and MFA/staff fail-closed; three PostgreSQL integration scenarios validated, 21/21 tests, Ruff/mypy and Compose restore passed ([CI 53154742195](https://github.com/joyskr/Axora/actions/runs/53154742195)).
 - [x] Argon2id/password-login and JWT foundation: library lock, bounded verification and secure cookie helpers, internal pending-email registration and database-bound access; local nine tests/static gates passed; 26/26 CI tests and Compose restore passed ([CI 53155723635](https://github.com/joyskr/Axora/actions/runs/53155723635)).
@@ -111,7 +111,18 @@
 - [ ] Production privilege review, secret vault and recovery mail configuration/activation, challenge cleanup and final security validation; remaining admin domain operations in planned phases.
 - [x] Frontend authentication integration and real HTTPS/PostgreSQL browser user/session/cross-tab/RBAC tests passed ([CI 53178857446](https://github.com/joyskr/Axora/actions/runs/53178857446)); 67 local frontend tests passed, no public auth activation.
 - [x] Real live-auth accessibility/reflow and default mock regression: 40 automated WCAG A/AA scans (10 states, dark/light, 390/1440px), 60 reflow checks (320/390/1440px), zero reported violations/overflow; 67 frontend tests, 36 backend tests, one real browser scenario, Ruff/mypy, build/chunk budget, Compose restore all passed ([CI 53181451969](https://github.com/joyskr/Axora/actions/runs/53181451969)).
-- [x] Owner approved Phase 6 closure and Phase 7 start on 2027-01-02. Closure effective upon successful feature → develop → main promotion. Production activation remains gated separately.
+- [x] Owner approved Phase 6 closure and Phase 7 start on 2027-01-02. Feature → develop [PR #13](https://github.com/joyskr/Axora/pull/13) → main [PR #14](https://github.com/joyskr/Axora/pull/14) merged; identical trees verified. Production activation remains gated separately.
+
+## Phase 7 — Billing & Credits (IN PROGRESS)
+
+- [x] Owner authorized start; feature/phase-7-billing created from approved Phase 6 integration.
+- [x] Existing contract/schema and D-105 gap review: [Phase 7 billing review](docs/database/PHASE-7-BILLING-REVIEW.md).
+- [ ] Read-only organization credit balance and live browser integration: implementation prepared, CI validation pending.
+- [ ] Immutable ledger writer, allocation conservation, transaction/locking/idempotency and expiry/compensation.
+- [ ] Versioned plan and pack catalogs, subscription lifecycle and allocation/proration.
+- [ ] Payment orders, verified sandbox webhook reconciliation, invoices and chargebacks.
+- [ ] D-105 trial/coupon/referral additive contract and migration approval, followed by implementation.
+- [ ] Actual frontend billing integration, security, concurrency, regression and owner review.
 
 ## Development phases
 
@@ -121,8 +132,8 @@
 - [x] **Phase 3 — UI/UX:** cyber-blue adaptive responsive designs and owner sign-off.
 - [x] **Phase 4 — Frontend:** mock-integrated landing, studios, hybrid workspace and dashboard; automated QA and consolidated owner approval complete, closure effective on approved PR integration.
 - [x] **Phase 5 — Backend foundation:** 27 scoped business operations, 109 migrated tables, private media and local restore verified; owner closure approved, effective upon successful integration.
-- [x] **Phase 6 — Auth & RBAC (owner approved, effective on integration):** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
-- [ ] **Phase 7 — Billing & credits:** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
+- [x] **Phase 6 — Auth & RBAC (complete):** Actual sessions, MFA, granular permissions and audit logs; integrate and test frontend authentication/authorization.
+- [ ] **Phase 7 — Billing & credits (in progress):** Actual subscriptions, atomic credit ledger, idempotency and frontend integration; payment sandbox/webhooks tested.
 - [ ] **Phase 8 — Hybrid execution scheduler & queue:** Actual queue, common dispatch and hosted/GPU adapter boundaries; simulated capacity, budget and recovery tests; GPU cold-start applies only to GPU routes.
 - [ ] **Phase 9 — Mock inference:** Actual backend end-to-end image/video job lifecycle, progress, cancellation and credit restoration; simulated inference worker and test media, frontend integration; D-103 prompt task service/test adapter and authenticated UI.
 - [ ] **Phase 10 — Admin & analytics:** Actual admin services and frontend integration: moderation, users, model flags, workers, usage and financial reporting; D-103 quota policy, flags and spending controls.

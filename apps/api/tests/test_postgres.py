@@ -2478,3 +2478,104 @@ def test_all_frozen_platform_permissions_against_each_role(database):
             assert denied.value.status == 403
         finally:
             tx.rollback()
+
+
+def test_phase7_credit_balance_actual_projection(database):
+    url, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            user, org = _insert_project_owner(conn)
+            _, other = _insert_project_owner(conn)
+            wallet = uuid7()
+            conn.execute(
+                text("INSERT INTO commerce.credit_wallets(id,org_id) VALUES (:id,:org)"),
+                {"id": wallet, "org": org},
+            )
+
+            def fixture(kind, funding, available, reserved, frozen, expiry):
+                allocation = uuid7()
+                params = {
+                    "id": allocation,
+                    "org": org,
+                    "wallet": wallet,
+                    "kind": kind,
+                    "funding": funding,
+                    "units": available + reserved + frozen,
+                    "available": available,
+                    "reserved": reserved,
+                    "frozen": frozen,
+                    "expiry": expiry,
+                    "source": str(allocation),
+                }
+                conn.execute(
+                    text("""
+                    INSERT INTO commerce.credit_allocations
+                    (id,org_id,wallet_id,kind,original_kind,funding_class,granted_units,
+                     issued_at,expires_at,source_key)
+                    VALUES (:id,:org,:wallet,:kind,:kind,:funding,:units,
+                    now()-interval '2 days',
+                    CASE WHEN :expiry=0 THEN NULL
+                         WHEN :expiry=1 THEN now()+interval '1 day'
+                         ELSE now()-interval '1 day' END,:source)
+                    """),
+                    params,
+                )
+                conn.execute(
+                    text("""
+                    INSERT INTO commerce.credit_balances
+                    (org_id,allocation_id,available_units,reserved_units,used_units,
+                     frozen_units,expired_units,revoked_units)
+                    VALUES (:org,:id,:available,:reserved,0,:frozen,0,0)
+                    """),
+                    params,
+                )
+                return allocation
+
+            def test_session():
+                conn.execute(text("SET LOCAL ROLE axora_api_runtime"))
+                try:
+                    with Session(bind=conn, join_transaction_mode="create_savepoint") as session:
+                        yield session
+                finally:
+                    conn.execute(text("RESET ROLE"))
+
+            app = create_app(Settings(database_url=SecretStr(url)))
+            app.dependency_overrides[get_session] = test_session
+            app.dependency_overrides[require_principal] = lambda: Principal(user)
+            prefix = f"/api/v1/organizations/{org}/credits/balance"
+            with TestClient(app) as client:
+                zero = client.get(prefix)
+                assert zero.status_code == 200, zero.text
+                assert set(zero.json().values()) == {0}
+                fixture("SUBSCRIPTION", "PAID", 1000, 200, 0, 1)
+                fixture("PURCHASED", "PAID", 2000, 0, 300, 0)
+                fixture("FREE", "PROMOTIONAL", 500, 100, 0, 1)
+                expired = fixture("PROMOTIONAL", "PROMOTIONAL", 900, 400, 0, 2)
+                reply = client.get(prefix)
+                assert reply.status_code == 200, reply.text
+                validate_schema("Balance", reply.json())
+                assert reply.headers["Cache-Control"] == "no-store"
+                assert reply.json() == {
+                    "paid_available_units": 3000,
+                    "subscription_available_units": 1000,
+                    "purchased_available_units": 2000,
+                    "promotional_available_units": 500,
+                    "reserved_units": 700,
+                    "frozen_units": 300,
+                }
+                assert (
+                    client.get(f"/api/v1/organizations/{other}/credits/balance").status_code == 404
+                )
+                conn.execute(
+                    text("DELETE FROM commerce.credit_balances WHERE allocation_id=:id"),
+                    {"id": expired},
+                )
+                assert client.get(prefix).status_code == 503
+                conn.execute(
+                    text("UPDATE iam.organization_members SET active=false WHERE org_id=:org"),
+                    {"org": org},
+                )
+                assert client.get(prefix).status_code == 404
+        finally:
+            tx.rollback()

@@ -1,0 +1,25 @@
+# Phase 7 — Billing and credit engine implementation review
+
+Status: implementation kickoff, 2027-01-02. Existing approved API and migrations remain frozen. This review is not a new decision or approval of a contract change.
+
+## Existing baseline
+- Wallet, immutable allocation/ledger entries, per-allocation projections and reservation records are the source of truth. Existing balance, allocation/history, plan/pack, subscription lifecycle and quote, payment order/checkout, invoice and provider webhook operations can be implemented against the frozen API.
+- Personal-workspace owner access only at launch, preserving organization IDs and future tenant scope. Paid subscription and purchased credits may combine, subscription first and expiry-aware; paid and promotional never combine within a generation. Bulk is paid-only. Expired failed-job credit restoration follows D-042 (seven days, original funding class); it must not create an additional trial entitlement.
+- Use integer credit units and money minor units, transactional conservation and deterministic locks; verified fulfillment source key deduplication; no voluntary monetary refunds except mandatory exceptions. Never infer successful settlement from a client redirect.
+- First slice: scoped read-only balance, no-store, unavailable on missing wallet/projection, excludes expired unreserved credit while retaining reservations/frozen units. Real PostgreSQL and live Chromium verification required.
+
+## D-105 additions — approval before additive API/migration
+Existing promotional_campaigns and promotion_grants do not alone enforce the complete D-105 policy. Proposed scope for review:
+- One trial activation per verified user across organizations, 24-hour window from activation, only one eligible low-cost image, no video/upscale/bulk. Track activation/consumption durably and atomically with generation dispatch. Credit-based campaign budget is not actual external spend; add a separately metered monetary spending cap with reservation, settlement and conservative provider failure treatment. No live trial until cost and cap are approved.
+- Coupon discounts on eligible checkout with versioned pricing and expiry snapshot, usage-limit reservation, concurrent redemption handling and explicit tax treatment; coupons do not issue credits.
+- Referral ownership and attribution with first qualifying successful verified payment, idempotent grant to both parties and abuse prevention. Chargeback/reversal semantics and qualifying payment details require review; exact grants not set.
+- Mobile OTP and hard one-IP-one-account restriction not introduced. Use already approved abuse protections.
+- Preserve previous API baselines; propose additive versioned API and forward migration, automated compatibility validation, then obtain owner approval before changing contracts. No production provider credentials or paid requests.
+
+## Implementation sequence
+1. Credit balance/allocations/history and tenant isolation.
+2. Immutable transactional ledger mutations, deterministic allocation selection, expiry, conservation, idempotency and concurrent settlement tests.
+3. Plans/packs and subscriptions, renewal and allocation schedule, proration and paid-period protection.
+4. Provider-independent payment orders, sandbox verified webhook/reconciliation/invoice and mandatory exception handling.
+5. Approved additive D-105 trial/coupon/referral contracts and implementation; generation reservation/settlement integration in Phases 8–9.
+6. Real frontend integration, regression tests, security review and owner closure. Pricing, external spend, provider selection and production activation remain gated.
