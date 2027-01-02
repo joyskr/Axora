@@ -243,3 +243,40 @@ def test_authorized_promotion_segregation_and_policy_math(database):
                 evaluate_trial(**{**args, "output_count": 2})
         finally:
             tx.rollback()
+
+
+def test_failed_funded_refund_releases_only_on_verified_final_failure(database):
+    _, engine = database
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            org, _, provider, _, payment, ref = _purchase(conn)
+            finance = _finance_user(conn)
+            case, refund = request_funded_refund(
+                conn, org, finance, payment, "funded-request", "PAYMENT_ERROR", "Review"
+            )
+            approve_exception_refund(conn, org, finance, case, refund, "funded-approve", "Review")
+            prepare_refund_submission(conn, org, case, refund)
+            event = VerifiedRefund(
+                provider, str(uuid7()), org, refund, payment, ref, str(uuid7()), 110, "INR",
+                "FAILED_NO_SETTLEMENT",
+            )
+            with pytest.raises(LedgerConflict, match="Invalid refund signature"):
+                _refund_event(conn, event, signature="unverified")
+            assert _balance(conn, payment) == (0, 1250, 0)
+            assert _refund_event(conn, event) == refund
+            assert _refund_event(conn, event) == refund
+            assert _balance(conn, payment) == (1250, 0, 0)
+            assert conn.execute(
+                text("SELECT status FROM commerce.refunds WHERE id=:id"), dict(id=refund)
+            ).scalar_one() == "FAILED"
+            with pytest.raises(LedgerConflict, match="Conflicting"):
+                _refund_event(
+                    conn,
+                    VerifiedRefund(
+                        provider, str(uuid7()), org, refund, payment, ref,
+                        event.refund_ref, 110, "INR",
+                    ),
+                )
+        finally:
+            tx.rollback()

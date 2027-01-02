@@ -29,10 +29,11 @@ class VerifiedRefund:
     refund_ref: str
     amount_minor: int
     currency: str
+    outcome: str = "COMPLETED"
 
 
 class RefundVerifier(Protocol):
-    """Trusted adapter verifies final successful reversal and exact provider correlation."""
+    """Trusted adapter verifies terminal success or definitive no-settlement failure."""
 
     def verify(self, payload: bytes, signature: str) -> VerifiedRefund: ...
 
@@ -606,10 +607,11 @@ def prepare_refund_submission(conn: Connection, org: UUID, case: UUID, refund: U
 def process_refund_webhook(
     conn: Connection, verifier: RefundVerifier, payload: bytes, signature: str
 ) -> UUID:
-    """Record a trusted full refund success and close only its matching exception."""
+    """Record trusted terminal full-refund evidence; ambiguous outcomes cannot release holds."""
     e = verifier.verify(payload, signature)
     if (
-        type(e.amount_minor) is not int
+        e.outcome not in ("COMPLETED", "FAILED_NO_SETTLEMENT")
+        or type(e.amount_minor) is not int
         or not 0 < e.amount_minor <= 2**63 - 1
         or any(
             not isinstance(ref, str) or not 0 < len(ref) <= 512
@@ -634,10 +636,17 @@ def process_refund_webhook(
             raise LedgerConflict("Verified refund correlation required")
         row = _case(conn, e.org_id, case)
         bound = _bound_refund(conn, e.org_id, row, e.refund_id)
-        _eligible(conn, e.org_id, row, e.refund_id, bound["status"])
+        if bound["status"] != "FAILED":
+            _eligible(conn, e.org_id, row, e.refund_id, bound["status"])
         funded = row["details"].get("operation") == "FUNDED_REFUND"
+        failed = e.outcome == "FAILED_NO_SETTLEMENT"
+        terminal = "FAILED" if failed else "COMPLETED"
+        event_type = "REFUND_FAILED_NO_SETTLEMENT" if failed else "REFUND_VERIFIED"
+        kind = "REFUND_FAILED_NO_SETTLEMENT" if failed else (
+            "FULL_FUNDED_REFUND" if funded else "FULL_UNFUNDED_REFUND"
+        )
         resolution = {
-            "kind": "FULL_FUNDED_REFUND" if funded else "FULL_UNFUNDED_REFUND",
+            "kind": kind,
             "refund_id": str(e.refund_id),
         }
         if (
@@ -664,13 +673,14 @@ def process_refund_webhook(
         if duplicate is not None:
             raise LedgerConflict("Conflicting provider refund reference")
         event_params = dict(
-            provider=e.provider_id, event=e.event_id, digest=hashlib.sha256(payload).hexdigest()
+            provider=e.provider_id, event=e.event_id, digest=hashlib.sha256(payload).hexdigest(),
+            event_type=event_type,
         )
         conn.execute(
             text("""
             INSERT INTO commerce.payment_events
             (provider_id,provider_event_id,verified_at,event_type,payload_hash)
-            VALUES (:provider,:event,clock_timestamp(),'REFUND_VERIFIED',:digest)
+            VALUES (:provider,:event,clock_timestamp(),:event_type,:digest)
             ON CONFLICT (provider_id,provider_event_id) DO NOTHING
             """),
             event_params,
@@ -688,16 +698,19 @@ def process_refund_webhook(
         )
         if (
             event["payload_hash"] != event_params["digest"]
-            or event["event_type"] != "REFUND_VERIFIED"
+            or event["event_type"] != event_type
         ):
             raise LedgerConflict("Conflicting verified refund event")
-        if bound["status"] == "COMPLETED":
+        if bound["status"] in ("COMPLETED", "FAILED"):
+            stored = row["details"].get("resolution" if funded or not failed else "last_failure")
+            expected_case = "UNDER_REVIEW" if failed and not funded else "RESOLVED"
             if (
-                bound["provider_ref"] != e.refund_ref
-                or row["status"] != "RESOLVED"
-                or row["details"].get("resolution") != resolution
+                bound["status"] != terminal
+                or bound["provider_ref"] != e.refund_ref
+                or row["status"] != expected_case
+                or stored != resolution
             ):
-                raise LedgerConflict("Conflicting completed refund")
+                raise LedgerConflict("Conflicting completed refund or terminal failure")
         else:
             if (
                 bound["status"] != "PROCESSING"
@@ -709,21 +722,33 @@ def process_refund_webhook(
                 raise LedgerConflict("Refund not prepared for verified completion")
             conn.execute(
                 text("""
-                UPDATE commerce.refunds SET status='COMPLETED',provider_ref=:ref
+                UPDATE commerce.refunds SET status=:status,provider_ref=:ref
                 WHERE org_id=:org AND id=:refund
                 """),
-                dict(org=e.org_id, refund=e.refund_id, ref=e.refund_ref),
+                dict(org=e.org_id, refund=e.refund_id, ref=e.refund_ref, status=terminal),
             )
             if funded:
-                _release_funded_hold(conn, e.org_id, row, e.refund_id, revoke=True)
-            _resolve(conn, e.org_id, row, resolution)
+                _release_funded_hold(conn, e.org_id, row, e.refund_id, revoke=not failed)
+            if failed and not funded:
+                # A failed return of an unfunded capture is not financial resolution.
+                conn.execute(
+                    text("""
+                        UPDATE commerce.reconciliation_records
+                        SET details=details||CAST(:details AS jsonb)
+                        WHERE org_id=:org AND id=:case
+                    """),
+                    dict(org=e.org_id, case=case,
+                         details=json.dumps({"last_failure": resolution})),
+                )
+            else:
+                _resolve(conn, e.org_id, row, resolution)
             _audit(
                 conn,
                 e.org_id,
                 None,
                 case,
-                "CAPTURE_REFUND_VERIFIED",
-                "Verified full exceptional refund",
+                event_type if failed else "CAPTURE_REFUND_VERIFIED",
+                "Verified final no-settlement failure" if failed else "Verified full refund",
                 resolution,
             )
         if event["processed_at"] is None:

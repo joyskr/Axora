@@ -93,7 +93,9 @@ def test_trial_concurrent_budget_and_verified_cost(database):
     assert len(successes) == 1
     (user, org), reservation = successes[0]
     with engine.begin() as conn:
-        assert reserve_trial(conn, org, user, "trial-first", model, "TEXT_TO_IMAGE", 1) == reservation
+        assert (
+            reserve_trial(conn, org, user, "trial-first", model, "TEXT_TO_IMAGE", 1) == reservation
+        )
         assert advance_trial(conn, org, user, reservation, "RELEASE") == "RELEASED"
         reservation = reserve_trial(conn, org, user, "trial-second", model, "TEXT_TO_IMAGE", 1)
         assert advance_trial(conn, org, user, reservation, "SUBMIT") == "SUBMITTED"
