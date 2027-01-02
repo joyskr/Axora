@@ -1,0 +1,27 @@
+# Phase 7 backend-only batch — remaining technical approval gates
+
+The owner requested completing workstreams 1–4 before actual integration. This review is a proposal, not an applied migration or revised frozen API. No real payment, inference, provider credential, commercial price, or spending is authorized.
+
+## Financial reversals
+
+Existing schema supports a verified full refund of one unused nonexpiring paid allocation and a full original purchased-credit chargeback. Partial refunds require a reviewed apportionment policy keyed to the original locked net/tax, credit units and all confirmed or pending reversals, with deterministic integer remainder handling. A credit refund must not confiscate unrelated allocations. Subscription disputes need a payment-to-period/cycle/upgrade-overlay and descendant provenance plan, stopping future funded-cycle issuance and preserving access/retention rights. Active reservations require durable pending-terminal event reconciliation rather than unsafe immediate revocation. Provider failure evidence must establish that no refund settled before releasing a processing hold; rejected pre-submission holds can release locally. Failed/partial funded reversals, deficit recovery, credit notes for partial refunds and appropriate mandatory-rights exceptions require review. No voluntary refund policy changes.
+
+## Renewal and storage
+
+The internal maintenance unit can expire available credits, issue the currently funded allocation cycle, guard unresolved renewal attempts, end eligible elapsed periods, and preserve a configured grace deadline. Existing provider tables have no mandate record binding user approval, provider instrument, subscription, currency, maximum charge and validity/revocation. A future additive mandate record and due-renewal execution key (subscription + protected boundary) must carry exact quote/amount, idempotent provider submission and ambiguous outcome reconciliation. Expiry and manual renewal scheduling need an approved timing/grace policy. No auto-debit. Storage cleanup requires approved grace duration, media-retention/jurisdiction policy, deletion queue and protection for active dependencies; no bytes deleted by maintenance.
+
+## Payment and invoices
+
+Use original locked price/tax evidence and never guess tax rates. Mixed/inclusive upgrade conversion requires a reviewed incremental quote decomposition and consistent paid-period price migration; custom-credit pricing requires published regional unit rates, integer quantity bounds and benchmarked economics. The present invoice writer uses trusted assigned numbering and identity, exact fulfilled amount and tax-rule provenance, deterministic synthetic PDF, verified artifact key/hash and immutable rows. Native private object storage, compliant issuer/customer details, invoice sequence and legally compliant template, currency/exponent presentation and tax jurisdiction, invoice and credit-note delivery remain commercial/integration gates.
+
+## D-105 successor proposal (no schema applied)
+
+Existing promotional campaigns and grants can hold a versioned credit budget and issue a segregated promotional allocation once from an authorized grant. They cannot safely represent all D-105 admissions by themselves.
+
+- Trial activation: unique verified user, personal organization, eligible model/route version, immutable activated_at and expires_at (24h), state AVAILABLE/RESERVED/USED/EXPIRED; one output only. Separate media retention clock. Persist one durable reservation per trial generation; idempotent request and provider correlation, no reactivation from replay.
+- Trial cost budget: platform-wide campaign month and currency, approved cap, actual spent and committed estimated cost in integer minor units; serialize admission against the monthly window with reserve/settle/release/reconcile states. Uncertain provider submission retains commitment until verified outcome. No trial route activation without benchmarked price/rights and approved cap.
+- Coupons: versioned rule, code hash/normalization, eligible purchase kinds and regional currency, time/usage bounds and per-actor usage. Lock coupon redemption to checkout order and immutable original amount, discount, tax treatment, final total; reserve usage concurrently, consume after one verified payment, resolve failed/expired order safely without allowing duplicate redemption. No zero-value payment unless separate approved semantics.
+- Referrals: immutable accepted attribution for one referred verified user and eligible referrer, no self-referral, first qualifying successful payment key and unique reward per side, both grants and allocations in one ordered-wallet transaction. Promotion budget/eligibility, chargeback/reversal policy, anti-abuse review and reward expiry must be explicit; no mixing promotional and paid funding.
+- Additive API and DDL must be separately approved and compatibility validated, then implemented via forward-only migration. Keep frozen v1.0.0–v1.3.0 intact; only add needed operations and schemas after review. No live model, campaign value, coupon discount, referral amount, purchase threshold or monthly API budget chosen before benchmarks.
+
+The backend pure trial/coupon evaluators are not durable admission or redemption; no new public routes or campaign activation. Native payment/provider and frontend integration are intentionally excluded from this pass.
