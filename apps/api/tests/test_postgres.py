@@ -2699,7 +2699,13 @@ def test_phase7_ledger_reservation_expiry_and_restoration(database):
         tx = conn.begin()
         try:
             org, lots, make_job = _ledger_fixture(
-                conn, [("PURCHASED", 3000, 0), ("SUBSCRIPTION", 1500, 5), ("FREE", 2000, 300)]
+                conn,
+                [
+                    ("PURCHASED", 3000, 0),
+                    ("SUBSCRIPTION", 1500, 5),
+                    ("FREE", 2000, 300),
+                    ("PROMOTIONAL", 400, 5),
+                ],
             )
             job = make_job(2000)
             first = reserve_for_job(conn, org, job)
@@ -2725,7 +2731,8 @@ def test_phase7_ledger_reservation_expiry_and_restoration(database):
             with pytest.raises(LedgerConflict):
                 settle_job(conn, org, job, "FAILED", 0)
             conn.execute(text("SELECT pg_sleep(5.1)"))
-            assert expire_available(conn, org) == 0  # expired subscription is entirely reserved
+            assert expire_available(conn, org) == 400  # reserved subscription remains protected
+            assert expire_available(conn, org) == 0
             conn.execute(
                 text("UPDATE jobs.generation_jobs SET status='FINALIZING' WHERE id=:j"), dict(j=job)
             )
@@ -2760,6 +2767,14 @@ def test_phase7_ledger_reservation_expiry_and_restoration(database):
                 ).scalar_one()
                 == 1
             )
+            partial = make_job(1000, independent=True)
+            reserve_for_job(conn, org, partial)
+            conn.execute(
+                text("UPDATE jobs.generation_jobs SET status='FINALIZING' WHERE id=:j"),
+                dict(j=partial),
+            )
+            assert settle_job(conn, org, partial, "PARTIAL", 400).charged == 400
+            assert settle_job(conn, org, partial, "PARTIAL", 400).charged == 400
             # The immutable journal reconstructs each bucket after reserve and restoration.
             assert (
                 conn.execute(
@@ -2819,6 +2834,7 @@ def test_phase7_ledger_concurrent_reservation_and_settlement(database):
         result = list(pool.map(finish, range(2)))
     assert result[0] == result[1]
     with engine.begin() as conn:
+        assert reserve_for_job(conn, org, winner) == result[0]
         assert conn.execute(
             text("""SELECT available_units,reserved_units,used_units
             FROM commerce.credit_balances WHERE allocation_id=:id"""),

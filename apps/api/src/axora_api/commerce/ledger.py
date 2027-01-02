@@ -180,7 +180,16 @@ def reserve_for_job(
         now = _now(conn)
         existing = _reservation(conn, org, job)
         if existing is not None:
-            return Reservation(existing["id"], existing["reserved_units"], existing["status"])
+            charged = conn.execute(
+                text("""
+                SELECT COALESCE(sum(consumed_units),0) FROM commerce.credit_reservation_items
+                WHERE org_id=:org AND reservation_id=:rid
+                """),
+                dict(org=org, rid=existing["id"]),
+            ).scalar_one()
+            return Reservation(
+                existing["id"], existing["reserved_units"], existing["status"], int(charged)
+            )
         quote = (
             conn.execute(
                 text("""
